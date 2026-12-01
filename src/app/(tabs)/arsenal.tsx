@@ -100,9 +100,12 @@ export default function ArsenalScreen() {
       .sort((a, b) => collator.compare(a.skin.displayName, b.skin.displayName));
   }, [index]);
 
+  // Chỉ phụ thuộc Wishlist khi đang lọc theo Wishlist: bấm ♡ không làm lọc lại + vẽ lại cả danh sách.
+  const wishlistFilter = wishlistOnly ? wishlist : null;
+
   const rows = useMemo(() => {
     const q = normalize(deferredQuery.trim());
-    const wishSet = wishlistOnly ? new Set(wishlist) : null;
+    const wishSet = wishlistFilter ? new Set(wishlistFilter) : null;
     return allRows.filter(
       (r) =>
         (!weaponUuid || r.skin.weaponUuid === weaponUuid) &&
@@ -111,7 +114,7 @@ export default function ArsenalScreen() {
         (ownedFilter === 'all' || !ownedReady || ownedLevels.has(r.levelUuid) === (ownedFilter === 'owned')) &&
         (!q || r.searchText.includes(q)),
     );
-  }, [allRows, deferredQuery, weaponUuid, tierUuid, wishlistOnly, wishlist, ownedFilter, ownedReady, ownedLevels]);
+  }, [allRows, deferredQuery, weaponUuid, tierUuid, wishlistFilter, ownedFilter, ownedReady, ownedLevels]);
 
   const ownedCount = useMemo(
     () => (ownedReady ? allRows.reduce((n, r) => n + (ownedLevels.has(r.levelUuid) ? 1 : 0), 0) : 0),

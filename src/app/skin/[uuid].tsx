@@ -1,7 +1,8 @@
+import { useEventListener } from 'expo';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { WishlistButton } from '@/components/WishlistButton';
@@ -36,21 +37,68 @@ function levelItemLabel(levelItem: string | null) {
   return LEVEL_ITEM_LABEL[key] ?? key;
 }
 
-/** Trình phát AVPlayer — được mount lại (key=url) mỗi khi đổi video để giải phóng player cũ. */
-function SkinVideo({ url }: { url: string }) {
-  const player = useVideoPlayer(url, (p) => {
+/**
+ * Trình phát video hiệu ứng (AVPlayer / ExoPlayer).
+ * - MỘT player cho cả màn hình, đổi cấp độ/biến thể chỉ `replaceAsync` nguồn mới → không hủy/tạo lại
+ *   player + surface native mỗi lần bấm (trước đây gây chớp đen và bỏ phí phần đã tải).
+ * - Tạo player rỗng rồi nạp nguồn bất đồng bộ: không chặn luồng UI lúc màn hình đang trượt vào.
+ * - Ảnh poster + vòng xoay che khung đen cho tới khi khung hình đầu tiên hiện ra (video Riot ~30MB,
+ *   ~30% file không "faststart" nên cần thêm một lượt tải trước khi phát được).
+ * - Giới hạn bộ đệm: mặc định Android đệm 20s ≈ gần cả clip 1080p (~25MB RAM).
+ */
+function SkinVideo({ url, poster }: { url: string; poster: string | null }) {
+  const player = useVideoPlayer(null, (p) => {
     p.loop = true;
-    p.play();
+    p.bufferOptions = {
+      preferredForwardBufferDuration: 8,
+      minBufferForPlayback: 1,
+      maxBufferBytes: 16 * 1024 * 1024,
+    };
   });
+  const [ready, setReady] = useState(false);
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+
+  // Đổi nguồn: hiện lại poster cho tới khi khung hình đầu của video mới được vẽ.
+  if (loadedUrl !== url && ready) setReady(false);
+
+  // Dự phòng: nếu nền tảng không báo lại "khung hình đầu" sau khi đổi nguồn, ẩn poster khi video bắt đầu phát.
+  useEventListener(player, 'playingChange', ({ isPlaying }) => {
+    if (isPlaying && loadedUrl === url) setReady(true);
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    player
+      .replaceAsync(url)
+      .then(() => {
+        if (cancelled) return;
+        setLoadedUrl(url);
+        player.play();
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [player, url]);
+
   return (
-    <VideoView
-      player={player}
-      style={styles.video}
-      contentFit="contain"
-      nativeControls
-      fullscreenOptions={{ enable: true }}
-      allowsPictureInPicture={false}
-    />
+    <View style={styles.video}>
+      <VideoView
+        player={player}
+        style={StyleSheet.absoluteFill}
+        contentFit="contain"
+        nativeControls
+        fullscreenOptions={{ enable: true }}
+        allowsPictureInPicture={false}
+        onFirstFrameRender={() => setReady(true)}
+      />
+      {!ready && (
+        <View style={[StyleSheet.absoluteFill, styles.videoPoster]} pointerEvents="none">
+          {poster ? <Image source={poster} style={StyleSheet.absoluteFill} contentFit="contain" /> : null}
+          <ActivityIndicator color={Colors.accent} />
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -203,7 +251,7 @@ export default function SkinInspectorScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('VIDEO HIỆU ỨNG')}</Text>
           {videoUrl ? (
-            <SkinVideo key={videoUrl} url={videoUrl} />
+            <SkinVideo url={videoUrl} poster={level?.displayIcon ?? image ?? null} />
           ) : (
             <View style={[styles.video, styles.center]}>
               <Text style={styles.muted}>{t('Không có video cho lựa chọn này.')}</Text>
@@ -279,6 +327,7 @@ const styles = StyleSheet.create({
   levelNumber: { color: Colors.textMuted, fontSize: 18, fontWeight: '900' },
   levelNumberActive: { color: Colors.accent },
   levelLabel: { color: Colors.textMuted, fontSize: 10, textAlign: 'center' },
+  videoPoster: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface, padding: Spacing.xl },
   video: {
     width: '100%',
     aspectRatio: 16 / 9,
