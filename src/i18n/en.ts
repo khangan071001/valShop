@@ -71,6 +71,13 @@ export const EN: Record<string, string> = {
   '✓ Đủ tiền mua cả {n} skin · dư': '✓ Enough for all {n} skins · left',
   'Còn thiếu': 'Short by',
   'Tiết kiệm được': 'You save',
+  'Lịch': 'Calendar',
+  'Tháng {m}/{y}': '{m}/{y}',
+  '{n} ngày đã lưu': '{n} days saved',
+  'Có lưu shop': 'Shop saved',
+  'Có skin Wishlist': 'Wishlist skin',
+  'Ngày này chưa lưu shop. App chỉ lưu được những ngày bạn mở app hoặc tác vụ nền chạy.':
+    'No shop saved for this day. The app only saves days when you open it or the background task runs.',
   'THÔNG BÁO': 'NOTIFICATIONS',
   'Báo khi Chợ Đêm mở': 'Night Market opens',
   'Mỗi đợt Chợ Đêm báo một lần': 'Once per Night Market',

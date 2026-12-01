@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { memo, useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CurrencyAmount } from '@/components/CurrencyAmount';
 import { LoginGate } from '@/components/LoginGate';
+import { ShopCalendar } from '@/components/ShopCalendar';
 import { ShopStats } from '@/components/ShopStats';
 import { getTierMeta } from '@/constants/currencies';
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -84,10 +85,16 @@ function HistoryContent() {
   const wishlistIds = useWishlistStore((s) => s.skinLevelUuids);
   const snapshots = useShopHistory(puuid);
   const [wishlistOnly, setWishlistOnly] = useState(false);
-  const [view, setView] = useState<'days' | 'stats'>('days');
+  const [view, setView] = useState<'calendar' | 'days' | 'stats'>('calendar');
 
   const wishlist = useMemo(() => new Set(wishlistIds), [wishlistIds]);
   const today = shopDateKey();
+
+  // Lịch: tra snapshot theo ngày; mặc định chọn hôm nay (nếu đã lưu) hoặc ngày gần nhất có dữ liệu.
+  const byDate = useMemo(() => Object.fromEntries(snapshots.map((s) => [s.date, s])), [snapshots]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const selected = picked ?? (byDate[today] ? today : (snapshots[0]?.date ?? today));
+  const selectedSnapshot = byDate[selected];
 
   const data = useMemo(
     () => (wishlistOnly ? snapshots.filter((s) => s.offers.some((o) => wishlist.has(o.levelUuid))) : snapshots),
@@ -116,6 +123,7 @@ function HistoryContent() {
       </View>
       <View style={styles.segment}>
         {([
+          ['calendar', 'Lịch'],
           ['days', 'Theo ngày'],
           ['stats', 'Thống kê'],
         ] as const).map(([key, label]) => (
@@ -129,6 +137,26 @@ function HistoryContent() {
       </View>
       {view === 'stats' ? (
         <ShopStats snapshots={snapshots} />
+      ) : view === 'calendar' ? (
+        <ScrollView contentContainerStyle={styles.list}>
+          <ShopCalendar
+            snapshots={byDate}
+            wishlist={wishlist}
+            today={today}
+            selected={selected}
+            onSelect={setPicked}
+          />
+          {selectedSnapshot ? (
+            <DayCard snapshot={selectedSnapshot} index={index} wishlist={wishlist} isToday={selected === today} />
+          ) : (
+            <View style={styles.day}>
+              <Text style={styles.date}>{formatDate(selected)}</Text>
+              <Text style={styles.noData}>
+                {t('Ngày này chưa lưu shop. App chỉ lưu được những ngày bạn mở app hoặc tác vụ nền chạy.')}
+              </Text>
+            </View>
+          )}
+        </ScrollView>
       ) : (
       <FlatList
         data={data}
@@ -191,6 +219,7 @@ const styles = StyleSheet.create({
   segmentActive: { backgroundColor: Colors.accentMuted },
   list: { padding: Spacing.lg, gap: Spacing.lg, paddingBottom: Spacing.xxl * 3 },
   empty: { color: Colors.textMuted, textAlign: 'center', marginTop: Spacing.xxl, lineHeight: 22 },
+  noData: { color: Colors.textMuted, fontSize: 13, lineHeight: 20 },
   day: {
     backgroundColor: Colors.surface,
     borderWidth: 1,
