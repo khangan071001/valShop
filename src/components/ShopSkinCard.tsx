@@ -61,9 +61,13 @@ function ShopSkinCardBase({ skin, skinLevelUuid, price, balance, onPress }: Prop
               {skin.weaponName}
             </Text>
           </View>
-          {price !== undefined && balance !== undefined ? <VpNeedLine price={price} balance={balance} /> : null}
         </View>
-        {price !== undefined && <CurrencyAmount currency="VP" amount={price} size={18} />}
+        {price !== undefined && (
+          <View style={styles.priceBlock}>
+            <CurrencyAmount currency="VP" amount={price} size={18} />
+            {balance !== undefined ? <VpNeedLine price={price} balance={balance} /> : null}
+          </View>
+        )}
       </View>
     </Pressable>
   );
@@ -92,6 +96,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm + 2,
   },
   nameBlock: { flex: 1, gap: 4 },
+  priceBlock: { alignItems: 'flex-end', gap: 4 },
   name: { ...Type.subtitle, fontSize: 17 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   tier: { borderWidth: 1, borderRadius: Radius.sm, paddingHorizontal: 5, paddingVertical: 1 },

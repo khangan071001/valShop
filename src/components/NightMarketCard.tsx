@@ -81,7 +81,7 @@ export function NightMarketCard({
           {skin?.displayName ?? t('Skin mới')}
         </Text>
         <CurrencyAmount currency="VP" amount={discountedPrice} strikeAmount={basePrice} size={14} />
-        {balance !== undefined && <VpNeedLine price={discountedPrice} balance={balance} compact />}
+        {balance !== undefined && <VpNeedLine price={discountedPrice} balance={balance} />}
       </Animated.View>
     </Pressable>
   );

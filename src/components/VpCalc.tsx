@@ -6,19 +6,19 @@ import { useLocale, useT } from '@/i18n';
 
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
 
-/** Dòng nhỏ dưới giá skin: đủ tiền (xanh) hoặc số VP còn thiếu + số tiền nạp ZaloPay rẻ nhất (đỏ). */
-export function VpNeedLine({ price, balance, compact }: { price: number; balance: number; compact?: boolean }) {
+/**
+ * Dòng nhỏ cạnh giá skin (căn phải): đủ tiền (xanh) hoặc số VP còn thiếu + số tiền nạp ZaloPay rẻ nhất (đỏ).
+ */
+export function VpNeedLine({ price, balance }: { price: number; balance: number }) {
   const t = useT();
   const locale = useLocale();
   if (balance >= price) return <Text style={[styles.line, styles.good]}>{t('✓ Đủ tiền mua')}</Text>;
   const short = price - balance;
   return (
-    <Text style={[styles.line, styles.bad]} numberOfLines={compact ? 2 : 1}>
-      {t('Thiếu {n} VP · nạp {money}', {
-        n: short.toLocaleString(locale),
-        money: vnd(cheapestTopUp(short)?.vnd ?? 0),
-      })}
-    </Text>
+    <View style={styles.need}>
+      <Text style={[styles.line, styles.bad]}>{t('Thiếu {n} VP', { n: short.toLocaleString(locale) })}</Text>
+      <Text style={[styles.line, styles.bad]}>{t('Nạp {money}', { money: vnd(cheapestTopUp(short)?.vnd ?? 0) })}</Text>
+    </View>
   );
 }
 
@@ -86,7 +86,8 @@ export function VpSummary({ balance, total, count, savings }: SummaryProps) {
 }
 
 const styles = StyleSheet.create({
-  line: { fontSize: 12, fontWeight: '700' },
+  need: { alignItems: 'flex-end' },
+  line: { fontSize: 12, fontWeight: '700', textAlign: 'right', alignSelf: 'flex-end' },
   good: { color: Colors.win },
   bad: { color: Colors.loss },
   card: {
