@@ -72,12 +72,25 @@ export function clearHistory(puuid: string): void {
   appStorage.remove(historyKey(puuid));
 }
 
+/** Request Storefront đang chạy theo tài khoản: các lời gọi trùng lúc dùng chung một request. */
+const inflight = new Map<string, Promise<StorefrontResponse>>();
+
 /**
  * Tải Storefront và tự động lưu snapshot của ngày hôm nay.
- * Dùng chung cho màn hình Shop và tác vụ nền.
+ * Dùng chung cho màn hình Shop và tác vụ nền. Màn Shop và kiểm tra thông báo gọi cùng lúc khi mở app
+ * → chỉ gửi MỘT request tới Riot.
  */
-export async function fetchAndRecordStorefront(puuid?: string): Promise<StorefrontResponse> {
+export function fetchAndRecordStorefront(puuid?: string): Promise<StorefrontResponse> {
   const id = puuid ?? getAuthSnapshot().activePuuid ?? undefined;
+  const k = id ?? '_';
+  const pending = inflight.get(k);
+  if (pending) return pending;
+  const task = loadStorefront(id).finally(() => inflight.delete(k));
+  inflight.set(k, task);
+  return task;
+}
+
+async function loadStorefront(id: string | undefined): Promise<StorefrontResponse> {
   const store = await riotEndpoints.getStorefront(id);
   const fetchedAt = Date.now();
   if (id) {

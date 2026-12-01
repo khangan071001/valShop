@@ -56,11 +56,15 @@ function WishlistAlertBootstrap() {
     const check = () => {
       runWishlistCheck().catch(() => undefined);
     };
-    check();
+    // Lúc mở app: chờ màn hình đầu tiên tải xong rồi mới kiểm tra (không tranh mạng/CPU với Shop).
+    const startup = setTimeout(check, 4_000);
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') check();
     });
-    return () => sub.remove();
+    return () => {
+      clearTimeout(startup);
+      sub.remove();
+    };
   }, []);
 
   // Nhấn thông báo → mở đúng tài khoản + màn hình. Hook này xử lý cả khi app đang chạy lẫn khi

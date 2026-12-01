@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -23,7 +23,8 @@ function formatDate(date: string) {
   return `${weekday}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
 }
 
-function DayCard({
+/** memo: bật/tắt bộ lọc hay đổi tab không vẽ lại những ngày không đổi. */
+const DayCard = memo(function DayCard({
   snapshot,
   index,
   wishlist,
@@ -61,6 +62,8 @@ function DayCard({
                 source={skin?.levels[0]?.displayIcon ?? skin?.displayIcon ?? undefined}
                 style={styles.offerImage}
                 contentFit="contain"
+                transition={0}
+                cachePolicy="memory-disk"
               />
               <Text style={styles.offerName} numberOfLines={1}>
                 {skin?.displayName ?? t('Skin mới')}
@@ -72,7 +75,7 @@ function DayCard({
       </View>
     </View>
   );
-}
+});
 
 function HistoryContent() {
   const t = useT();

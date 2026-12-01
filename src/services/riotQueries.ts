@@ -1,10 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
 
-import { riotEndpoints, riotQueryKeys } from '@/api/riotEndpoints';
+import { riotEndpoints, riotQueryKeys, type WalletBalances } from '@/api/riotEndpoints';
+import { persistedInitial, writeQueryCache } from '@/services/queryCache';
 import { fetchAndRecordStorefront } from '@/services/shopHistory';
 import { updateShopWidget } from '@/services/widgetSync';
 import { useAuthStore } from '@/store/useAuthStore';
+import type { MMRResponse, PlayerLoadoutResponse, StorefrontResponse } from '@/types/riot';
 
 function useAccountKey() {
   const puuid = useAuthStore((s) => s.puuid);
@@ -13,12 +15,28 @@ function useAccountKey() {
   return { puuid, shard, enabled: isAuthenticated && !!puuid };
 }
 
+/** Shop đã lưu vẫn còn đang bán (chưa tới giờ đổi shop). Chỉ gọi khi React Query lấy initialData. */
+function storefrontStillValid(entry: { t: number; data: StorefrontResponse }): boolean {
+  return entry.t + entry.data.SkinsPanelLayout.SingleItemOffersRemainingDurationInSeconds * 1000 > Date.now();
+}
+
 /** Storefront dùng chung cho Shop, Chợ Đêm và Phụ kiện; mỗi lần tải đều tự lưu lịch sử. */
 export function useStorefront() {
   const { puuid, shard, enabled } = useAccountKey();
   const query = useQuery({
     queryKey: riotQueryKeys.storefront(puuid, shard),
-    queryFn: () => fetchAndRecordStorefront(puuid ?? undefined),
+    queryFn: async () => {
+      const data = await fetchAndRecordStorefront(puuid ?? undefined);
+      writeQueryCache('storefront', puuid, shard, data);
+      return data;
+    },
+    // Hiện ngay shop lần trước nếu shop đó CHƯA hết hạn (chưa qua giờ đổi shop), rồi tải lại ở nền.
+    ...persistedInitial<StorefrontResponse>(
+      'storefront',
+      puuid,
+      shard,
+      storefrontStillValid,
+    ),
     enabled,
     staleTime: 5 * 60 * 1000,
   });
@@ -37,7 +55,12 @@ export function useWallet() {
   const { puuid, shard, enabled } = useAccountKey();
   return useQuery({
     queryKey: riotQueryKeys.wallet(puuid, shard),
-    queryFn: () => riotEndpoints.getWallet(puuid),
+    queryFn: async () => {
+      const data = await riotEndpoints.getWallet(puuid);
+      writeQueryCache('wallet', puuid, shard, data);
+      return data;
+    },
+    ...persistedInitial<WalletBalances>('wallet', puuid, shard),
     enabled,
     staleTime: 60 * 1000,
   });
@@ -47,7 +70,12 @@ export function useLoadout() {
   const { puuid, shard, enabled } = useAccountKey();
   return useQuery({
     queryKey: riotQueryKeys.loadout(puuid, shard),
-    queryFn: () => riotEndpoints.getLoadout(puuid),
+    queryFn: async () => {
+      const data = await riotEndpoints.getLoadout(puuid);
+      writeQueryCache('loadout', puuid, shard, data);
+      return data;
+    },
+    ...persistedInitial<PlayerLoadoutResponse>('loadout', puuid, shard),
     enabled,
     staleTime: 5 * 60 * 1000,
   });
@@ -57,7 +85,12 @@ export function useMMR() {
   const { puuid, shard, enabled } = useAccountKey();
   return useQuery({
     queryKey: riotQueryKeys.mmr(puuid, shard),
-    queryFn: () => riotEndpoints.getMMR(puuid),
+    queryFn: async () => {
+      const data = await riotEndpoints.getMMR(puuid);
+      writeQueryCache('mmr', puuid, shard, data);
+      return data;
+    },
+    ...persistedInitial<MMRResponse>('mmr', puuid, shard),
     enabled,
     staleTime: 5 * 60 * 1000,
   });

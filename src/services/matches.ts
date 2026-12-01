@@ -1,9 +1,10 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { riotEndpoints, riotQueryKeys } from '@/api/riotEndpoints';
+import { persistedInitial, writeQueryCache } from '@/services/queryCache';
 import { appStorage, readJSON, writeJSON } from '@/services/storage';
 import { useAuthStore } from '@/store/useAuthStore';
-import type { MatchDetailsResponse } from '@/types/riot';
+import type { MatchDetailsResponse, MatchHistoryResponse } from '@/types/riot';
 
 /** Bản tóm tắt nhẹ của một trận (chi tiết gốc của Riot rất nặng nên không lưu). */
 export interface MatchSummary {
@@ -97,7 +98,13 @@ export function useRecentMatches(limit = 15) {
 
   const history = useQuery({
     queryKey: riotQueryKeys.matches(puuid, shard),
-    queryFn: () => riotEndpoints.getMatchHistory(limit, puuid),
+    queryFn: async () => {
+      const data = await riotEndpoints.getMatchHistory(limit, puuid);
+      writeQueryCache('matches', puuid, shard, data);
+      return data;
+    },
+    // Danh sách trận lần trước hiện ngay; tóm tắt từng trận đã có sẵn trong MMKV.
+    ...persistedInitial<MatchHistoryResponse>('matches', puuid, shard),
     enabled,
     staleTime: 2 * 60 * 1000,
   });

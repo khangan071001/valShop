@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { describeRiotError } from '@/api/riotClient';
@@ -36,7 +36,8 @@ function kdColor(kd: number) {
   return Colors.text;
 }
 
-function MatchRow({ match }: { match: MatchSummary }) {
+/** memo: 15 trận tải song song → mỗi trận về chỉ vẽ dòng mới, không vẽ lại cả danh sách. */
+const MatchRow = memo(function MatchRow({ match }: { match: MatchSummary }) {
   const t = useT();
   const { data: index } = useAssetIndex();
   const map = index?.mapsByUrl[match.mapUrl];
@@ -103,7 +104,9 @@ function MatchRow({ match }: { match: MatchSummary }) {
       </View>
     </View>
   );
-}
+});
+
+const renderMatch = ({ item }: { item: MatchSummary }) => <MatchRow match={item} />;
 
 /** Khung giữ chỗ đúng bố cục khi đang tải. */
 function MatchesSkeleton() {
@@ -154,7 +157,7 @@ function MatchesContent() {
     <FlatList
       data={matches}
       keyExtractor={(m) => m.matchId}
-      renderItem={({ item }) => <MatchRow match={item} />}
+      renderItem={renderMatch}
       contentContainerStyle={styles.list}
       refreshControl={
         <RefreshControl
