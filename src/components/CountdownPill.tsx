@@ -32,7 +32,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.md,
-    backgroundColor: Colors.accentMuted,
+    // Màu đặc = accentMuted (đỏ 20%) phủ trên nền app. Không dùng màu có alpha: khi chụp ảnh (view-shot)
+    // Android vẽ nền bán trong suốt thành đỏ đặc và che mất đồng hồ.
+    backgroundColor: Colors.accentMutedSolid,
     borderWidth: 1,
     borderColor: Colors.accent,
     borderRadius: Radius.md,

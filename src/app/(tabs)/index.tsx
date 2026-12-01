@@ -11,6 +11,7 @@ import { BundleBanner } from '@/components/BundleBanner';
 import { CountdownPill } from '@/components/CountdownPill';
 import { LoginGate } from '@/components/LoginGate';
 import { ShopSkinCard } from '@/components/ShopSkinCard';
+import { VpSummary } from '@/components/VpCalc';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/StateView';
 import { CURRENCY } from '@/constants/currencies';
@@ -74,6 +75,10 @@ function ShopContent() {
     }));
   }, [data, index]);
 
+  // Tính VP: số dư hiện có so với từng skin và cả 4 skin hôm nay. Ẩn khi chụp ảnh (lộ số dư).
+  const balance = capturing ? undefined : wallet.data?.VP;
+  const totalDaily = dailyOffers.reduce((sum, o) => sum + (o.price ?? 0), 0);
+
   const bundles = data ? (data.FeaturedBundle.Bundles?.length ? data.FeaturedBundle.Bundles : [data.FeaturedBundle.Bundle]) : [];
 
   // Chỉ để hiển thị: mức giảm cao nhất trong Chợ Đêm.
@@ -101,7 +106,7 @@ function ShopContent() {
               {sharing ? (
                 <ActivityIndicator color={Colors.accent} size="small" />
               ) : (
-                <Text style={styles.shareText}>{t('⇪ Chia sẻ')}</Text>
+                <Text style={styles.shareText}>{t('📷 Chụp shop')}</Text>
               )}
             </Pressable>
           )}
@@ -145,6 +150,7 @@ function ShopContent() {
                     skin={skin}
                     skinLevelUuid={levelUuid}
                     price={price}
+                    balance={balance}
                     onPress={() => router.push({ pathname: '/skin/[uuid]', params: { uuid: levelUuid } })}
                   />
                 ) : (
@@ -154,6 +160,10 @@ function ShopContent() {
                 ),
               )}
             </View>
+
+            {balance !== undefined && totalDaily > 0 && (
+              <VpSummary balance={balance} total={totalDaily} count={dailyOffers.length} />
+            )}
 
             {data?.BonusStore && (
               <Pressable
@@ -206,7 +216,8 @@ export default function ShopScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
-  content: { padding: Spacing.lg, gap: Spacing.lg, paddingBottom: Spacing.xxl * 3 },
+  // Nền đặt trên content để ảnh "Chụp shop" có nền app thay vì nền đen.
+  content: { padding: Spacing.lg, gap: Spacing.lg, paddingBottom: Spacing.xxl * 3, backgroundColor: Colors.background },
   quickRow: { flexDirection: 'row', gap: Spacing.md },
   quickButton: {
     flex: 1,

@@ -3,6 +3,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CurrencyAmount } from '@/components/CurrencyAmount';
+import { VpNeedLine } from '@/components/VpCalc';
 import { WishlistButton } from '@/components/WishlistButton';
 import { getTierMeta } from '@/constants/currencies';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
@@ -12,6 +13,8 @@ interface Props {
   skin: IndexedSkin;
   skinLevelUuid: string;
   price?: number;
+  /** Số VP đang có. Không truyền (chưa tải ví / đang chụp ảnh) → ẩn dòng tính VP. */
+  balance?: number;
   onPress: () => void;
 }
 
@@ -19,7 +22,7 @@ interface Props {
  * Thẻ skin ngang, full chiều rộng cho Shop: ảnh to trên nền màu bậc hiếm, dải màu cạnh trái,
  * tên + giá VP cỡ lớn. Ảnh có khung cố định nên không làm nhảy layout khi tải xong.
  */
-function ShopSkinCardBase({ skin, skinLevelUuid, price, onPress }: Props) {
+function ShopSkinCardBase({ skin, skinLevelUuid, price, balance, onPress }: Props) {
   const tier = getTierMeta(skin.contentTierUuid);
   const color = tier?.color ?? Colors.border;
   const image = skin.levels[0]?.displayIcon ?? skin.displayIcon ?? skin.chromas[0]?.fullRender;
@@ -58,6 +61,7 @@ function ShopSkinCardBase({ skin, skinLevelUuid, price, onPress }: Props) {
               {skin.weaponName}
             </Text>
           </View>
+          {price !== undefined && balance !== undefined ? <VpNeedLine price={price} balance={balance} /> : null}
         </View>
         {price !== undefined && <CurrencyAmount currency="VP" amount={price} size={18} />}
       </View>

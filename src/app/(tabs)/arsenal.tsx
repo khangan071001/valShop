@@ -16,6 +16,7 @@ import {
   type ArsenalFilters,
 } from '@/components/ArsenalFilterSheet';
 import { SkinCard } from '@/components/SkinCard';
+import { getTierMeta } from '@/constants/currencies';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useLocale, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
@@ -123,10 +124,16 @@ export default function ArsenalScreen() {
     [ownedReady, ownedLevels],
   );
 
-  const rows = useMemo(
-    () => allRows.filter(makeMatcher(filters, deferredQuery)),
-    [allRows, makeMatcher, filters, deferredQuery],
-  );
+  const rows = useMemo(() => {
+    const matched = allRows.filter(makeMatcher(filters, deferredQuery));
+    const filtering = countActiveFilters({ ...filters, owned: ownedReady ? filters.owned : 'all' }) > 0;
+    if (!filtering) return matched;
+    // Đang lọc: xếp theo giá trị cao → thấp. Riot đã bỏ API bảng giá (/store/v1/offers trả 404) nên giá trị
+    // suy từ bậc hiếm (Ultra > Exclusive > Premium > Deluxe > Select); cùng bậc thì vũ khí cận chiến
+    // (giá gấp đôi súng cùng bậc) đứng trước. Còn lại giữ thứ tự A→Z.
+    const rank = (r: Row) => (getTierMeta(r.skin.contentTierUuid)?.rank ?? -1) * 2 + (r.skin.weaponCategory === 'Melee' ? 1 : 0);
+    return matched.sort((a, b) => rank(b) - rank(a));
+  }, [allRows, makeMatcher, filters, deferredQuery, ownedReady]);
 
   const countResults = useCallback(
     (f: ArsenalFilters) => {

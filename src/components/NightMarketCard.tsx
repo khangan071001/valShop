@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { CurrencyAmount } from '@/components/CurrencyAmount';
+import { VpNeedLine } from '@/components/VpCalc';
 import { WishlistButton } from '@/components/WishlistButton';
 import { getTierMeta } from '@/constants/currencies';
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -16,6 +17,8 @@ interface Props {
   basePrice: number;
   discountedPrice: number;
   discountPercent: number;
+  /** Số VP đang có → hiện dòng đủ tiền / còn thiếu. */
+  balance?: number;
   revealed: boolean;
   onReveal: () => void;
   onOpen: () => void;
@@ -30,6 +33,7 @@ export function NightMarketCard({
   basePrice,
   discountedPrice,
   discountPercent,
+  balance,
   revealed,
   onReveal,
   onOpen,
@@ -77,13 +81,14 @@ export function NightMarketCard({
           {skin?.displayName ?? t('Skin mới')}
         </Text>
         <CurrencyAmount currency="VP" amount={discountedPrice} strikeAmount={basePrice} size={14} />
+        {balance !== undefined && <VpNeedLine price={discountedPrice} balance={balance} compact />}
       </Animated.View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: { flex: 1, height: 210 },
+  wrapper: { flex: 1, height: 236 },
   face: {
     ...StyleSheet.absoluteFill,
     borderRadius: Radius.md,

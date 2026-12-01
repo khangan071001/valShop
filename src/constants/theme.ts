@@ -8,6 +8,8 @@ export const Colors = {
   border: '#2C3D4C',
   accent: '#FF4655',
   accentMuted: '#FF465533',
+  /** accentMuted đã trộn sẵn trên nền (không alpha) — dùng cho vùng cần chụp ảnh. */
+  accentMutedSolid: '#3F222D',
   text: '#ECE8E1',
   textMuted: '#8B978F',
   textDim: '#5D6B74',

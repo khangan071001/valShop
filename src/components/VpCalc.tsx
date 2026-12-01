@@ -1,0 +1,109 @@
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Colors, Radius, Spacing, Type } from '@/constants/theme';
+import { cheapestTopUp } from '@/constants/vpPacks';
+import { useLocale, useT } from '@/i18n';
+
+const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
+
+/** Dòng nhỏ dưới giá skin: đủ tiền (xanh) hoặc số VP còn thiếu + số tiền nạp ZaloPay rẻ nhất (đỏ). */
+export function VpNeedLine({ price, balance, compact }: { price: number; balance: number; compact?: boolean }) {
+  const t = useT();
+  const locale = useLocale();
+  if (balance >= price) return <Text style={[styles.line, styles.good]}>{t('✓ Đủ tiền mua')}</Text>;
+  const short = price - balance;
+  return (
+    <Text style={[styles.line, styles.bad]} numberOfLines={compact ? 2 : 1}>
+      {t('Thiếu {n} VP · nạp {money}', {
+        n: short.toLocaleString(locale),
+        money: vnd(cheapestTopUp(short)?.vnd ?? 0),
+      })}
+    </Text>
+  );
+}
+
+interface SummaryProps {
+  balance: number;
+  /** Tổng giá VP của tất cả skin đang bán. */
+  total: number;
+  count: number;
+  /** Tổng VP tiết kiệm được (Chợ Đêm). */
+  savings?: number;
+}
+
+/** Ô "TÍNH VP": số dư, tổng tiền, đủ/thiếu và gói nạp ZaloPay rẻ nhất để đủ mua hết. */
+export function VpSummary({ balance, total, count, savings }: SummaryProps) {
+  const t = useT();
+  const locale = useLocale();
+  const fmt = (n: number) => n.toLocaleString(locale);
+  const topUp = cheapestTopUp(total - balance);
+
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title}>{t('TÍNH VP')}</Text>
+      <View style={styles.row}>
+        <Text style={styles.label}>{t('Đang có')}</Text>
+        <Text style={styles.value}>{fmt(balance)} VP</Text>
+      </View>
+      <View style={styles.row}>
+        <Text style={styles.label}>{t('Mua cả {n} skin', { n: count })}</Text>
+        <Text style={styles.value}>{fmt(total)} VP</Text>
+      </View>
+      {savings ? (
+        <View style={styles.row}>
+          <Text style={styles.label}>{t('Tiết kiệm được')}</Text>
+          <Text style={[styles.value, styles.good]}>{fmt(savings)} VP</Text>
+        </View>
+      ) : null}
+      <View style={[styles.row, styles.total]}>
+        {balance >= total ? (
+          <>
+            <Text style={[styles.label, styles.good]}>{t('✓ Đủ tiền mua cả {n} skin · dư', { n: count })}</Text>
+            <Text style={[styles.value, styles.good]}>{fmt(balance - total)} VP</Text>
+          </>
+        ) : (
+          <>
+            <Text style={[styles.label, styles.bad]}>{t('Còn thiếu')}</Text>
+            <Text style={[styles.value, styles.bad]}>{fmt(total - balance)} VP</Text>
+          </>
+        )}
+      </View>
+      {topUp && (
+        <View style={styles.topUp}>
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('Nạp qua ZaloPay')}</Text>
+            <Text style={[styles.value, styles.money]}>{vnd(topUp.vnd)}</Text>
+          </View>
+          <Text style={styles.packs}>
+            {topUp.packs.map((p) => `${fmt(p.vp)} VP${p.count > 1 ? ` ×${p.count}` : ''}`).join(' + ')}
+            {t(' → nhận {n} VP', { n: fmt(topUp.vp) })}
+          </Text>
+          <Text style={styles.note}>{t('Theo bảng giá gói ZaloPay của VNG (01/12/2026).')}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  line: { fontSize: 12, fontWeight: '700' },
+  good: { color: Colors.win },
+  bad: { color: Colors.loss },
+  card: {
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+    gap: Spacing.sm,
+  },
+  title: { ...Type.label },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.sm },
+  total: { borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: Spacing.sm },
+  label: { ...Type.body, fontSize: 14, flexShrink: 1 },
+  value: { ...Type.number, fontSize: 16, color: Colors.text },
+  topUp: { gap: 2, backgroundColor: Colors.surfaceAlt, borderRadius: Radius.sm, padding: Spacing.sm },
+  money: { color: Colors.accent },
+  packs: { ...Type.caption, color: Colors.text },
+  note: { ...Type.caption, fontSize: 11, color: Colors.textDim },
+});
