@@ -44,7 +44,16 @@ export function updateShopWidget(store: StorefrontResponse, account: RiotAccount
     labels: widgetLabels(),
   };
   try {
-    widget.updateSnapshot(props);
+    // Timeline 2 mốc: shop hiện tại ngay bây giờ, và đúng giờ reset thì tự chuyển sang
+    // "Mở app để tải shop hôm nay" (không hiện shop hôm qua với đồng hồ đếm ngược đã quá giờ).
+    if (props.resetAt > Date.now()) {
+      widget.updateTimeline([
+        { date: new Date(), props },
+        { date: new Date(props.resetAt), props: { ...props, items: [], resetAt: 0 } },
+      ]);
+    } else {
+      widget.updateSnapshot(props);
+    }
   } catch {
     // Widget chưa được thêm hoặc extension chưa có — bỏ qua.
   }

@@ -49,7 +49,8 @@ function SkinCardBase({ skin, skinLevelUuid, price, owned, onPress }: Props) {
         source={image ?? undefined}
         style={styles.image}
         contentFit="contain"
-        transition={150}
+        // Không fade: FlashList tái sử dụng ô khi cuộn, fade lại mỗi lần sẽ tốn khung hình trên Android.
+        transition={0}
         recyclingKey={skinLevelUuid}
         cachePolicy="memory-disk"
       />

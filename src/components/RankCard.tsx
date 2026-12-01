@@ -4,12 +4,12 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { describeRiotError } from '@/api/riotClient';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useT } from '@/i18n';
-import { getCurrentActUuid, getRankTier, useAssetIndex } from '@/services/assetMapper';
+import { getCurrentActUuid, getRankTier, useAssetIndex, type AssetIndex } from '@/services/assetMapper';
 import { useMMR } from '@/services/riotQueries';
 import type { MMRResponse } from '@/types/riot';
 
-function summarize(mmr: MMRResponse) {
-  const actUuid = getCurrentActUuid();
+function summarize(mmr: MMRResponse, index: AssetIndex | undefined) {
+  const actUuid = getCurrentActUuid(undefined, index);
   const seasonal = actUuid ? mmr.QueueSkills.competitive?.SeasonalInfoBySeasonID?.[actUuid] : undefined;
   const latest = mmr.LatestCompetitiveUpdate;
 
@@ -28,14 +28,14 @@ function summarize(mmr: MMRResponse) {
 
 export function RankCard() {
   const t = useT();
-  useAssetIndex();
+  const { data: index } = useAssetIndex();
   const mmr = useMMR();
 
   if (mmr.isPending) return <ActivityIndicator color={Colors.accent} />;
   if (mmr.isError) return <Text style={styles.error}>{describeRiotError(mmr.error)}</Text>;
 
-  const s = summarize(mmr.data);
-  const tier = getRankTier(s.tier);
+  const s = summarize(mmr.data, index);
+  const tier = getRankTier(s.tier, index);
   const color = tier ? `#${tier.color.slice(0, 6)}` : Colors.text;
   const unranked = s.tier < 3;
 

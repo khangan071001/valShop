@@ -83,7 +83,7 @@ function summarize(details: MatchDetailsResponse, puuid: string): MatchSummary |
 async function getMatchSummary(puuid: string, matchId: string): Promise<MatchSummary | null> {
   const cached = readJSON<MatchSummary>(appStorage, summaryKey(puuid, matchId));
   if (cached) return cached;
-  const details = await riotEndpoints.getMatchDetails(matchId);
+  const details = await riotEndpoints.getMatchDetails(matchId, puuid);
   const summary = summarize(details, puuid);
   if (summary) writeJSON(appStorage, summaryKey(puuid, matchId), summary);
   return summary;
@@ -97,7 +97,7 @@ export function useRecentMatches(limit = 15) {
 
   const history = useQuery({
     queryKey: riotQueryKeys.matches(puuid, shard),
-    queryFn: () => riotEndpoints.getMatchHistory(limit),
+    queryFn: () => riotEndpoints.getMatchHistory(limit, puuid),
     enabled,
     staleTime: 2 * 60 * 1000,
   });

@@ -8,7 +8,7 @@ import { ItemTile } from '@/components/ItemTile';
 import { CURRENCY, ITEM_TYPE } from '@/constants/currencies';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useT } from '@/i18n';
-import { getBundle, resolveItemDisplay } from '@/services/assetMapper';
+import { getBundle, resolveItemDisplay, useAssetIndex } from '@/services/assetMapper';
 import { useOwnedItems } from '@/services/ownedItems';
 import type { StoreBundle } from '@/types/riot';
 
@@ -22,7 +22,8 @@ interface Props {
 /** Banner gói Bundle đang mở bán: ảnh, giá trọn gói, đồng hồ và danh sách vật phẩm. */
 export function BundleBanner({ bundle, fetchedAt, onExpire }: Props) {
   const t = useT();
-  const info = getBundle(bundle.DataAssetID);
+  const { data: index } = useAssetIndex();
+  const info = getBundle(bundle.DataAssetID, index);
   const { ready: ownedReady, ownedLevels } = useOwnedItems();
 
   const { total, base } = useMemo(() => {
@@ -39,10 +40,10 @@ export function BundleBanner({ bundle, fetchedAt, onExpire }: Props) {
     () =>
       bundle.Items.filter((i) => i.Item.ItemTypeID !== ITEM_TYPE.CURRENCY).map((i) => ({
         key: i.Item.ItemID,
-        display: resolveItemDisplay(i.Item.ItemTypeID, i.Item.ItemID),
+        display: resolveItemDisplay(i.Item.ItemTypeID, i.Item.ItemID, index),
         price: i.DiscountedPrice,
       })),
-    [bundle],
+    [bundle, index],
   );
 
   return (

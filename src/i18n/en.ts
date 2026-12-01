@@ -274,4 +274,8 @@ export const EN: Record<string, string> = {
   // Widget màn hình chính (services/widgetSync.ts)
   'Mở app để tải shop hôm nay': 'Open the app to load today\'s shop',
   'Mở app để làm mới': 'Open the app to refresh',
+
+  // Phiên hết hạn (app/_layout.tsx)
+  'Phiên đăng nhập hết hạn': 'Session expired',
+  'Tài khoản {account} đã bị đăng xuất. Vui lòng đăng nhập lại.': '{account} has been signed out. Please sign in again.',
 };

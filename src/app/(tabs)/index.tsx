@@ -95,7 +95,7 @@ function ShopContent() {
         {accountCount > 1 && <AccountSwitcher />}
         <WalletHeader />
 
-        {storefront.isPending ? (
+        {storefront.isPending || !index ? (
           <ActivityIndicator color={Colors.accent} size="large" style={styles.loader} />
         ) : storefront.isError ? (
           <View style={styles.errorBox}>

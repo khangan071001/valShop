@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SkinCard } from '@/components/SkinCard';
@@ -33,6 +33,9 @@ const TIERS = Object.values(CONTENT_TIER).sort((a, b) => b.rank - a.rank);
 type OwnedFilter = 'all' | 'owned' | 'missing';
 
 /** Bỏ dấu tiếng Việt để tìm kiếm không phân biệt dấu. */
+/** Một Collator dùng chung: nhanh hơn nhiều so với gọi localeCompare ~1.400×log lần trên Hermes/Android. */
+const collator = new Intl.Collator(undefined, { sensitivity: 'base' });
+
 function normalize(text: string) {
   return text
     .normalize('NFD')
@@ -80,7 +83,7 @@ export default function ArsenalScreen() {
     return [...index.weapons].sort(
       (a, b) =>
         CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) ||
-        a.displayName.localeCompare(b.displayName),
+        collator.compare(a.displayName, b.displayName),
     );
   }, [index]);
 
@@ -94,7 +97,7 @@ export default function ArsenalScreen() {
         skin,
         searchText: normalize(`${skin.displayName} ${skin.weaponName}`),
       }))
-      .sort((a, b) => a.skin.displayName.localeCompare(b.skin.displayName));
+      .sort((a, b) => collator.compare(a.skin.displayName, b.skin.displayName));
   }, [index]);
 
   const rows = useMemo(() => {
@@ -222,18 +225,15 @@ export default function ArsenalScreen() {
         </ScrollView>
       </View>
 
-      <FlatList
+      {/* FlashList tái sử dụng view khi cuộn → mượt với ~1.400 skin, nhất là trên Android. */}
+      <FlashList
         data={rows}
         keyExtractor={(item) => item.levelUuid}
         renderItem={renderItem}
         numColumns={2}
-        columnWrapperStyle={styles.row}
         contentContainerStyle={styles.list}
         keyboardDismissMode="on-drag"
-        initialNumToRender={10}
-        maxToRenderPerBatch={10}
-        windowSize={7}
-        removeClippedSubviews
+        maintainVisibleContentPosition={{ disabled: true }}
         ListEmptyComponent={
           <Text style={[styles.stateText, styles.empty]}>
             {wishlistOnly && wishlist.length === 0
@@ -274,9 +274,9 @@ const styles = StyleSheet.create({
   },
   chipText: { color: Colors.textMuted, fontSize: 13, fontWeight: '600' },
   divider: { width: 1, height: 20, backgroundColor: Colors.border },
-  list: { padding: Spacing.lg, gap: Spacing.md, paddingBottom: Spacing.xxl * 3 },
-  row: { gap: Spacing.md },
-  cell: { flex: 1 / 2 },
+  // FlashList không hỗ trợ gap → khoảng cách lưới tạo bằng padding của từng ô.
+  list: { paddingHorizontal: Spacing.lg - Spacing.md / 2, paddingTop: Spacing.lg, paddingBottom: Spacing.xxl * 3 },
+  cell: { flex: 1, paddingHorizontal: Spacing.md / 2, paddingBottom: Spacing.md },
   stateText: { color: Colors.textMuted, fontSize: 15, textAlign: 'center' },
   empty: { marginTop: Spacing.xxl },
   retry: { backgroundColor: Colors.accent, paddingHorizontal: Spacing.xl, paddingVertical: Spacing.md },

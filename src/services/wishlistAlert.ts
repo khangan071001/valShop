@@ -4,7 +4,7 @@ import * as TaskManager from 'expo-task-manager';
 
 import { translate } from '@/i18n';
 import { getSkinByLevelUuid } from '@/services/assetMapper';
-import { fetchAndRecordStorefront, shopDateKey } from '@/services/shopHistory';
+import { fetchAndRecordStorefront, shopDateKey, storeShopDate } from '@/services/shopHistory';
 import { appStorage } from '@/services/storage';
 import { formatRiotId, getAccounts, type RiotAccount } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
@@ -45,6 +45,8 @@ interface AccountMatches {
 /** Tải shop của một tài khoản (đồng thời lưu lịch sử) và tìm skin trùng Wishlist. */
 async function checkAccount(account: RiotAccount, wishlist: Set<string>): Promise<AccountMatches> {
   const store = await fetchAndRecordStorefront(account.puuid);
+  // Riot chưa xoay shop (vẫn là shop hôm qua) → chưa đánh dấu "đã kiểm tra", lần mở app sau sẽ thử lại.
+  if (storeShopDate(store, Date.now()) !== shopDateKey()) return { account, daily: [], night: [] };
   appStorage.set(lastCheckedKey(account.puuid), shopDateKey());
 
   const daily = store.SkinsPanelLayout.SingleItemOffers.filter((id) => wishlist.has(id));

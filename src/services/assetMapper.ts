@@ -94,64 +94,62 @@ function buildLevelUuidBySkinUuid(skinsByLevel: Record<string, IndexedSkin>) {
   return out;
 }
 
-/** Đọc chỉ mục từ MMKV (đồng bộ, ~0ms I/O). Trả về null nếu cache chưa có / sai schema. */
+/**
+ * Chỉ mục "lười": mỗi bảng (skin ~3,6MB, buddy, thẻ, nhiệm vụ...) chỉ được JSON.parse
+ * ở lần truy cập đầu tiên rồi giữ trong bộ nhớ. Khởi động app không phải parse ~5MB một lúc —
+ * màn hình nào cần bảng nào thì mới parse bảng đó.
+ */
+function createLazyIndex(meta: AssetMeta): AssetIndex {
+  const cache = new Map<string, unknown>();
+  const lazy = <T>(key: string, fallback: () => T, build?: (raw: T) => T) => ({
+    enumerable: true,
+    get(): T {
+      if (!cache.has(key)) {
+        const raw = readJSON<T>(assetStorage, key) ?? fallback();
+        cache.set(key, build ? build(raw) : raw);
+      }
+      return cache.get(key) as T;
+    },
+  });
+
+  const index = { meta } as AssetIndex;
+  Object.defineProperties(index, {
+    skinsByLevel: lazy<Record<string, IndexedSkin>>(KEY.skins, () => ({})),
+    levelUuidBySkinUuid: {
+      enumerable: true,
+      get(): Record<string, string> {
+        if (!cache.has('levelUuidBySkinUuid')) {
+          cache.set('levelUuidBySkinUuid', buildLevelUuidBySkinUuid(index.skinsByLevel));
+        }
+        return cache.get('levelUuidBySkinUuid') as Record<string, string>;
+      },
+    },
+    weapons: lazy<WeaponSummary[]>(KEY.weapons, () => []),
+    bundles: lazy<Record<string, Bundle>>(KEY.bundles, () => ({})),
+    contentTiers: lazy<Record<string, ContentTier>>(KEY.tiers, () => ({})),
+    buddiesByLevel: lazy<Record<string, Buddy>>(KEY.buddies, () => ({})),
+    playerCards: lazy<Record<string, PlayerCard>>(KEY.cards, () => ({})),
+    sprays: lazy<Record<string, Spray>>(KEY.sprays, () => ({})),
+    playerTitles: lazy<Record<string, PlayerTitle>>(KEY.titles, () => ({})),
+    rankTiers: lazy<Record<number, RankTier>>(KEY.ranks, () => ({})),
+    seasons: lazy<Season[]>(KEY.seasons, () => []),
+    mapsByUrl: lazy<Record<string, GameMap>>(KEY.maps, () => ({})),
+    agents: lazy<Record<string, Agent>>(KEY.agents, () => ({})),
+    contracts: lazy<Record<string, ContractDefinition>>(KEY.contracts, () => ({})),
+    missions: lazy<Record<string, MissionDefinition>>(KEY.missions, () => ({})),
+  });
+  return index;
+}
+
+/** Đọc chỉ mục từ MMKV (đồng bộ, chỉ kiểm tra khóa — chưa parse dữ liệu). Null nếu cache thiếu / sai schema. */
 export function loadCachedIndex(): AssetIndex | null {
   if (memoryIndex) return memoryIndex;
   const meta = readJSON<AssetMeta>(assetStorage, KEY.meta);
   if (!meta || meta.schema !== SCHEMA_VERSION) return null;
+  const dataKeys = Object.values(KEY).filter((k) => k !== KEY.meta);
+  if (dataKeys.some((k) => !assetStorage.contains(k))) return null;
 
-  const skinsByLevel = readJSON<Record<string, IndexedSkin>>(assetStorage, KEY.skins);
-  const weapons = readJSON<WeaponSummary[]>(assetStorage, KEY.weapons);
-  const bundles = readJSON<Record<string, Bundle>>(assetStorage, KEY.bundles);
-  const contentTiers = readJSON<Record<string, ContentTier>>(assetStorage, KEY.tiers);
-  const buddiesByLevel = readJSON<Record<string, Buddy>>(assetStorage, KEY.buddies);
-  const playerCards = readJSON<Record<string, PlayerCard>>(assetStorage, KEY.cards);
-  const sprays = readJSON<Record<string, Spray>>(assetStorage, KEY.sprays);
-  const playerTitles = readJSON<Record<string, PlayerTitle>>(assetStorage, KEY.titles);
-  const rankTiers = readJSON<Record<number, RankTier>>(assetStorage, KEY.ranks);
-  const seasons = readJSON<Season[]>(assetStorage, KEY.seasons);
-  const mapsByUrl = readJSON<Record<string, GameMap>>(assetStorage, KEY.maps);
-  const agents = readJSON<Record<string, Agent>>(assetStorage, KEY.agents);
-  const contracts = readJSON<Record<string, ContractDefinition>>(assetStorage, KEY.contracts);
-  const missions = readJSON<Record<string, MissionDefinition>>(assetStorage, KEY.missions);
-
-  if (
-    !skinsByLevel ||
-    !weapons ||
-    !bundles ||
-    !contentTiers ||
-    !buddiesByLevel ||
-    !playerCards ||
-    !sprays ||
-    !playerTitles ||
-    !rankTiers ||
-    !seasons ||
-    !mapsByUrl ||
-    !agents ||
-    !contracts ||
-    !missions
-  ) {
-    return null;
-  }
-
-  memoryIndex = {
-    meta,
-    skinsByLevel,
-    levelUuidBySkinUuid: buildLevelUuidBySkinUuid(skinsByLevel),
-    weapons,
-    bundles,
-    contentTiers,
-    buddiesByLevel,
-    playerCards,
-    sprays,
-    playerTitles,
-    rankTiers,
-    seasons,
-    mapsByUrl,
-    agents,
-    contracts,
-    missions,
-  };
+  memoryIndex = createLazyIndex(meta);
   return memoryIndex;
 }
 
@@ -300,6 +298,8 @@ export function useAssetIndex() {
     initialDataUpdatedAt: cached?.meta.syncedAt,
     staleTime: 6 * 60 * 60 * 1000,
     gcTime: Infinity,
+    // Không so sánh sâu ~5MB dữ liệu mỗi lần cập nhật (và không ép parse mọi bảng lười của index cũ).
+    structuralSharing: false,
   });
 }
 
@@ -310,8 +310,12 @@ function requireIndex(): AssetIndex | null {
 }
 
 /** Tra skin theo UUID cấp 1 (đúng định dạng Storefront). */
-export function getSkinByLevelUuid(levelUuid: string): IndexedSkin | undefined {
-  return requireIndex()?.skinsByLevel[levelUuid];
+// Các hàm tra cứu nhận `index` (tùy chọn). Component nên truyền `useAssetIndex().data` để React Compiler
+// biết phải tính lại khi dữ liệu game vừa tải xong hoặc đổi ngôn ngữ (tránh hiện tên cũ / "không xác định").
+type IndexArg = AssetIndex | null | undefined;
+
+export function getSkinByLevelUuid(levelUuid: string, index: IndexArg = requireIndex()): IndexedSkin | undefined {
+  return index?.skinsByLevel[levelUuid];
 }
 
 /** Tra skin theo UUID cấp 1 hoặc UUID skin gốc. */
@@ -322,8 +326,8 @@ export function getSkin(uuid: string): IndexedSkin | undefined {
   return index.skinsByLevel[levelUuid];
 }
 
-export function getBundle(uuid: string): Bundle | undefined {
-  return requireIndex()?.bundles[uuid];
+export function getBundle(uuid: string, index: IndexArg = requireIndex()): Bundle | undefined {
+  return index?.bundles[uuid];
 }
 
 export function getContentTier(uuid: string | null | undefined): ContentTier | undefined {
@@ -331,8 +335,11 @@ export function getContentTier(uuid: string | null | undefined): ContentTier | u
 }
 
 /** Ánh xạ một phần thưởng trong Storefront (ItemTypeID + ItemID) sang dữ liệu đầy đủ. */
-export function resolveAccessory(itemTypeId: string, itemId: string): AccessoryAsset | undefined {
-  const index = requireIndex();
+export function resolveAccessory(
+  itemTypeId: string,
+  itemId: string,
+  index: IndexArg = requireIndex(),
+): AccessoryAsset | undefined {
   if (!index) return undefined;
   switch (itemTypeId) {
     case ITEM_TYPE.BUDDY_LEVEL: {
@@ -362,9 +369,13 @@ export function getCachedRiotClientVersion(): string | undefined {
 }
 
 /** Hiển thị chung cho mọi vật phẩm Storefront (skin, buddy, thẻ, spray, danh hiệu). */
-export function resolveItemDisplay(itemTypeId: string, itemId: string): ItemDisplay {
+export function resolveItemDisplay(
+  itemTypeId: string,
+  itemId: string,
+  index: IndexArg = requireIndex(),
+): ItemDisplay {
   if (itemTypeId === ITEM_TYPE.SKIN_LEVEL) {
-    const skin = getSkinByLevelUuid(itemId);
+    const skin = getSkinByLevelUuid(itemId, index);
     if (skin) {
       return {
         kind: 'skin',
@@ -375,7 +386,7 @@ export function resolveItemDisplay(itemTypeId: string, itemId: string): ItemDisp
       };
     }
   }
-  const accessory = resolveAccessory(itemTypeId, itemId);
+  const accessory = resolveAccessory(itemTypeId, itemId, index);
   switch (accessory?.kind) {
     case 'buddy':
       return { kind: 'buddy', name: accessory.data.displayName, image: accessory.data.displayIcon };
@@ -398,13 +409,13 @@ export function resolveItemDisplay(itemTypeId: string, itemId: string): ItemDisp
   }
 }
 
-export function getRankTier(tier: number): RankTier | undefined {
-  return requireIndex()?.rankTiers[tier];
+export function getRankTier(tier: number, index: IndexArg = requireIndex()): RankTier | undefined {
+  return index?.rankTiers[tier];
 }
 
 /** Act đang diễn ra (dùng để đọc số trận thắng trong MMR). */
-export function getCurrentActUuid(now = Date.now()): string | undefined {
-  return requireIndex()?.seasons.find(
+export function getCurrentActUuid(now = Date.now(), index: IndexArg = requireIndex()): string | undefined {
+  return index?.seasons.find(
     (s) =>
       s.type === 'EAresSeasonType::Act' &&
       Date.parse(s.startTime) <= now &&

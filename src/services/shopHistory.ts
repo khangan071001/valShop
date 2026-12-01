@@ -29,13 +29,22 @@ export function shopDateKey(now = Date.now()): string {
   return new Date(now).toISOString().slice(0, 10);
 }
 
+/**
+ * Ngày của shop ĐANG BÁN (UTC), suy ra từ thời điểm reset kế tiếp trừ 24h — đúng cả khi máy chủ Riot
+ * xoay shop trễ vài giây sau 00:00 UTC (lúc đó vẫn là shop của hôm qua).
+ */
+export function storeShopDate(store: StorefrontResponse, fetchedAt: number): string {
+  const nextReset = fetchedAt + store.SkinsPanelLayout.SingleItemOffersRemainingDurationInSeconds * 1000;
+  return shopDateKey(nextReset - 86_400_000 + 60_000);
+}
+
 export function toSnapshot(store: StorefrontResponse, fetchedAt: number): ShopSnapshot {
   const prices = new Map(
     store.SkinsPanelLayout.SingleItemStoreOffers.map((o) => [o.OfferID, o.Cost[CURRENCY.VP] ?? 0]),
   );
   const bundles = store.FeaturedBundle.Bundles?.length ? store.FeaturedBundle.Bundles : [store.FeaturedBundle.Bundle];
   return {
-    date: shopDateKey(fetchedAt),
+    date: storeShopDate(store, fetchedAt),
     fetchedAt,
     offers: store.SkinsPanelLayout.SingleItemOffers.map((levelUuid) => ({
       levelUuid,

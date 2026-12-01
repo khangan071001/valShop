@@ -1,24 +1,38 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
+import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 
 import { completeLogin, isRedirectUrl } from '@/api/riotAuth';
+import { ensureNotificationPermission } from '@/services/wishlistAlert';
+import { useWishlistStore } from '@/store/useWishlistStore';
 import { describeRiotError } from '@/api/riotClient';
 import { IOS_SAFARI_USER_AGENT, RIOT_AUTH, SHARDS, type Shard } from '@/constants/riotHeaders';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useT } from '@/i18n';
-import { useAuthStore } from '@/store/useAuthStore';
+
+/** Domain được phép hiển thị ở trang chính của WebView đăng nhập. */
+const TRUSTED_LOGIN_HOSTS = [/(^|.)riotgames.com$/i, /(^|.)playvalorant.com$/i, /(^|.)riotcdn.net$/i];
+
+function isTrustedLoginUrl(url: string): boolean {
+  if (url === 'about:blank') return true;
+  try {
+    const { protocol, hostname } = new URL(url);
+    return protocol === 'https:' && TRUSTED_LOGIN_HOSTS.some((r) => r.test(hostname));
+  } catch {
+    return false;
+  }
+}
 
 type Phase = 'webview' | 'verifying' | 'error';
 
 export default function LoginScreen() {
   const t = useT();
   const queryClient = useQueryClient();
-  const shard = useAuthStore((s) => s.shard);
-  const shardOverridden = useAuthStore((s) => s.shardOverridden);
-  const setShard = useAuthStore((s) => s.setShard);
+  // Khu vực chỉ áp dụng cho tài khoản SẮP đăng nhập (null = tự phát hiện) — không đụng tài khoản hiện tại.
+  const [pendingShard, setPendingShard] = useState<Shard | null>(null);
 
   const [phase, setPhase] = useState<Phase>('webview');
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +45,11 @@ export default function LoginScreen() {
       handled.current = true;
       setPhase('verifying');
       try {
-        await completeLogin(url);
+        await completeLogin(url, pendingShard);
+        // Thông báo Wishlist bật sẵn → xin quyền ngay sau lần đăng nhập đầu (không chặn điều hướng).
+        if (useWishlistStore.getState().notificationsEnabled) {
+          ensureNotificationPermission().catch(() => undefined);
+        }
         await queryClient.invalidateQueries({ queryKey: ['riot'] });
         if (router.canGoBack()) router.back();
         else router.replace('/');
@@ -40,17 +58,24 @@ export default function LoginScreen() {
         setPhase('error');
       }
     },
-    [queryClient],
+    [queryClient, pendingShard],
   );
 
-  /** Chặn việc tải trang playvalorant.com — chỉ cần token trong URL. */
+  /**
+   * - Chặn trang playvalorant.com (chỉ cần token trong URL).
+   * - Bảo mật: trang chính (top frame) chỉ được thuộc domain của Riot; domain khác (link điều khoản,
+   *   đăng nhập Google/Apple...) mở bằng trình duyệt hệ thống, tránh phishing bên trong khung "Đăng nhập Riot".
+   *   iframe (captcha, 2FA) vẫn được tải bình thường.
+   */
   const onShouldStart = useCallback(
-    (request: { url: string }) => {
+    (request: ShouldStartLoadRequest) => {
       if (isRedirectUrl(request.url)) {
         handleRedirect(request.url);
         return false;
       }
-      return true;
+      if (request.isTopFrame === false || isTrustedLoginUrl(request.url)) return true;
+      if (/^https?:/i.test(request.url)) Linking.openURL(request.url).catch(() => undefined);
+      return false;
     },
     [handleRedirect],
   );
@@ -75,14 +100,14 @@ export default function LoginScreen() {
       <View style={styles.regionBar}>
         <Text style={styles.regionLabel}>{t('KHU VỰC')}</Text>
         <Pressable
-          onPress={() => setShard(shard, false)}
-          style={[styles.chip, !shardOverridden && styles.chipActive]}>
-          <Text style={[styles.chipText, !shardOverridden && styles.chipTextActive]}>{t('Tự động')}</Text>
+          onPress={() => setPendingShard(null)}
+          style={[styles.chip, pendingShard === null && styles.chipActive]}>
+          <Text style={[styles.chipText, pendingShard === null && styles.chipTextActive]}>{t('Tự động')}</Text>
         </Pressable>
         {SHARDS.map((s: Shard) => {
-          const active = shardOverridden && shard === s;
+          const active = pendingShard === s;
           return (
-            <Pressable key={s} onPress={() => setShard(s, true)} style={[styles.chip, active && styles.chipActive]}>
+            <Pressable key={s} onPress={() => setPendingShard(s)} style={[styles.chip, active && styles.chipActive]}>
               <Text style={[styles.chipText, active && styles.chipTextActive]}>{s.toUpperCase()}</Text>
             </Pressable>
           );

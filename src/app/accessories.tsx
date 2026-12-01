@@ -13,7 +13,7 @@ import { useShopResetHandler, useStorefront, useWallet } from '@/services/riotQu
 
 function AccessoriesContent() {
   const t = useT();
-  useAssetIndex();
+  const { data: index } = useAssetIndex();
   const storefront = useStorefront();
   const wallet = useWallet();
   const onReset = useShopResetHandler();
@@ -73,7 +73,7 @@ function AccessoriesContent() {
           return (
             <View key={o.Offer.OfferID} style={styles.cell}>
               <ItemTile
-                item={resolveItemDisplay(reward.ItemTypeID, reward.ItemID)}
+                item={resolveItemDisplay(reward.ItemTypeID, reward.ItemID, index)}
                 price={o.Offer.Cost[CURRENCY.KC]}
                 currency="KC"
               />

@@ -41,7 +41,7 @@ function ShopWidget(props: ShopWidgetProps, environment: WidgetEnvironment) {
       <HStack spacing={4}>
         <Text modifiers={[font({ size: 12, weight: 'heavy' }), foregroundStyle(ACCENT)]}>SHOP</Text>
         <Spacer />
-        {reset.getTime() > Date.now() ? (
+        {reset.getTime() > (environment.date ? environment.date.getTime() : Date.now()) ? (
           <Text
             date={reset}
             dateStyle="timer"

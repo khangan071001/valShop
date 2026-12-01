@@ -1,12 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { DarkTheme, router, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, AppState } from 'react-native';
 
 import { Colors } from '@/constants/theme';
-import { useT } from '@/i18n';
+import { onSessionExpired } from '@/api/riotAuth';
+import { translate, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
 import { useOwnedWishlistCleanup } from '@/services/ownedItems';
 // Import ở phạm vi module: đăng ký TaskManager.defineTask trước khi iOS đánh thức app ở nền.
@@ -61,17 +63,36 @@ function WishlistAlertBootstrap() {
     return () => sub.remove();
   }, []);
 
+  // Nhấn thông báo → mở đúng tài khoản + màn hình. Hook này xử lý cả khi app đang chạy lẫn khi
+  // thông báo làm app khởi động từ trạng thái tắt hẳn (cold start).
+  // Tài khoản bị gỡ vì phiên hết hạn → báo rõ cho người dùng thay vì lặng lẽ chuyển màn hình.
+  useEffect(
+    () =>
+      onSessionExpired((riotId) =>
+        Alert.alert(
+          translate('Phiên đăng nhập hết hạn'),
+          translate('Tài khoản {account} đã bị đăng xuất. Vui lòng đăng nhập lại.', { account: riotId }),
+        ),
+      ),
+    [],
+  );
+
+  const lastResponse = Notifications.useLastNotificationResponse();
+  const handledId = useRef<string | null>(null);
   useEffect(() => {
-    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data;
-      // Thông báo của tài khoản khác → chuyển sang tài khoản đó trước khi mở shop.
-      if (typeof data?.puuid === 'string') useAuthStore.getState().switchAccount(data.puuid);
-      const url = data?.url;
-      if (url === '/night-market') router.navigate('/night-market');
-      else if (url === '/') router.navigate('/');
-    });
-    return () => sub.remove();
-  }, []);
+    if (!lastResponse) return;
+    const id = lastResponse.notification.request.identifier;
+    if (handledId.current === id) return;
+    handledId.current = id;
+    const data = lastResponse.notification.request.content.data;
+    if (typeof data?.puuid === 'string') useAuthStore.getState().switchAccount(data.puuid);
+    // Đợi một nhịp để navigator sẵn sàng khi app vừa khởi động.
+    setTimeout(() => {
+      if (data?.url === '/night-market') router.navigate('/night-market');
+      else if (data?.url === '/') router.navigate('/');
+    }, 0);
+    Notifications.clearLastNotificationResponseAsync?.().catch(() => undefined);
+  }, [lastResponse]);
 
   return null;
 }
@@ -81,7 +102,19 @@ export default function RootLayout() {
   const [queryClient] = useState(
     () =>
       new QueryClient({
-        defaultOptions: { queries: { retry: 2, refetchOnWindowFocus: false } },
+        defaultOptions: {
+          queries: {
+            refetchOnWindowFocus: false,
+            // Chỉ thử lại lỗi mạng / 5xx. Lỗi 4xx (401 đã có interceptor, 403/404/429) thử lại không giúp gì
+            // mà còn dồn request vào API không chính thức của Riot → dễ bị gắn cờ tài khoản.
+            retry: (failureCount, error) => {
+              const status = isAxiosError(error) ? error.response?.status : undefined;
+              if (status !== undefined && status < 500) return false;
+              return failureCount < 2;
+            },
+            retryDelay: (attempt) => Math.min(30_000, 1_000 * 2 ** attempt),
+          },
+        },
       }),
   );
 

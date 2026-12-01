@@ -65,7 +65,7 @@ export const useAuthStore = create<AuthState>()(
               puuid,
               gameName,
               tagLine,
-              shard: state.shardOverridden ? state.shard : shard,
+              shard,
               addedAt: existing?.addedAt ?? Date.now(),
             },
           };
@@ -90,7 +90,9 @@ export const useAuthStore = create<AuthState>()(
         set((state) => {
           const active = state.activePuuid ? state.accounts[state.activePuuid] : undefined;
           const accounts = active ? { ...state.accounts, [active.puuid]: { ...active, shard } } : state.accounts;
-          return { ...mirror(accounts, state.activePuuid, shard), shard, shardOverridden: overridden };
+          // Chỉ đổi khu vực của TÀI KHOẢN ĐANG DÙNG; không ảnh hưởng tài khoản khác hay lần đăng nhập sau.
+          void overridden;
+          return { ...mirror(accounts, state.activePuuid, shard), shard };
         }),
 
       reset: () => set((state) => ({ ...mirror({}, null, state.shard) })),

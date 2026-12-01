@@ -4,7 +4,7 @@ import { useEffect, useMemo } from 'react';
 import { riotEndpoints, riotQueryKeys } from '@/api/riotEndpoints';
 import { ITEM_TYPE } from '@/constants/currencies';
 import { appStorage, readJSON, writeJSON } from '@/services/storage';
-import { getAuthSnapshot, useAuthStore } from '@/store/useAuthStore';
+import { useAuthStore } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
 
 export interface OwnedItems {
@@ -17,15 +17,14 @@ export interface OwnedItems {
 
 const ownedKey = (puuid: string) => `owned:${puuid}`;
 
-/** Tải danh sách đã sở hữu và lưu MMKV để lần sau hiển thị tức thì (kể cả khi offline). */
-async function fetchOwnedItems(): Promise<OwnedItems> {
+/** puuid được ghim từ lúc bắt đầu → kết quả luôn lưu đúng tài khoản dù người dùng đổi acc giữa chừng. */
+async function fetchOwnedItems(puuid: string): Promise<OwnedItems> {
   const [skinLevels, chromas] = await Promise.all([
-    riotEndpoints.getOwnedItems(ITEM_TYPE.SKIN_LEVEL),
-    riotEndpoints.getOwnedItems(ITEM_TYPE.SKIN_CHROMA),
+    riotEndpoints.getOwnedItems(ITEM_TYPE.SKIN_LEVEL, puuid),
+    riotEndpoints.getOwnedItems(ITEM_TYPE.SKIN_CHROMA, puuid),
   ]);
   const result: OwnedItems = { skinLevels, chromas, fetchedAt: Date.now() };
-  const { puuid } = getAuthSnapshot();
-  if (puuid) writeJSON(appStorage, ownedKey(puuid), result);
+  writeJSON(appStorage, ownedKey(puuid), result);
   return result;
 }
 
@@ -33,11 +32,15 @@ export function useOwnedItems() {
   const puuid = useAuthStore((s) => s.puuid);
   const shard = useAuthStore((s) => s.shard);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const cached = puuid ? readJSON<OwnedItems>(appStorage, ownedKey(puuid)) : undefined;
+  // Chỉ đọc cache MMKV khi đổi tài khoản (không parse lại danh sách hàng nghìn UUID mỗi lần render).
+  const cached = useMemo(
+    () => (puuid ? readJSON<OwnedItems>(appStorage, ownedKey(puuid)) : undefined),
+    [puuid],
+  );
 
   const query = useQuery({
     queryKey: riotQueryKeys.owned(puuid, shard),
-    queryFn: fetchOwnedItems,
+    queryFn: () => fetchOwnedItems(puuid!),
     enabled: isAuthenticated && !!puuid,
     initialData: cached,
     initialDataUpdatedAt: cached?.fetchedAt,

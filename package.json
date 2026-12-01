@@ -1,10 +1,11 @@
 {
   "name": "valo-shop-tracker",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "dependencies": {
     "@expo/ui": "~58.0.30",
     "@preeternal/react-native-cookie-manager": "^7.0.0",
+    "@shopify/flash-list": "~2.3.2",
     "@tanstack/react-query": "^5.108.4",
     "axios": "^1.21.1",
     "expo": "~58.1.0",
@@ -52,8 +53,8 @@
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint"
   },

@@ -123,13 +123,13 @@ function ContractsContent() {
   const shard = useAuthStore((s) => s.shard);
   const query = useQuery({
     queryKey: riotQueryKeys.contracts(puuid, shard),
-    queryFn: riotEndpoints.getContracts,
+    queryFn: () => riotEndpoints.getContracts(puuid),
     staleTime: 2 * 60 * 1000,
   });
 
   const view = useMemo(() => {
     if (!index || !query.data) return null;
-    const actUuid = getCurrentActUuid();
+    const actUuid = getCurrentActUuid(undefined, index);
     const seasonDef = Object.values(index.contracts).find(
       (c) => c.relationType === 'Season' && c.relationUuid === actUuid,
     );

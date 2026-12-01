@@ -31,7 +31,7 @@ function useRevealed() {
 
 function NightMarketContent() {
   const t = useT();
-  useAssetIndex();
+  const { data: index } = useAssetIndex();
   const storefront = useStorefront();
   const onReset = useShopResetHandler();
   const { revealed, reveal } = useRevealed();
@@ -97,7 +97,7 @@ function NightMarketContent() {
           return (
             <View key={o.BonusOfferID} style={styles.cell}>
               <NightMarketCard
-                skin={getSkinByLevelUuid(levelUuid)}
+                skin={getSkinByLevelUuid(levelUuid, index)}
                 skinLevelUuid={levelUuid}
                 basePrice={o.Offer.Cost[CURRENCY.VP] ?? 0}
                 discountedPrice={o.DiscountCosts[CURRENCY.VP] ?? 0}

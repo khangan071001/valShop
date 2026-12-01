@@ -14,7 +14,7 @@ import type {
 } from '@/types/riot';
 
 /** puuid của tài khoản được chỉ định, hoặc tài khoản đang dùng. */
-function requirePuuid(puuid?: string): string {
+function requirePuuid(puuid?: string | null): string {
   const id = puuid ?? getAuthSnapshot().activePuuid;
   if (!id) throw new Error(translate('Chưa đăng nhập tài khoản Riot.'));
   return id;
@@ -26,54 +26,68 @@ export interface WalletBalances {
   KC: number;
 }
 
+/**
+ * Mọi endpoint nhận `puuid` và GHIM nó vào request (`_puuid`): token, shard và URL đều thuộc đúng
+ * tài khoản đó, kể cả khi người dùng đổi tài khoản giữa lúc request/thử lại đang chạy.
+ */
 export const riotEndpoints = {
   /** Shop hằng ngày, Bundle, Phụ kiện và Chợ Đêm (BonusStore). */
-  async getStorefront(puuid?: string): Promise<StorefrontResponse> {
+  async getStorefront(puuid?: string | null): Promise<StorefrontResponse> {
     const id = requirePuuid(puuid);
     const res = await riotClient.post<StorefrontResponse>(`/store/v3/storefront/${id}`, {}, { _puuid: id });
     return res.data;
   },
 
-  async getWallet(): Promise<WalletBalances> {
-    const res = await riotClient.get<WalletResponse>(`/store/v1/wallet/${requirePuuid()}`);
+  async getWallet(puuid?: string | null): Promise<WalletBalances> {
+    const id = requirePuuid(puuid);
+    const res = await riotClient.get<WalletResponse>(`/store/v1/wallet/${id}`, { _puuid: id });
     const b = res.data.Balances;
     return { VP: b[CURRENCY.VP] ?? 0, RP: b[CURRENCY.RP] ?? 0, KC: b[CURRENCY.KC] ?? 0 };
   },
 
-  async getLoadout(): Promise<PlayerLoadoutResponse> {
-    const res = await riotClient.get<PlayerLoadoutResponse>(
-      `/personalization/v2/players/${requirePuuid()}/playerloadout`,
-    );
-    return res.data;
-  },
-
-  /** Danh sách ItemID đã sở hữu theo loại vật phẩm (ITEM_TYPE.*). */
-  async getOwnedItems(itemTypeId: string): Promise<string[]> {
-    const res = await riotClient.get<OwnedItemsResponse>(`/store/v1/entitlements/${requirePuuid()}/${itemTypeId}`);
-    return res.data.Entitlements.map((e) => e.ItemID);
-  },
-
-  /** 20 trận gần nhất (chỉ ID + thời gian + chế độ). */
-  async getMatchHistory(count = 20): Promise<MatchHistoryResponse> {
-    const res = await riotClient.get<MatchHistoryResponse>(`/match-history/v1/history/${requirePuuid()}`, {
-      params: { startIndex: 0, endIndex: count },
+  async getLoadout(puuid?: string | null): Promise<PlayerLoadoutResponse> {
+    const id = requirePuuid(puuid);
+    const res = await riotClient.get<PlayerLoadoutResponse>(`/personalization/v2/players/${id}/playerloadout`, {
+      _puuid: id,
     });
     return res.data;
   },
 
-  async getMatchDetails(matchId: string): Promise<MatchDetailsResponse> {
-    const res = await riotClient.get<MatchDetailsResponse>(`/match-details/v1/matches/${matchId}`);
+  /** Danh sách ItemID đã sở hữu theo loại vật phẩm (ITEM_TYPE.*). */
+  async getOwnedItems(itemTypeId: string, puuid?: string | null): Promise<string[]> {
+    const id = requirePuuid(puuid);
+    const res = await riotClient.get<OwnedItemsResponse>(`/store/v1/entitlements/${id}/${itemTypeId}`, {
+      _puuid: id,
+    });
+    return res.data.Entitlements.map((e) => e.ItemID);
+  },
+
+  /** Các trận gần nhất (chỉ ID + thời gian + chế độ). */
+  async getMatchHistory(count = 20, puuid?: string | null): Promise<MatchHistoryResponse> {
+    const id = requirePuuid(puuid);
+    const res = await riotClient.get<MatchHistoryResponse>(`/match-history/v1/history/${id}`, {
+      params: { startIndex: 0, endIndex: count },
+      _puuid: id,
+    });
+    return res.data;
+  },
+
+  async getMatchDetails(matchId: string, puuid?: string | null): Promise<MatchDetailsResponse> {
+    const id = requirePuuid(puuid);
+    const res = await riotClient.get<MatchDetailsResponse>(`/match-details/v1/matches/${matchId}`, { _puuid: id });
     return res.data;
   },
 
   /** Tiến độ Battle Pass / hợp đồng đặc vụ và nhiệm vụ ngày/tuần. */
-  async getContracts(): Promise<ContractsResponse> {
-    const res = await riotClient.get<ContractsResponse>(`/contracts/v1/contracts/${requirePuuid()}`);
+  async getContracts(puuid?: string | null): Promise<ContractsResponse> {
+    const id = requirePuuid(puuid);
+    const res = await riotClient.get<ContractsResponse>(`/contracts/v1/contracts/${id}`, { _puuid: id });
     return res.data;
   },
 
-  async getMMR(): Promise<MMRResponse> {
-    const res = await riotClient.get<MMRResponse>(`/mmr/v1/players/${requirePuuid()}`);
+  async getMMR(puuid?: string | null): Promise<MMRResponse> {
+    const id = requirePuuid(puuid);
+    const res = await riotClient.get<MMRResponse>(`/mmr/v1/players/${id}`, { _puuid: id });
     return res.data;
   },
 };

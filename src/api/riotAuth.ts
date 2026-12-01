@@ -1,10 +1,11 @@
-import CookieManager from '@preeternal/react-native-cookie-manager';
 import { create } from 'axios';
 
-import { RIOT_AUTH, SHARDS, type Shard } from '@/constants/riotHeaders';
+import { DEFAULT_SHARD, RIOT_AUTH, SHARDS, type Shard } from '@/constants/riotHeaders';
 import { translate } from '@/i18n';
+import { clearWebViewCookies, readSsidCookie } from '@/services/cookies';
+import { appStorage } from '@/services/storage';
 import { clearAllSessions, clearSession, loadSession, saveSession, type RiotSession } from '@/services/secureSession';
-import { getAccounts, getAuthSnapshot, useAuthStore } from '@/store/useAuthStore';
+import { formatRiotId, getAccounts, getAuthSnapshot, useAuthStore } from '@/store/useAuthStore';
 import type { EntitlementsResponse, UserInfoResponse } from '@/types/riot';
 
 /** ssid hết hạn hoặc bị thu hồi — người dùng phải đăng nhập lại trên WebView. */
@@ -36,15 +37,6 @@ export function parseTokensFromUrl(url: string): ParsedTokens | null {
   const idToken = params.get('id_token');
   if (!accessToken || !idToken) return null;
   return { accessToken, idToken, expiresIn: Number(params.get('expires_in')) || 3600 };
-}
-
-/**
- * Đọc cookie HttpOnly `ssid` từ WKHTTPCookieStore.
- * `iosCookieStore: 'webKit'` tương đương tham số `true` của thư viện cũ — bắt buộc trên iOS.
- */
-export async function readSsidCookie(): Promise<string | null> {
-  const cookies = await CookieManager.get(RIOT_AUTH.COOKIE_DOMAIN, { iosCookieStore: 'webKit' });
-  return cookies.ssid?.value ?? null;
 }
 
 export async function fetchEntitlementsToken(accessToken: string): Promise<string> {
@@ -87,7 +79,7 @@ export async function detectShard(accessToken: string, idToken: string): Promise
  * Hoàn tất đăng nhập sau khi WebView chuyển hướng tới playvalorant.com/opt_in#access_token=...
  * Lưu token + ssid vào Keychain và cập nhật trạng thái phiên.
  */
-export async function completeLogin(redirectUrl: string): Promise<void> {
+export async function completeLogin(redirectUrl: string, shardOverride: Shard | null = null): Promise<void> {
   const tokens = parseTokensFromUrl(redirectUrl);
   if (!tokens) throw new Error(translate('Không đọc được token từ Riot. Vui lòng thử lại.'));
 
@@ -113,19 +105,12 @@ export async function completeLogin(redirectUrl: string): Promise<void> {
     puuid,
     gameName: userInfo.acct?.game_name ?? null,
     tagLine: userInfo.acct?.tag_line ?? null,
-    shard: shard ?? getAuthSnapshot().shard,
+    // Khu vực người dùng chọn trên màn đăng nhập > khu vực Riot tự phát hiện > mặc định AP.
+    shard: shardOverride ?? shard ?? DEFAULT_SHARD,
   });
 
   // ssid đã nằm trong Keychain → xóa cookie WebView để lần "Thêm tài khoản" sau mở form đăng nhập trống.
   await clearWebViewCookies();
-}
-
-async function clearWebViewCookies(): Promise<void> {
-  try {
-    await CookieManager.clearAllStores();
-  } catch {
-    // Không chặn luồng chính nếu xóa cookie lỗi.
-  }
 }
 
 /**
@@ -150,7 +135,12 @@ async function reauthWithSsid(puuid: string, current: RiotSession): Promise<Riot
   }
 
   const tokens = parseTokensFromUrl(finalUrl);
-  if (!tokens) throw new SessionExpiredError();
+  if (!tokens) {
+    // Chỉ coi là hết phiên khi Riot thực sự đưa về trang đăng nhập / báo lỗi đăng nhập.
+    // Trường hợp khác (redirect lạ, nền tảng làm rơi phần #fragment) là lỗi tạm thời → KHÔNG gỡ tài khoản.
+    if (/authenticate\.riotgames\.com|\/login|[?#&]error=/i.test(finalUrl)) throw new SessionExpiredError();
+    throw new Error(translate('Không kết nối được tới máy chủ Riot.'));
+  }
 
   const entitlementsToken = await fetchEntitlementsToken(tokens.accessToken);
   const next: RiotSession = {
@@ -165,6 +155,21 @@ async function reauthWithSsid(puuid: string, current: RiotSession): Promise<Riot
 }
 
 const refreshing = new Map<string, Promise<RiotSession>>();
+
+/** Báo cho giao diện biết tài khoản nào vừa bị gỡ vì phiên hết hạn (để hiện thông báo). */
+type ExpiredListener = (riotId: string) => void;
+const expiredListeners = new Set<ExpiredListener>();
+export function onSessionExpired(listener: ExpiredListener): () => void {
+  expiredListeners.add(listener);
+  return () => {
+    expiredListeners.delete(listener);
+  };
+}
+async function expireAccount(puuid: string): Promise<void> {
+  const account = getAuthSnapshot().accounts[puuid];
+  await logout(puuid, { purgeData: false });
+  if (account) expiredListeners.forEach((l) => l(formatRiotId(account)));
+}
 
 function resolvePuuid(puuid?: string): string {
   const id = puuid ?? getAuthSnapshot().activePuuid;
@@ -183,13 +188,13 @@ export function refreshSession(puuid?: string): Promise<RiotSession> {
   const task = (async () => {
     const current = await loadSession(id);
     if (!current) {
-      await logout(id);
+      await expireAccount(id);
       throw new SessionExpiredError();
     }
     try {
       return await reauthWithSsid(id, current);
     } catch (err) {
-      if (err instanceof SessionExpiredError) await logout(id);
+      if (err instanceof SessionExpiredError) await expireAccount(id);
       throw err;
     }
   })().finally(() => {
@@ -203,23 +208,42 @@ export function refreshSession(puuid?: string): Promise<RiotSession> {
 export async function getValidSession(puuid?: string): Promise<RiotSession> {
   const id = resolvePuuid(puuid);
   const session = await loadSession(id);
-  if (!session) throw new SessionExpiredError();
+  if (!session) {
+    // Token không còn trong Keychain (vd. khôi phục bản sao lưu sang máy mới): gỡ tài khoản để người dùng
+    // đăng nhập lại thay vì kẹt ở lỗi "phiên hết hạn" mãi mãi. Giữ dữ liệu lịch sử.
+    await expireAccount(id);
+    throw new SessionExpiredError();
+  }
   if (session.expiresAt - Date.now() < 2 * 60 * 1000) return refreshSession(id);
   return session;
 }
 
-/** Đăng xuất một tài khoản (mặc định: tài khoản đang dùng) — xóa token Keychain của tài khoản đó. */
-export async function logout(puuid?: string): Promise<void> {
+/**
+ * Xóa dữ liệu cục bộ gắn với tài khoản (lịch sử shop, skin sở hữu, tóm tắt trận, mốc kiểm tra thông báo)
+ * để máy dùng chung không lộ dữ liệu của người đã đăng xuất.
+ */
+function purgeAccountData(puuid: string): void {
+  for (const key of appStorage.getAllKeys()) {
+    if (key.includes(puuid)) appStorage.remove(key);
+  }
+}
+
+/** Đăng xuất một tài khoản (mặc định: tài khoản đang dùng) — xóa token Keychain và dữ liệu cục bộ của tài khoản đó. */
+export async function logout(puuid?: string, options: { purgeData?: boolean } = {}): Promise<void> {
   const id = puuid ?? getAuthSnapshot().activePuuid;
   if (!id) return;
   await clearSession(id);
+  // Phiên hết hạn tự động thì GIỮ lịch sử (đăng nhập lại sẽ thấy tiếp); chỉ xóa khi người dùng tự đăng xuất.
+  if (options.purgeData ?? true) purgeAccountData(id);
   useAuthStore.getState().removeAccount(id);
   if (getAccounts().length === 0) await clearWebViewCookies();
 }
 
 /** Đăng xuất tất cả: xóa mọi token Keychain, cookie WebView và danh sách tài khoản. */
 export async function logoutAll(): Promise<void> {
-  await clearAllSessions(getAccounts().map((a) => a.puuid));
+  const puuids = getAccounts().map((a) => a.puuid);
+  await clearAllSessions(puuids);
+  puuids.forEach(purgeAccountData);
   await clearWebViewCookies();
   useAuthStore.getState().reset();
 }
