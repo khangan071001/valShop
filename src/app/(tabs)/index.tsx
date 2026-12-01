@@ -94,6 +94,17 @@ function ShopContent() {
         </View>
         {accountCount > 1 && <AccountSwitcher />}
         <WalletHeader />
+        {/* Lối tắt: Lịch sử shop (đã gộp vào tab Cửa hàng) và Phụ kiện. */}
+        <View style={styles.quickRow}>
+          <Pressable style={({ pressed }) => [styles.quickButton, pressed && styles.pressed]} onPress={() => router.push('/history')}>
+            <Text style={styles.quickTitle}>{t('🕘 Lịch sử shop')}</Text>
+            <Text style={styles.quickSub}>{t('Các ngày trước & thống kê')}</Text>
+          </Pressable>
+          <Pressable style={({ pressed }) => [styles.quickButton, pressed && styles.pressed]} onPress={() => router.push('/accessories')}>
+            <Text style={styles.quickTitle}>{t('Phụ kiện')}</Text>
+            <Text style={styles.quickSub}>{t('Mua bằng Kingdom Credits ›')}</Text>
+          </Pressable>
+        </View>
 
         {storefront.isPending || !index ? (
           <ActivityIndicator color={Colors.accent} size="large" style={styles.loader} />
@@ -144,10 +155,6 @@ function ShopContent() {
             </View>
 
             <View style={styles.links}>
-              <Pressable style={styles.linkCard} onPress={() => router.push('/accessories')}>
-                <Text style={styles.linkTitle}>{t('PHỤ KIỆN')}</Text>
-                <Text style={styles.muted}>{t('Mua bằng Kingdom Credits ›')}</Text>
-              </Pressable>
               {data?.BonusStore && (
                 <Pressable style={[styles.linkCard, styles.nightLink]} onPress={() => router.push('/night-market')}>
                   <Text style={[styles.linkTitle, { color: Colors.accent }]}>{t('CHỢ ĐÊM ĐANG MỞ')}</Text>
@@ -174,6 +181,19 @@ export default function ShopScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   content: { padding: Spacing.lg, gap: Spacing.lg, paddingBottom: Spacing.xxl * 3 },
+  quickRow: { flexDirection: 'row', gap: Spacing.md },
+  quickButton: {
+    flex: 1,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+    gap: 2,
+  },
+  quickSub: { color: Colors.textMuted, fontSize: 12 },
+  quickTitle: { color: Colors.text, fontWeight: '800', fontSize: 14 },
+  pressed: { opacity: 0.7 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   shareButton: {
     borderWidth: 1,

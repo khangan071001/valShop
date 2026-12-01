@@ -64,7 +64,6 @@ export const EN: Record<string, string> = {
   '⇪ Chia sẻ': '⇪ Share',
   'SKIN HẰNG NGÀY': 'DAILY SKINS',
   'Skin mới — đang chờ cập nhật dữ liệu': 'New skin — waiting for data update',
-  'PHỤ KIỆN': 'ACCESSORIES',
   'Mua bằng Kingdom Credits ›': 'Buy with Kingdom Credits ›',
   'CHỢ ĐÊM ĐANG MỞ': 'NIGHT MARKET IS OPEN',
   'Lật 6 thẻ giảm giá ›': 'Flip 6 discount cards ›',
@@ -135,7 +134,6 @@ export const EN: Record<string, string> = {
 
   // Lịch sử shop (app/(tabs)/history.tsx — gồm WEEKDAYS)
   'HÔM NAY': 'TODAY',
-  'LỊCH SỬ': 'HISTORY',
   '♥ Có skin Wishlist': '♥ Has Wishlist skin',
   'Theo ngày': 'By day',
   'Thống kê': 'Stats',
@@ -278,4 +276,19 @@ export const EN: Record<string, string> = {
   // Phiên hết hạn (app/_layout.tsx)
   'Phiên đăng nhập hết hạn': 'Session expired',
   'Tài khoản {account} đã bị đăng xuất. Vui lòng đăng nhập lại.': '{account} has been signed out. Please sign in again.',
+
+  // Tab Yêu thích (app/(tabs)/favorites.tsx) + lối tắt Lịch sử trong Cửa hàng
+  'Yêu thích': 'Favorites',
+  'YÊU THÍCH': 'FAVORITES',
+  'Chưa thấy trong shop': 'Not seen in your shop yet',
+  'Đang bán hôm nay!': 'On sale today!',
+  'Lần cuối trong shop: {n} ngày trước': 'Last in shop: {n}d ago',
+  '🔔 Báo lúc 7h sáng khi shop có các skin này': '🔔 You get a 7 AM alert when your shop has these skins',
+  '🔕 Thông báo đang tắt — bấm để bật trong Cài đặt': '🔕 Alerts are off — tap to turn them on in Settings',
+  'Chưa có skin yêu thích. Nhấn ♡ trên skin trong Kho skin để thêm.': 'No favorites yet. Tap ♡ on a skin in the Arsenal to add it.',
+  'MỞ KHO SKIN': 'OPEN ARSENAL',
+  '🕘 Lịch sử shop': '🕘 Shop history',
+  'Các ngày trước & thống kê': 'Past days & stats',
+  'Lịch sử shop': 'Shop History',
+  'Shop được tự lưu mỗi ngày': 'Your shop is saved automatically every day',
 };

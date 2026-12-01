@@ -135,6 +135,7 @@ export default function RootLayout() {
           <Stack.Screen name="(auth)/login" options={{ title: t('Đăng nhập Riot'), presentation: 'modal' }} />
           <Stack.Screen name="skin/[uuid]" options={{ title: '', headerBackTitle: t('Quay lại') }} />
           <Stack.Screen name="accessories" options={{ title: t('Cửa hàng phụ kiện') }} />
+          <Stack.Screen name="history" options={{ title: t('Lịch sử shop'), headerBackTitle: t('Cửa hàng') }} />
           <Stack.Screen name="matches" options={{ title: t('Lịch sử đấu'), headerBackTitle: t('Hồ sơ') }} />
           <Stack.Screen name="contracts" options={{ title: t('Battle Pass & Nhiệm vụ'), headerBackTitle: t('Hồ sơ') }} />
           <Stack.Screen name="settings" options={{ title: t('Cài đặt'), headerBackTitle: t('Hồ sơ') }} />

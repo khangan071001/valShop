@@ -99,9 +99,10 @@ function HistoryContent() {
   );
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    // Màn hình con của Cửa hàng: thanh tiêu đề (có nút quay lại) do Stack lo, nên không cần chừa vùng an toàn phía trên.
+    <SafeAreaView style={styles.safe} edges={[]}>
       <View style={styles.header}>
-        <Text style={styles.title}>{t('LỊCH SỬ')}</Text>
+        <Text style={styles.subtitle}>{t('Shop được tự lưu mỗi ngày')}</Text>
         {view === 'days' && (
           <Pressable
             onPress={() => setWishlistOnly((v) => !v)}
@@ -160,9 +161,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.lg,
+    paddingTop: Spacing.md,
+    gap: Spacing.sm,
   },
-  title: { color: Colors.text, fontSize: 30, fontWeight: '900', letterSpacing: 2 },
+  subtitle: { color: Colors.textMuted, fontSize: 13, flexShrink: 1 },
   chip: {
     borderWidth: 1,
     borderColor: Colors.border,
