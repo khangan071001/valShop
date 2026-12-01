@@ -1,0 +1,110 @@
+import { create, isAxiosError, type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+
+import { getValidSession, refreshSession, SessionExpiredError } from '@/api/riotAuth';
+import { valorantApi } from '@/api/valorantApi';
+import { pdUrl, RIOT_CLIENT_PLATFORM } from '@/constants/riotHeaders';
+import { translate } from '@/i18n';
+import { getCachedRiotClientVersion } from '@/services/assetMapper';
+import { appStorage } from '@/services/storage';
+import { getAuthSnapshot } from '@/store/useAuthStore';
+
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** Gọi API cho tài khoản cụ thể (mặc định: tài khoản đang dùng). */
+    _puuid?: string;
+  }
+  interface InternalAxiosRequestConfig {
+    /** Đã thử lại sau khi làm mới phiên (401). */
+    _retriedAuth?: boolean;
+    /** Đã thử lại sau khi cập nhật ClientVersion (400). */
+    _retriedVersion?: boolean;
+  }
+}
+
+const CLIENT_VERSION_KEY = 'riot.clientVersion';
+
+// ---------- X-Riot-ClientVersion ----------
+
+let versionFetch: Promise<string> | null = null;
+
+async function fetchLatestClientVersion(): Promise<string> {
+  if (!versionFetch) {
+    versionFetch = valorantApi
+      .getVersion()
+      .then((v) => {
+        appStorage.set(CLIENT_VERSION_KEY, v.riotClientVersion);
+        return v.riotClientVersion;
+      })
+      .finally(() => {
+        versionFetch = null;
+      });
+  }
+  return versionFetch;
+}
+
+async function getClientVersion(): Promise<string> {
+  return (
+    appStorage.getString(CLIENT_VERSION_KEY) ??
+    getCachedRiotClientVersion() ??
+    (await fetchLatestClientVersion())
+  );
+}
+
+// ---------- Axios instance ----------
+
+/** Client cho pd.{shard}.a.pvp.net — tự gắn 4 header bắt buộc của Riot. */
+export const riotClient = create({ timeout: 20_000 });
+
+riotClient.interceptors.request.use(async (config) => {
+  const { activePuuid, accounts } = getAuthSnapshot();
+  // Ghim puuid vào request để lần thử lại (401) vẫn dùng đúng tài khoản dù người dùng vừa đổi acc.
+  config._puuid = config._puuid ?? activePuuid ?? undefined;
+  const account = config._puuid ? accounts[config._puuid] : undefined;
+  const [session, clientVersion] = await Promise.all([getValidSession(config._puuid), getClientVersion()]);
+  if (!config.baseURL) config.baseURL = pdUrl(account?.shard ?? getAuthSnapshot().shard);
+  config.headers.set('Authorization', `Bearer ${session.accessToken}`);
+  config.headers.set('X-Riot-Entitlements-JWT', session.entitlementsToken);
+  config.headers.set('X-Riot-ClientVersion', clientVersion);
+  config.headers.set('X-Riot-ClientPlatform', RIOT_CLIENT_PLATFORM);
+  return config;
+});
+
+riotClient.interceptors.response.use(undefined, async (error: unknown) => {
+  if (!isAxiosError(error) || !error.config) throw error;
+  const config: InternalAxiosRequestConfig = error.config;
+  const status = error.response?.status;
+
+  // 401: access_token hết hạn → gia hạn ngầm bằng ssid rồi chạy lại request.
+  if (status === 401 && !config._retriedAuth) {
+    config._retriedAuth = true;
+    await refreshSession(config._puuid); // ném SessionExpiredError nếu ssid đã hết hạn
+    return riotClient.request(config);
+  }
+
+  // 400: thường do X-Riot-ClientVersion cũ sau khi game cập nhật → lấy bản mới rồi thử lại.
+  if (status === 400 && !config._retriedVersion) {
+    config._retriedVersion = true;
+    const previous = config.headers.get('X-Riot-ClientVersion');
+    const latest = await fetchLatestClientVersion().catch(() => null);
+    if (latest && latest !== previous) return riotClient.request(config);
+  }
+
+  throw error;
+});
+
+/** Thông báo lỗi thân thiện (không bao giờ chứa token). */
+export function describeRiotError(error: unknown): string {
+  if (error instanceof SessionExpiredError) return error.message;
+  if (isAxiosError(error)) {
+    const axiosError = error as AxiosError<{ message?: string; errorCode?: string }>;
+    const status = axiosError.response?.status;
+    if (!axiosError.response) return translate('Không kết nối được tới máy chủ Riot.');
+    if (status === 404) return translate('Không tìm thấy dữ liệu — kiểm tra lại khu vực (shard).');
+    if (status === 429) return translate('Riot đang giới hạn yêu cầu, thử lại sau ít phút.');
+    return translate('Lỗi Riot {status}{code}.', {
+      status: status ?? '',
+      code: axiosError.response.data?.errorCode ? ` (${axiosError.response.data.errorCode})` : '',
+    });
+  }
+  return error instanceof Error ? error.message : translate('Đã xảy ra lỗi không xác định.');
+}

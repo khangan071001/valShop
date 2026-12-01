@@ -1,0 +1,214 @@
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { CurrencyAmount } from '@/components/CurrencyAmount';
+import { LoginGate } from '@/components/LoginGate';
+import { ShopStats } from '@/components/ShopStats';
+import { getTierMeta } from '@/constants/currencies';
+import { Colors, Radius, Spacing } from '@/constants/theme';
+import { translate, useLocale, useT } from '@/i18n';
+import { useAssetIndex, type AssetIndex } from '@/services/assetMapper';
+import { shopDateKey, useShopHistory, type ShopSnapshot } from '@/services/shopHistory';
+import { useAuthStore } from '@/store/useAuthStore';
+import { useWishlistStore } from '@/store/useWishlistStore';
+
+const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+function formatDate(date: string) {
+  const [y, m, d] = date.split('-').map(Number);
+  const weekday = translate(WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] ?? '');
+  return `${weekday}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+}
+
+function DayCard({
+  snapshot,
+  index,
+  wishlist,
+  isToday,
+}: {
+  snapshot: ShopSnapshot;
+  index: AssetIndex | undefined;
+  wishlist: Set<string>;
+  isToday: boolean;
+}) {
+  const t = useT();
+  const locale = useLocale();
+  const total = snapshot.offers.reduce((sum, o) => sum + o.price, 0);
+  return (
+    <View style={styles.day}>
+      <View style={styles.dayHeader}>
+        <Text style={styles.date}>
+          {formatDate(snapshot.date)}
+          {isToday ? <Text style={styles.today}>  {t('HÔM NAY')}</Text> : null}
+        </Text>
+        <CurrencyAmount currency="VP" amount={total} size={12} textStyle={styles.total} />
+      </View>
+      <View style={styles.offers}>
+        {snapshot.offers.map((o) => {
+          const skin = index?.skinsByLevel[o.levelUuid];
+          const tierColor = getTierMeta(skin?.contentTierUuid)?.color ?? Colors.border;
+          const wished = wishlist.has(o.levelUuid);
+          return (
+            <Pressable
+              key={o.levelUuid}
+              onPress={() => router.push({ pathname: '/skin/[uuid]', params: { uuid: o.levelUuid } })}
+              style={[styles.offer, { borderColor: wished ? Colors.accent : tierColor + '55' }]}>
+              {wished && <Text style={styles.heart}>♥</Text>}
+              <Image
+                source={skin?.levels[0]?.displayIcon ?? skin?.displayIcon ?? undefined}
+                style={styles.offerImage}
+                contentFit="contain"
+              />
+              <Text style={styles.offerName} numberOfLines={1}>
+                {skin?.displayName ?? t('Skin mới')}
+              </Text>
+              <Text style={styles.offerPrice}>{o.price.toLocaleString(locale)} VP</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function HistoryContent() {
+  const t = useT();
+  const { data: index } = useAssetIndex();
+  const puuid = useAuthStore((s) => s.puuid);
+  const wishlistIds = useWishlistStore((s) => s.skinLevelUuids);
+  const snapshots = useShopHistory(puuid);
+  const [wishlistOnly, setWishlistOnly] = useState(false);
+  const [view, setView] = useState<'days' | 'stats'>('days');
+
+  const wishlist = useMemo(() => new Set(wishlistIds), [wishlistIds]);
+  const today = shopDateKey();
+
+  const data = useMemo(
+    () => (wishlistOnly ? snapshots.filter((s) => s.offers.some((o) => wishlist.has(o.levelUuid))) : snapshots),
+    [snapshots, wishlistOnly, wishlist],
+  );
+
+  const renderItem = useCallback(
+    ({ item }: { item: ShopSnapshot }) => (
+      <DayCard snapshot={item} index={index} wishlist={wishlist} isToday={item.date === today} />
+    ),
+    [index, wishlist, today],
+  );
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <View style={styles.header}>
+        <Text style={styles.title}>{t('LỊCH SỬ')}</Text>
+        {view === 'days' && (
+          <Pressable
+            onPress={() => setWishlistOnly((v) => !v)}
+            style={[styles.chip, wishlistOnly && styles.chipActive]}>
+            <Text style={[styles.chipText, wishlistOnly && styles.chipTextActive]}>{t('♥ Có skin Wishlist')}</Text>
+          </Pressable>
+        )}
+      </View>
+      <View style={styles.segment}>
+        {([
+          ['days', 'Theo ngày'],
+          ['stats', 'Thống kê'],
+        ] as const).map(([key, label]) => (
+          <Pressable
+            key={key}
+            onPress={() => setView(key)}
+            style={[styles.segmentItem, view === key && styles.segmentActive]}>
+            <Text style={[styles.chipText, view === key && styles.chipTextActive]}>{t(label)}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {view === 'stats' ? (
+        <ShopStats snapshots={snapshots} />
+      ) : (
+      <FlatList
+        data={data}
+        keyExtractor={(s) => s.date}
+        renderItem={renderItem}
+        contentContainerStyle={styles.list}
+        ListEmptyComponent={
+          <Text style={styles.empty}>
+            {wishlistOnly
+              ? t('Chưa có ngày nào shop xuất hiện skin trong Wishlist.')
+              : t('Chưa có lịch sử. Shop sẽ được tự động lưu mỗi ngày khi bạn mở app hoặc khi tác vụ nền chạy.')}
+          </Text>
+        }
+      />
+      )}
+    </SafeAreaView>
+  );
+}
+
+export default function HistoryScreen() {
+  const t = useT();
+  return (
+    <LoginGate title={t('Lịch sử')}>
+      <HistoryContent />
+    </LoginGate>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.background },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.lg,
+  },
+  title: { color: Colors.text, fontSize: 30, fontWeight: '900', letterSpacing: 2 },
+  chip: {
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 6,
+  },
+  chipActive: { borderColor: Colors.accent, backgroundColor: Colors.accentMuted },
+  chipText: { color: Colors.textMuted, fontWeight: '700', fontSize: 13 },
+  chipTextActive: { color: Colors.accent },
+  segment: {
+    flexDirection: 'row',
+    marginHorizontal: Spacing.lg,
+    marginTop: Spacing.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.sm,
+    overflow: 'hidden',
+  },
+  segmentItem: { flex: 1, alignItems: 'center', paddingVertical: Spacing.sm },
+  segmentActive: { backgroundColor: Colors.accentMuted },
+  list: { padding: Spacing.lg, gap: Spacing.lg, paddingBottom: Spacing.xxl * 3 },
+  empty: { color: Colors.textMuted, textAlign: 'center', marginTop: Spacing.xxl, lineHeight: 22 },
+  day: {
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+    gap: Spacing.sm,
+  },
+  dayHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  date: { color: Colors.text, fontWeight: '800' },
+  today: { color: Colors.accent, fontSize: 11, fontWeight: '900' },
+  total: { color: Colors.textMuted },
+  offers: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  offer: {
+    width: '48.5%',
+    backgroundColor: Colors.surfaceAlt,
+    borderWidth: 1,
+    borderRadius: Radius.sm,
+    padding: Spacing.sm,
+    gap: 2,
+  },
+  heart: { position: 'absolute', top: 4, right: 6, color: Colors.accent, fontSize: 14 },
+  offerImage: { width: '100%', height: 36 },
+  offerName: { color: Colors.text, fontSize: 12, fontWeight: '700' },
+  offerPrice: { color: Colors.textMuted, fontSize: 11 },
+});

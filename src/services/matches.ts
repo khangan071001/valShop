@@ -1,0 +1,121 @@
+import { useQueries, useQuery } from '@tanstack/react-query';
+
+import { riotEndpoints, riotQueryKeys } from '@/api/riotEndpoints';
+import { appStorage, readJSON, writeJSON } from '@/services/storage';
+import { useAuthStore } from '@/store/useAuthStore';
+import type { MatchDetailsResponse } from '@/types/riot';
+
+/** Bản tóm tắt nhẹ của một trận (chi tiết gốc của Riot rất nặng nên không lưu). */
+export interface MatchSummary {
+  matchId: string;
+  startedAt: number;
+  durationMs: number | null;
+  queueId: string;
+  mapUrl: string;
+  agentId: string;
+  kills: number;
+  deaths: number;
+  assists: number;
+  score: number;
+  rounds: number;
+  /** null = không có thắng/thua theo đội (Đấu Tử Chiến). */
+  result: 'win' | 'loss' | 'draw' | null;
+  teamRounds: number | null;
+  enemyRounds: number | null;
+  /** Hạng trong trận theo điểm chiến đấu (1 = MVP). */
+  placement: number;
+  playerCount: number;
+}
+
+export const QUEUE_LABEL: Record<string, string> = {
+  competitive: 'Cạnh tranh',
+  unrated: 'Thường',
+  swiftplay: 'Siêu Tốc',
+  spikerush: 'Spike Rush',
+  deathmatch: 'Đấu Tử Chiến',
+  hurm: 'Đấu Đội',
+  ggteam: 'Leo Thang',
+  premier: 'Premier',
+  newmap: 'Bản đồ mới',
+  onefa: 'Nhân Bản',
+  snowball: 'Ném Tuyết',
+  '': 'Tùy chỉnh',
+};
+
+const summaryKey = (puuid: string, matchId: string) => `match:${puuid}:${matchId}`;
+
+function summarize(details: MatchDetailsResponse, puuid: string): MatchSummary | null {
+  const me = details.players.find((p) => p.subject === puuid);
+  if (!me) return null;
+  const myTeam = details.teams?.find((t) => t.teamId === me.teamId);
+  const enemy = details.teams?.find((t) => t.teamId !== me.teamId);
+  const isTeamGame = !!myTeam && !!enemy && details.teams!.length === 2;
+
+  let result: MatchSummary['result'] = null;
+  if (isTeamGame) {
+    if (myTeam.roundsWon === enemy.roundsWon) result = 'draw';
+    else result = myTeam.won ? 'win' : 'loss';
+  }
+
+  const ranked = [...details.players].sort((a, b) => (b.stats?.score ?? 0) - (a.stats?.score ?? 0));
+
+  return {
+    matchId: details.matchInfo.matchId,
+    startedAt: details.matchInfo.gameStartMillis,
+    durationMs: details.matchInfo.gameLengthMillis,
+    queueId: details.matchInfo.queueID,
+    mapUrl: details.matchInfo.mapId,
+    agentId: me.characterId,
+    kills: me.stats?.kills ?? 0,
+    deaths: me.stats?.deaths ?? 0,
+    assists: me.stats?.assists ?? 0,
+    score: me.stats?.score ?? 0,
+    rounds: me.stats?.roundsPlayed ?? 0,
+    result,
+    teamRounds: isTeamGame ? myTeam.roundsWon : null,
+    enemyRounds: isTeamGame ? enemy.roundsWon : null,
+    placement: ranked.findIndex((p) => p.subject === puuid) + 1,
+    playerCount: details.players.length,
+  };
+}
+
+/** Lấy tóm tắt trận: dùng cache MMKV nếu có (trận đã kết thúc không đổi), nếu không thì gọi API. */
+async function getMatchSummary(puuid: string, matchId: string): Promise<MatchSummary | null> {
+  const cached = readJSON<MatchSummary>(appStorage, summaryKey(puuid, matchId));
+  if (cached) return cached;
+  const details = await riotEndpoints.getMatchDetails(matchId);
+  const summary = summarize(details, puuid);
+  if (summary) writeJSON(appStorage, summaryKey(puuid, matchId), summary);
+  return summary;
+}
+
+/** Danh sách trận gần đây + chi tiết từng trận (tải song song, giới hạn số trận để tránh rate-limit). */
+export function useRecentMatches(limit = 15) {
+  const puuid = useAuthStore((s) => s.puuid);
+  const shard = useAuthStore((s) => s.shard);
+  const enabled = useAuthStore((s) => s.isAuthenticated) && !!puuid;
+
+  const history = useQuery({
+    queryKey: riotQueryKeys.matches(puuid, shard),
+    queryFn: () => riotEndpoints.getMatchHistory(limit),
+    enabled,
+    staleTime: 2 * 60 * 1000,
+  });
+
+  const ids = (history.data?.History ?? []).slice(0, limit).map((h) => h.MatchID);
+  const details = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: ['riot', 'match', puuid, id] as const,
+      queryFn: () => getMatchSummary(puuid!, id),
+      enabled,
+      staleTime: Infinity,
+      retry: 1,
+    })),
+  });
+
+  return {
+    history,
+    matches: details.map((d) => d.data).filter((m): m is MatchSummary => !!m),
+    loadingDetails: details.some((d) => d.isPending),
+  };
+}

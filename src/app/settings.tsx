@@ -1,0 +1,340 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+
+import { logout, logoutAll } from '@/api/riotAuth';
+import { describeRiotError } from '@/api/riotClient';
+import { SHARD_LABEL, SHARDS, type Shard } from '@/constants/riotHeaders';
+import { Colors, Radius, Spacing } from '@/constants/theme';
+import { LANG_LABEL, translate, useLanguageStore, useLocale, useT, type Lang } from '@/i18n';
+import { ASSET_QUERY_KEY, syncAssets, useAssetIndex } from '@/services/assetMapper';
+import { clearHistory } from '@/services/shopHistory';
+import {
+  ensureNotificationPermission,
+  isBackgroundTaskAvailable,
+  runWishlistCheck,
+  syncBackgroundTask,
+} from '@/services/wishlistAlert';
+import { clearShopWidget } from '@/services/widgetSync';
+import { formatRiotId, useAuthStore, type RiotAccount } from '@/store/useAuthStore';
+import { useWishlistStore } from '@/store/useWishlistStore';
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      <View style={styles.card}>{children}</View>
+    </View>
+  );
+}
+
+function Row({
+  label,
+  detail,
+  onPress,
+  right,
+  destructive,
+  busy,
+}: {
+  label: string;
+  detail?: string;
+  onPress?: () => void;
+  right?: ReactNode;
+  destructive?: boolean;
+  busy?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress || busy}
+      style={({ pressed }) => [styles.row, pressed && onPress ? styles.pressed : null]}>
+      <View style={styles.rowText}>
+        <Text style={[styles.rowLabel, destructive && { color: Colors.accent }]}>{label}</Text>
+        {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
+      </View>
+      {busy ? <ActivityIndicator color={Colors.accent} /> : right}
+    </Pressable>
+  );
+}
+
+const LANGS: Lang[] = ['vi', 'en'];
+
+export default function SettingsScreen() {
+  const t = useT();
+  const locale = useLocale();
+  const lang = useLanguageStore((s) => s.lang);
+  const queryClient = useQueryClient();
+  const { data: index } = useAssetIndex();
+  const { puuid, shard, setShard, accounts: accountMap, activePuuid } = useAuthStore();
+  const accounts = Object.values(accountMap).sort((a, b) => a.addedAt - b.addedAt);
+  const notificationsEnabled = useWishlistStore((s) => s.notificationsEnabled);
+  const setNotificationsEnabled = useWishlistStore((s) => s.setNotificationsEnabled);
+  const wishlistCount = useWishlistStore((s) => s.skinLevelUuids.length);
+
+  const [bgAvailable, setBgAvailable] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState<'assets' | 'check' | 'lang' | null>(null);
+
+  useEffect(() => {
+    isBackgroundTaskAvailable()
+      .then(setBgAvailable)
+      .catch(() => setBgAvailable(false));
+  }, []);
+
+  const changeLanguage = async (next: Lang) => {
+    if (next === lang || busy) return;
+    useLanguageStore.getState().setLang(next);
+    setBusy('lang');
+    try {
+      const data = await syncAssets(true);
+      queryClient.setQueryData(ASSET_QUERY_KEY, data);
+    } catch {
+      Alert.alert(
+        translate('Lỗi'),
+        translate('Không tải được dữ liệu game theo ngôn ngữ mới. Dữ liệu cũ vẫn được giữ nguyên.'),
+      );
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const changeShard = (s: Shard) => {
+    if (s === shard) return;
+    setShard(s, true);
+    queryClient.removeQueries({ queryKey: ['riot'] });
+  };
+
+  const toggleNotifications = async (value: boolean) => {
+    if (value) {
+      const granted = await ensureNotificationPermission();
+      if (!granted) {
+        Alert.alert(t('Chưa có quyền thông báo'), t('Hãy bật thông báo cho ứng dụng trong Cài đặt iOS.'), [
+          { text: t('Để sau'), style: 'cancel' },
+          { text: t('Mở Cài đặt'), onPress: () => Linking.openSettings() },
+        ]);
+        return;
+      }
+    }
+    setNotificationsEnabled(value);
+    await syncBackgroundTask().catch(() => undefined);
+  };
+
+  const checkNow = async () => {
+    setBusy('check');
+    try {
+      const granted = await ensureNotificationPermission();
+      const result = await runWishlistCheck(true);
+      queryClient.invalidateQueries({ queryKey: ['riot', 'storefront'] });
+      if (result === 'no-match') Alert.alert(t('Đã kiểm tra'), t('Shop hôm nay không có skin nào trong Wishlist.'));
+      else if (result === 'notified' && !granted)
+        Alert.alert(t('Có skin trùng!'), t('Shop hôm nay có skin trong Wishlist, nhưng thông báo đang bị tắt.'));
+    } catch (err) {
+      Alert.alert(t('Lỗi'), describeRiotError(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const refreshAssets = async () => {
+    setBusy('assets');
+    try {
+      const next = await syncAssets(true);
+      queryClient.setQueryData(ASSET_QUERY_KEY, next);
+      Alert.alert(t('Đã cập nhật'), t('Dữ liệu phiên bản {version}.', { version: next.meta.gameVersion }));
+    } catch {
+      Alert.alert(t('Lỗi'), t('Không tải được dữ liệu từ valorant-api.com. Dữ liệu cũ vẫn được giữ nguyên.'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const confirmClearHistory = () =>
+    Alert.alert(t('Xóa lịch sử shop'), t('Toàn bộ lịch sử shop của tài khoản này sẽ bị xóa vĩnh viễn và không thể khôi phục.'), [
+      { text: t('Hủy'), style: 'cancel' },
+      { text: t('Xóa'), style: 'destructive', onPress: () => puuid && clearHistory(puuid) },
+    ]);
+
+  const afterLogout = async () => {
+    queryClient.removeQueries({ queryKey: ['riot'] });
+    await syncBackgroundTask().catch(() => undefined);
+    if (!useAuthStore.getState().isAuthenticated) {
+      clearShopWidget();
+      router.dismissTo('/');
+    }
+  };
+
+  const confirmLogout = (account: RiotAccount) =>
+    Alert.alert(t('Đăng xuất'), t('Xóa token của {account} khỏi Keychain của thiết bị này?', { account: formatRiotId(account) }), [
+      { text: t('Hủy'), style: 'cancel' },
+      {
+        text: t('Đăng xuất'),
+        style: 'destructive',
+        onPress: async () => {
+          await logout(account.puuid);
+          await afterLogout();
+        },
+      },
+    ]);
+
+  const confirmLogoutAll = () =>
+    Alert.alert(
+      t('Đăng xuất tất cả'),
+      t('Xóa token của mọi tài khoản khỏi Keychain và xóa cookie đăng nhập Riot trong WebView?'),
+      [
+        { text: t('Hủy'), style: 'cancel' },
+        {
+          text: t('Đăng xuất tất cả'),
+          style: 'destructive',
+          onPress: async () => {
+            await logoutAll();
+            await afterLogout();
+          },
+        },
+      ],
+    );
+
+  const syncedAt = index ? new Date(index.meta.syncedAt).toLocaleString(locale) : '—';
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Section title={t('NGÔN NGỮ')}>
+        <View style={styles.shardGrid}>
+          {LANGS.map((l) => (
+            <Pressable
+              key={l}
+              onPress={() => changeLanguage(l)}
+              disabled={busy === 'lang'}
+              style={[styles.shard, lang === l && styles.shardActive]}>
+              <Text style={[styles.shardCode, lang === l && styles.shardCodeActive]}>{LANG_LABEL[l]}</Text>
+              <Text style={styles.rowDetail}>{l.toUpperCase()}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {busy === 'lang' && (
+          <View style={styles.langBusy}>
+            <ActivityIndicator color={Colors.accent} />
+            <Text style={styles.rowDetail}>{t('Đang tải dữ liệu game theo ngôn ngữ mới…')}</Text>
+          </View>
+        )}
+      </Section>
+
+      <Section title={t('KHU VỰC (TÀI KHOẢN ĐANG DÙNG)')}>
+        <View style={styles.shardGrid}>
+          {SHARDS.map((s) => (
+            <Pressable
+              key={s}
+              onPress={() => changeShard(s)}
+              style={[styles.shard, shard === s && styles.shardActive]}>
+              <Text style={[styles.shardCode, shard === s && styles.shardCodeActive]}>{s.toUpperCase()}</Text>
+              <Text style={styles.rowDetail}>{t(SHARD_LABEL[s])}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </Section>
+
+      <Section title={t('THÔNG BÁO WISHLIST')}>
+        <Row
+          label={t('Báo khi shop có skin yêu thích')}
+          detail={t('Kiểm tra sau 07:05 sáng (giờ VN) · {count} skin trong Wishlist', { count: wishlistCount })}
+          right={
+            <Switch
+              value={notificationsEnabled}
+              onValueChange={toggleNotifications}
+              trackColor={{ true: Colors.accent, false: Colors.border }}
+            />
+          }
+        />
+        <View style={styles.divider} />
+        <Row
+          label={t('Kiểm tra ngay')}
+          detail={t('Tải shop hôm nay và so với Wishlist')}
+          onPress={checkNow}
+          busy={busy === 'check'}
+        />
+        {bgAvailable === false && (
+          <Text style={styles.warning}>
+            {t(
+              'Làm mới ứng dụng trong nền đang bị tắt (Cài đặt › Cài đặt chung › Làm mới ứng dụng trong nền). App vẫn kiểm tra mỗi khi bạn mở.',
+            )}
+          </Text>
+        )}
+        <Text style={styles.note}>
+          {t(
+            'iOS tự quyết định thời điểm chạy tác vụ nền nên thông báo có thể đến muộn hơn 07:05. App cũng tự kiểm tra mỗi lần bạn mở.',
+          )}
+        </Text>
+      </Section>
+
+      <Section title={t('DỮ LIỆU')}>
+        <Row
+          label={t('Làm mới dữ liệu skin')}
+          detail={t('Phiên bản {version} · cập nhật {date}', { version: index?.meta.gameVersion ?? '—', date: syncedAt })}
+          onPress={refreshAssets}
+          busy={busy === 'assets'}
+        />
+        <View style={styles.divider} />
+        <Row label={t('Xóa lịch sử shop')} onPress={confirmClearHistory} destructive />
+      </Section>
+
+      <Section title={t('TÀI KHOẢN')}>
+        {accounts.map((a, i) => (
+          <View key={a.puuid} style={styles.gap}>
+            {i > 0 && <View style={styles.divider} />}
+            <Row
+              label={formatRiotId(a)}
+              detail={`${t(SHARD_LABEL[a.shard])}${a.puuid === activePuuid ? t(' · đang dùng') : ''}`}
+              onPress={() => confirmLogout(a)}
+              right={<Text style={styles.logoutText}>{t('Đăng xuất')}</Text>}
+            />
+          </View>
+        ))}
+        <View style={styles.divider} />
+        <Row label={t('＋ Thêm tài khoản')} onPress={() => router.push('/login')} />
+        {accounts.length > 1 && (
+          <>
+            <View style={styles.divider} />
+            <Row label={t('Đăng xuất tất cả')} onPress={confirmLogoutAll} destructive />
+          </>
+        )}
+      </Section>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Colors.background },
+  content: { padding: Spacing.lg, gap: Spacing.xl, paddingBottom: Spacing.xxl * 2 },
+  section: { gap: Spacing.sm },
+  sectionTitle: { color: Colors.textMuted, fontSize: 12, fontWeight: '800', letterSpacing: 2 },
+  card: {
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+    gap: Spacing.sm,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.xs },
+  pressed: { opacity: 0.6 },
+  rowText: { flex: 1, gap: 2 },
+  rowLabel: { color: Colors.text, fontSize: 15, fontWeight: '700' },
+  rowDetail: { color: Colors.textMuted, fontSize: 12 },
+  divider: { height: 1, backgroundColor: Colors.border },
+  gap: { gap: Spacing.sm },
+  logoutText: { color: Colors.accent, fontWeight: '700' },
+  warning: { color: '#F5955B', fontSize: 12, lineHeight: 18 },
+  note: { color: Colors.textDim, fontSize: 12, lineHeight: 18 },
+  shardGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  shard: {
+    width: '48.5%',
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.sm,
+    padding: Spacing.sm,
+    gap: 2,
+  },
+  shardActive: { borderColor: Colors.accent, backgroundColor: Colors.accentMuted },
+  shardCode: { color: Colors.text, fontWeight: '900', fontSize: 16 },
+  shardCodeActive: { color: Colors.accent },
+  langBusy: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+});

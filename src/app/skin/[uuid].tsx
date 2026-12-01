@@ -1,0 +1,289 @@
+import { Image } from 'expo-image';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useVideoPlayer, VideoView } from 'expo-video';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { WishlistButton } from '@/components/WishlistButton';
+import { getTierMeta } from '@/constants/currencies';
+import { Colors, Radius, Spacing } from '@/constants/theme';
+import { useT } from '@/i18n';
+import { useAssetIndex } from '@/services/assetMapper';
+import { useOwnedItems } from '@/services/ownedItems';
+
+const LEVEL_ITEM_LABEL: Record<string, string> = {
+  VFX: 'Hiệu ứng hình ảnh',
+  Animation: 'Hoạt ảnh',
+  Finisher: 'Đòn kết liễu',
+  SoundEffects: 'Âm thanh',
+  KillEffect: 'Hiệu ứng hạ gục',
+  KillCounter: 'Bộ đếm hạ gục',
+  KillBanner: 'Băng rôn hạ gục',
+  Transformation: 'Biến hình',
+  HeartbeatAndMapSensor: 'Cảm biến nhịp tim & bản đồ',
+  FishAnimation: 'Hoạt ảnh cá',
+  InspectAndKill: 'Kiểm tra & hạ gục',
+  TopFrag: 'Top Frag',
+  SongShuffle: 'Đổi nhạc',
+  AttackerDefenderSwap: 'Đổi phe Công/Thủ',
+  Randomizer: 'Ngẫu nhiên',
+  Voiceover: 'Lồng tiếng',
+};
+
+function levelItemLabel(levelItem: string | null) {
+  if (!levelItem) return 'Cơ bản';
+  const key = levelItem.replace('EEquippableSkinLevelItem::', '');
+  return LEVEL_ITEM_LABEL[key] ?? key;
+}
+
+/** Trình phát AVPlayer — được mount lại (key=url) mỗi khi đổi video để giải phóng player cũ. */
+function SkinVideo({ url }: { url: string }) {
+  const player = useVideoPlayer(url, (p) => {
+    p.loop = true;
+    p.play();
+  });
+  return (
+    <VideoView
+      player={player}
+      style={styles.video}
+      contentFit="contain"
+      nativeControls
+      fullscreenOptions={{ enable: true }}
+      allowsPictureInPicture={false}
+    />
+  );
+}
+
+export default function SkinInspectorScreen() {
+  const t = useT();
+  const { uuid } = useLocalSearchParams<{ uuid: string }>();
+  const { data: index } = useAssetIndex();
+  const { ready: ownedReady, ownedLevels, ownedChromas } = useOwnedItems();
+
+  const resolved = useMemo(() => {
+    if (!index || !uuid) return undefined;
+    const levelUuid = index.levelUuidBySkinUuid[uuid] ?? uuid;
+    const skin = index.skinsByLevel[levelUuid];
+    return skin ? { levelUuid, skin } : undefined;
+  }, [index, uuid]);
+
+  const [chromaIndex, setChromaIndex] = useState(0);
+  const [levelIndex, setLevelIndex] = useState(0);
+
+  if (!index) {
+    return (
+      <View style={[styles.screen, styles.center]}>
+        <ActivityIndicator color={Colors.accent} />
+      </View>
+    );
+  }
+
+  if (!resolved) {
+    return (
+      <View style={[styles.screen, styles.center]}>
+        <Text style={styles.muted}>{t('Không tìm thấy skin.')}</Text>
+      </View>
+    );
+  }
+
+  const { skin, levelUuid } = resolved;
+  const owned = ownedReady && ownedLevels.has(levelUuid);
+  const ownedLevelCount = owned ? skin.levels.filter((l) => ownedLevels.has(l.uuid)).length : 0;
+  // Cấp 1 và biến thể gốc luôn đi kèm khi đã sở hữu skin.
+  const isLevelOwned = (i: number) => owned && (i === 0 || ownedLevels.has(skin.levels[i]?.uuid ?? ''));
+  const isChromaOwned = (i: number) => owned && (i === 0 || ownedChromas.has(skin.chromas[i]?.uuid ?? ''));
+  const tier = getTierMeta(skin.contentTierUuid);
+  const tierColor = tier?.color ?? Colors.border;
+  const maxLevel = skin.levels.length - 1;
+  const chroma = skin.chromas[chromaIndex] ?? skin.chromas[0];
+  const level = skin.levels[levelIndex] ?? skin.levels[0];
+
+  // Biến thể màu (chroma > 0) mở khóa ở cấp cao nhất và có video riêng.
+  const videoUrl =
+    (chromaIndex > 0 ? chroma?.streamedVideo : null) ?? level?.streamedVideo ?? null;
+  const image = chroma?.fullRender ?? chroma?.displayIcon ?? skin.displayIcon;
+
+  const selectChroma = (i: number) => {
+    setChromaIndex(i);
+    if (i > 0) setLevelIndex(maxLevel);
+  };
+  const selectLevel = (i: number) => {
+    setLevelIndex(i);
+    if (i < maxLevel) setChromaIndex(0);
+  };
+
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: skin.weaponName,
+          headerRight: () =>
+            owned ? (
+              <Text style={styles.ownedHeader}>{t('✓ ĐÃ CÓ')}</Text>
+            ) : (
+              <WishlistButton skinLevelUuid={levelUuid} size={26} />
+            ),
+        }}
+      />
+      <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+        <View style={[styles.hero, { borderColor: tierColor + '55', backgroundColor: tierColor + '12' }]}>
+          <Image
+            source={image ?? undefined}
+            style={styles.heroImage}
+            contentFit="contain"
+            transition={200}
+            cachePolicy="memory-disk"
+          />
+        </View>
+
+        <View style={styles.titleBlock}>
+          {tier && (
+            <View style={[styles.tierBadge, { borderColor: tierColor }]}>
+              {index.contentTiers[tier.uuid]?.displayIcon ? (
+                <Image source={index.contentTiers[tier.uuid]?.displayIcon} style={styles.tierIcon} />
+              ) : null}
+              <Text style={[styles.tierText, { color: tierColor }]}>{tier.name}</Text>
+            </View>
+          )}
+          <Text style={styles.name}>{chroma?.displayName.replace(/\n/g, ' ') ?? skin.displayName}</Text>
+          {owned && (
+            <Text style={styles.ownedLine}>
+              {t('✓ Đã sở hữu')}
+              {skin.levels.length > 1
+                ? t(' · đã nâng cấp {owned}/{total} cấp', { owned: ownedLevelCount, total: skin.levels.length })
+                : ''}
+            </Text>
+          )}
+        </View>
+
+        {skin.chromas.length > 1 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{t('BIẾN THỂ MÀU')}</Text>
+            <View style={styles.swatches}>
+              {skin.chromas.map((c, i) => (
+                <Pressable
+                  key={c.uuid}
+                  onPress={() => selectChroma(i)}
+                  style={[styles.swatch, i === chromaIndex && { borderColor: Colors.accent }]}>
+                  {isChromaOwned(i) && <Text style={styles.check}>✓</Text>}
+                  {c.swatch ? (
+                    <Image source={c.swatch} style={styles.swatchImage} />
+                  ) : (
+                    <Text style={styles.swatchFallback}>{i + 1}</Text>
+                  )}
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {skin.levels.length > 1 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{t('CẤP ĐỘ NÂNG CẤP')}</Text>
+            <View style={styles.levels}>
+              {skin.levels.map((l, i) => {
+                const active = i === levelIndex;
+                return (
+                  <Pressable
+                    key={l.uuid}
+                    onPress={() => selectLevel(i)}
+                    style={[styles.level, active && styles.levelActive]}>
+                    {isLevelOwned(i) && <Text style={styles.check}>✓</Text>}
+                    <Text style={[styles.levelNumber, active && styles.levelNumberActive]}>{i + 1}</Text>
+                    <Text style={styles.levelLabel} numberOfLines={2}>
+                      {t(levelItemLabel(l.levelItem))}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{t('VIDEO HIỆU ỨNG')}</Text>
+          {videoUrl ? (
+            <SkinVideo key={videoUrl} url={videoUrl} />
+          ) : (
+            <View style={[styles.video, styles.center]}>
+              <Text style={styles.muted}>{t('Không có video cho lựa chọn này.')}</Text>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Colors.background },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  content: { padding: Spacing.lg, gap: Spacing.xl, paddingBottom: Spacing.xxl * 2 },
+  muted: { color: Colors.textMuted, fontSize: 14 },
+  hero: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.xl, height: 200 },
+  heroImage: { flex: 1 },
+  titleBlock: { gap: Spacing.sm },
+  tierBadge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 3,
+  },
+  tierIcon: { width: 16, height: 16 },
+  tierText: { fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase' },
+  name: { color: Colors.text, fontSize: 26, fontWeight: '900' },
+  ownedLine: { color: Colors.owned, fontSize: 13, fontWeight: '700' },
+  ownedHeader: { color: Colors.owned, fontSize: 13, fontWeight: '900' },
+  check: {
+    position: 'absolute',
+    top: 1,
+    right: 3,
+    color: Colors.owned,
+    fontSize: 11,
+    fontWeight: '900',
+    zIndex: 1,
+  },
+  section: { gap: Spacing.md },
+  sectionTitle: { color: Colors.textMuted, fontSize: 12, fontWeight: '800', letterSpacing: 2 },
+  swatches: { flexDirection: 'row', gap: Spacing.md, flexWrap: 'wrap' },
+  swatch: {
+    width: 52,
+    height: 52,
+    borderRadius: Radius.sm,
+    borderWidth: 2,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+    padding: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  swatchImage: { width: '100%', height: '100%' },
+  swatchFallback: { color: Colors.text, fontWeight: '700' },
+  levels: { flexDirection: 'row', gap: Spacing.sm },
+  level: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.sm,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    gap: 2,
+  },
+  levelActive: { borderColor: Colors.accent, backgroundColor: Colors.accentMuted },
+  levelNumber: { color: Colors.textMuted, fontSize: 18, fontWeight: '900' },
+  levelNumberActive: { color: Colors.accent },
+  levelLabel: { color: Colors.textMuted, fontSize: 10, textAlign: 'center' },
+  video: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.md,
+    overflow: 'hidden',
+  },
+});
