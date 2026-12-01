@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { CONTENT_TIER } from '@/constants/currencies';
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -51,7 +52,8 @@ interface Props {
   ownedAvailable: boolean;
   /** Đã sắp xếp theo nhóm. */
   weapons: WeaponSummary[];
-  resultCount: number;
+  /** Đếm số skin khớp một bộ lọc (rẻ: chỉ lọc mảng, không vẽ lại lưới). */
+  countResults: (filters: ArsenalFilters) => number;
 }
 
 function Chip({
@@ -94,29 +96,89 @@ function Chip({
 }
 
 /** Bảng bộ lọc Kho skin trượt từ dưới lên (Modal có sẵn của React Native, không thêm thư viện). */
-export function ArsenalFilterSheet({ visible, onClose, filters, onChange, ownedAvailable, weapons, resultCount }: Props) {
+/**
+ * Bảng giữ BẢN NHÁP bộ lọc: bấm chip chỉ vẽ lại bảng; lưới skin phía sau chỉ cập nhật một lần khi đóng
+ * bảng / bấm "Xem". Trước đây mỗi lần bấm chip, FlashList phía sau phải dựng lại toàn bộ ô → giật, trễ.
+ *
+ * Không dùng <Modal>: trên Android mỗi lần mở Modal tạo một cửa sổ Dialog mới và dựng lại toàn bộ nội dung.
+ * Bảng này được dựng MỘT lần (lần mở đầu) rồi giữ sẵn trong màn hình; mở/đóng chỉ là animation Reanimated
+ * chạy trên luồng UI (trượt + làm tối nền), không phải dựng lại view nào.
+ */
+export function ArsenalFilterSheet({ visible, onClose, filters, onChange, ownedAvailable, weapons, countResults }: Props) {
   const t = useT();
   const locale = useLocale();
-  const insets = useSafeAreaInsets();
 
-  const set = (patch: Partial<ArsenalFilters>) => onChange({ ...filters, ...patch });
+  const [draft, setDraft] = useState(filters);
+  // Chỉ dựng bảng từ lần mở đầu tiên; mỗi lần mở lấy bộ lọc đang áp dụng làm bản nháp (cập nhật lúc render).
+  const [hasOpened, setHasOpened] = useState(visible);
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) {
+      setDraft(filters);
+      if (!hasOpened) setHasOpened(true);
+    }
+  }
+
+  // Animation mở/đóng trên luồng UI.
+  const progress = useSharedValue(0);
+  const sheetHeight = useSharedValue(900);
+  useEffect(() => {
+    progress.value = withTiming(visible ? 1 : 0, {
+      duration: visible ? 260 : 200,
+      easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+    });
+  }, [visible, hasOpened, progress]);
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: interpolate(progress.value, [0, 1], [sheetHeight.value + 40, 0]) }],
+  }));
+
+  const set = (patch: Partial<ArsenalFilters>) => setDraft((d) => ({ ...d, ...patch }));
+  const resultCount = useMemo(() => countResults(draft), [countResults, draft]);
+  /** Đóng bảng bằng bất kỳ cách nào (✕, nền tối, nút Back, "Xem") đều áp dụng lựa chọn. */
+  const apply = () => {
+    onChange(draft);
+    onClose();
+  };
+
+  // Nút Back của Android đóng bảng (và áp dụng) thay vì rời màn hình.
+  const applyRef = useRef(apply);
+  useEffect(() => {
+    applyRef.current = apply;
+  });
+  useEffect(() => {
+    if (!visible) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      applyRef.current();
+      return true;
+    });
+    return () => sub.remove();
+  }, [visible]);
   const groups = CATEGORY_ORDER.map((category) => ({
     category,
     weapons: weapons.filter((w) => w.category === category),
   })).filter((g) => g.weapons.length > 0);
 
-  const isCategory = (c: string) => filters.weapon?.kind === 'category' && filters.weapon.category === c;
-  const isWeapon = (uuid: string) => filters.weapon?.kind === 'weapon' && filters.weapon.uuid === uuid;
+  const isCategory = (c: string) => draft.weapon?.kind === 'category' && draft.weapon.category === c;
+  const isWeapon = (uuid: string) => draft.weapon?.kind === 'weapon' && draft.weapon.uuid === uuid;
+
+  if (!hasOpened) return null;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.root}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('Đóng')} />
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Spacing.md) }]}>
+    <View style={styles.root} pointerEvents={visible ? 'auto' : 'none'}>
+      <Animated.View style={[styles.backdrop, backdropStyle]}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={apply} accessibilityLabel={t('Đóng')} />
+      </Animated.View>
+      <Animated.View
+        style={[styles.sheet, sheetStyle]}
+        onLayout={(e) => {
+          sheetHeight.value = e.nativeEvent.layout.height;
+        }}>
           <View style={styles.handle} />
           <View style={styles.sheetHeader}>
             <Text style={styles.sheetTitle}>{t('BỘ LỌC')}</Text>
-            <Pressable onPress={onClose} hitSlop={12}>
+            <Pressable onPress={apply} hitSlop={12}>
               <Text style={styles.close}>✕</Text>
             </Pressable>
           </View>
@@ -132,7 +194,7 @@ export function ArsenalFilterSheet({ visible, onClose, filters, onChange, ownedA
                     ['missing', t('Chưa có')],
                   ] as const
                 ).map(([key, label]) => {
-                  const active = filters.owned === key;
+                  const active = draft.owned === key;
                   return (
                     <Pressable
                       key={key}
@@ -149,22 +211,22 @@ export function ArsenalFilterSheet({ visible, onClose, filters, onChange, ownedA
 
             <Text style={styles.section}>{t('BẬC HIẾM')}</Text>
             <View style={styles.wrap}>
-              <Chip label={t('Mọi bậc')} active={filters.tierUuid === null} onPress={() => set({ tierUuid: null })} />
+              <Chip label={t('Mọi bậc')} active={draft.tierUuid === null} onPress={() => set({ tierUuid: null })} />
               {TIERS.map((tier) => (
                 <Chip
                   key={tier.uuid}
                   label={tier.name}
                   color={tier.color}
                   dot
-                  active={filters.tierUuid === tier.uuid}
-                  onPress={() => set({ tierUuid: filters.tierUuid === tier.uuid ? null : tier.uuid })}
+                  active={draft.tierUuid === tier.uuid}
+                  onPress={() => set({ tierUuid: draft.tierUuid === tier.uuid ? null : tier.uuid })}
                 />
               ))}
             </View>
 
             <View style={styles.sectionRow}>
               <Text style={styles.section}>{t('LOẠI SÚNG')}</Text>
-              <Chip label={t('Mọi súng')} active={filters.weapon === null} onPress={() => set({ weapon: null })} />
+              <Chip label={t('Mọi súng')} active={draft.weapon === null} onPress={() => set({ weapon: null })} />
             </View>
             {groups.map(({ category, weapons: list }) => (
               <View key={category} style={styles.group}>
@@ -194,21 +256,20 @@ export function ArsenalFilterSheet({ visible, onClose, filters, onChange, ownedA
           <View style={styles.footer}>
             <Pressable
               style={({ pressed }) => [styles.resetButton, pressed && styles.pressed]}
-              onPress={() => onChange(EMPTY_FILTERS)}>
+              onPress={() => setDraft(EMPTY_FILTERS)}>
               <Text style={styles.resetText}>{t('Xóa bộ lọc')}</Text>
             </Pressable>
-            <Pressable style={({ pressed }) => [styles.applyButton, pressed && styles.pressed]} onPress={onClose}>
+            <Pressable style={({ pressed }) => [styles.applyButton, pressed && styles.pressed]} onPress={apply}>
               <Text style={styles.applyText}>{t('XEM {n} SKIN', { n: resultCount.toLocaleString(locale) })}</Text>
             </Pressable>
           </View>
-        </View>
-      </View>
-    </Modal>
+      </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'flex-end' },
+  root: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end', zIndex: 10 },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: '#000000AA' },
   sheet: {
     maxHeight: '85%',
@@ -218,6 +279,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderBottomWidth: 0,
     borderColor: Colors.border,
+    paddingBottom: Spacing.md,
   },
   handle: {
     alignSelf: 'center',

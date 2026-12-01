@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { startTransition, useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -108,18 +108,49 @@ export default function ArsenalScreen() {
       .sort((a, b) => collator.compare(a.skin.displayName, b.skin.displayName));
   }, [index]);
 
-  const rows = useMemo(() => {
-    const q = normalize(deferredQuery.trim());
-    const { owned, tierUuid, weapon } = filters;
-    return allRows.filter(
-      (r) =>
+  /** Hàm lọc dùng chung cho lưới và cho số đếm trong bảng bộ lọc. */
+  const makeMatcher = useCallback(
+    (f: ArsenalFilters, query: string) => {
+      const q = normalize(query.trim());
+      const { owned, tierUuid, weapon } = f;
+      return (r: Row) =>
         (!weapon ||
           (weapon.kind === 'weapon' ? r.skin.weaponUuid === weapon.uuid : r.skin.weaponCategory === weapon.category)) &&
         (!tierUuid || r.skin.contentTierUuid === tierUuid) &&
         (owned === 'all' || !ownedReady || ownedLevels.has(r.levelUuid) === (owned === 'owned')) &&
-        (!q || r.searchText.includes(q)),
+        (!q || r.searchText.includes(q));
+    },
+    [ownedReady, ownedLevels],
+  );
+
+  const rows = useMemo(
+    () => allRows.filter(makeMatcher(filters, deferredQuery)),
+    [allRows, makeMatcher, filters, deferredQuery],
+  );
+
+  const countResults = useCallback(
+    (f: ArsenalFilters) => {
+      const match = makeMatcher(f, deferredQuery);
+      let n = 0;
+      for (const r of allRows) if (match(r)) n++;
+      return n;
+    },
+    [allRows, makeMatcher, deferredQuery],
+  );
+
+  // Áp dụng bộ lọc ở mức ưu tiên thấp: bảng đóng mượt trước, lưới cập nhật ngay sau.
+  const applyFilters = useCallback((f: ArsenalFilters) => {
+    // Đóng bảng mà không đổi gì → giữ nguyên object cũ, lưới không phải lọc/vẽ lại.
+    startTransition(() =>
+      setFilters((prev) =>
+        prev.owned === f.owned &&
+        prev.tierUuid === f.tierUuid &&
+        JSON.stringify(prev.weapon) === JSON.stringify(f.weapon)
+          ? prev
+          : f,
+      ),
     );
-  }, [allRows, deferredQuery, filters, ownedReady, ownedLevels]);
+  }, []);
 
   const ownedCount = useMemo(
     () => (ownedReady ? allRows.reduce((n, r) => n + (ownedLevels.has(r.levelUuid) ? 1 : 0), 0) : 0),
@@ -270,10 +301,10 @@ export default function ArsenalScreen() {
         visible={sheetOpen}
         onClose={() => setSheetOpen(false)}
         filters={filters}
-        onChange={setFilters}
+        onChange={applyFilters}
         ownedAvailable={ownedReady}
         weapons={weapons}
-        resultCount={rows.length}
+        countResults={countResults}
       />
     </SafeAreaView>
   );
