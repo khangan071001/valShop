@@ -18,9 +18,18 @@ Valo Shop Tracker ("ứng dụng") giúp bạn xem cửa hàng VALORANT hằng n
 ## 2. Những gì ứng dụng KHÔNG làm
 
 - Không thu thập dữ liệu về máy chủ của nhà phát triển (không có máy chủ).
-- Không có quảng cáo, không có công cụ phân tích (analytics), không theo dõi (tracking) giữa các ứng dụng.
-- Không bán, chia sẻ hay chuyển dữ liệu của bạn cho bên thứ ba.
+- Không có công cụ phân tích (analytics), không theo dõi (tracking) bạn giữa các ứng dụng.
+- Không bán dữ liệu của bạn; không gửi dữ liệu tài khoản Riot cho bên quảng cáo.
 - Không đọc mật khẩu Riot của bạn.
+
+## 2a. Quảng cáo
+
+Ứng dụng hiển thị banner quảng cáo của **Google AdMob** ở cuối màn Cửa hàng và Kho skin.
+
+- Chỉ hiển thị **quảng cáo không cá nhân hóa**: ứng dụng không xin quyền theo dõi (App Tracking Transparency) và không dùng mã quảng cáo (IDFA) để nhắm mục tiêu.
+- Để phân phát quảng cáo, đo lường và chống gian lận, Google có thể thu thập dữ liệu kỹ thuật như địa chỉ IP (vị trí gần đúng), thông tin thiết bị, tương tác với quảng cáo và dữ liệu chẩn đoán. Việc này tuân theo [Chính sách quyền riêng tư của Google](https://policies.google.com/privacy) và [cách Google sử dụng thông tin từ ứng dụng của đối tác](https://policies.google.com/technologies/partner-sites).
+- Người dùng ở khu vực có luật bảo vệ dữ liệu (EU/EEA, Vương quốc Anh, Thụy Sĩ) sẽ được hỏi đồng ý trước khi tải quảng cáo.
+- Dữ liệu tài khoản Riot (token, Riot ID, cửa hàng, ví…) **không** được gửi cho Google.
 
 ## 3. Kết nối mạng
 
@@ -71,7 +80,9 @@ Valo Shop Tracker ("the app") shows the VALORANT daily store, Night Market, wall
 - **Riot ID, PUUID, region, store/wallet/collection/loadout/rank/match data, wishlist and settings:** stored on-device in AES-256 encrypted storage, used only to display information in the app.
 - **Skin names and images:** public data from valorant-api.com.
 
-**What the app does not do:** it does not collect data on any developer server, has no ads, analytics or cross-app tracking, and never sells or shares your data.
+**What the app does not do:** it does not collect data on any developer server, has no analytics or cross-app tracking, and never sells your data or shares Riot account data with advertisers.
+
+**Advertising:** the app shows **Google AdMob** banner ads at the end of the Store and Collection screens. Only **non-personalized ads** are requested (no App Tracking Transparency prompt, no IDFA targeting). To serve and measure ads and prevent fraud, Google may collect technical data such as IP address (approximate location), device information, ad interactions and diagnostics, under the [Google Privacy Policy](https://policies.google.com/privacy). Users in the EEA, UK and Switzerland are asked for consent before ads load. Riot account data is never sent to Google.
 
 **Network:** the app only contacts Riot Games servers (`auth.riotgames.com`, `entitlements.auth.riotgames.com`, `riot-geo.pas.si.riotgames.com`, `pd.<region>.a.pvp.net`) and `valorant-api.com` / `media.valorant-api.com`. Riot's handling of your data is governed by the [Riot Games Privacy Notice](https://www.riotgames.com/en/privacy-notice).
 

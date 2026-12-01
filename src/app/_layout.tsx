@@ -9,6 +9,7 @@ import { Alert, AppState } from 'react-native';
 import { Colors } from '@/constants/theme';
 import { onSessionExpired } from '@/api/riotAuth';
 import { translate, useT } from '@/i18n';
+import { startAds } from '@/services/ads';
 import { useAssetIndex } from '@/services/assetMapper';
 import { useOwnedWishlistCleanup } from '@/services/ownedItems';
 // Import ở phạm vi module: đăng ký TaskManager.defineTask trước khi iOS đánh thức app ở nền.
@@ -34,6 +35,13 @@ const valorantTheme: Theme = {
 /** Đồng bộ kho dữ liệu offline ngay khi mở app (cache MMKV hiển thị tức thì). */
 function AssetBootstrap() {
   useAssetIndex();
+  // Quảng cáo khởi tạo sau 3 giây: không tranh CPU/mạng với màn hình đầu tiên.
+  useEffect(() => {
+    const id = setTimeout(() => {
+      startAds().catch(() => undefined);
+    }, 3_000);
+    return () => clearTimeout(id);
+  }, []);
   return null;
 }
 

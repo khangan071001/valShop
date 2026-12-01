@@ -71,6 +71,7 @@ export const EN: Record<string, string> = {
   '✓ Đủ tiền mua cả {n} skin · dư': '✓ Enough for all {n} skins · left',
   'Còn thiếu': 'Short by',
   'Tiết kiệm được': 'You save',
+  'Quảng cáo': 'Advertisement',
   'Lịch': 'Calendar',
   'Tháng {m}/{y}': '{m}/{y}',
   '{n} ngày đã lưu': '{n} days saved',

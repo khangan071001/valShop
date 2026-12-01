@@ -7,6 +7,7 @@ import { captureRef } from 'react-native-view-shot';
 
 import { describeRiotError } from '@/api/riotClient';
 import { AccountSwitcher } from '@/components/AccountSwitcher';
+import { AdBanner } from '@/components/AdBanner';
 import { BundleBanner } from '@/components/BundleBanner';
 import { CountdownPill } from '@/components/CountdownPill';
 import { LoginGate } from '@/components/LoginGate';
@@ -187,6 +188,7 @@ function ShopContent() {
             ))}
           </>
         )}
+        {!capturing && <AdBanner />}
       </ScrollView>
     </SafeAreaView>
   );
