@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -11,6 +12,7 @@ import {
   countActiveFilters,
   EMPTY_FILTERS,
   TIERS,
+  weaponIconUrl,
   type ArsenalFilters,
 } from '@/components/ArsenalFilterSheet';
 import { SkinCard } from '@/components/SkinCard';
@@ -40,12 +42,23 @@ function normalize(text: string) {
 }
 
 /** Thẻ bộ lọc đang bật — bấm để bỏ. */
-function ActivePill({ label, color, onRemove }: { label: string; color?: string; onRemove: () => void }) {
+function ActivePill({
+  label,
+  color,
+  icon,
+  onRemove,
+}: {
+  label: string;
+  color?: string;
+  icon?: string;
+  onRemove: () => void;
+}) {
   const tint = color ?? Colors.accent;
   return (
     <Pressable
       onPress={onRemove}
       style={({ pressed }) => [styles.pill, { borderColor: tint, backgroundColor: tint + '22' }, pressed && styles.pressed]}>
+      {icon ? <Image source={icon} style={styles.pillIcon} contentFit="contain" tintColor={tint} /> : null}
       <Text style={[styles.pillText, { color: tint }]}>{label}</Text>
       <Text style={[styles.pillX, { color: tint }]}>✕</Text>
     </Pressable>
@@ -227,7 +240,13 @@ export default function ArsenalScreen() {
                 onRemove={() => setFilters((f) => ({ ...f, tierUuid: null }))}
               />
             )}
-            {weaponLabel && <ActivePill label={weaponLabel} onRemove={() => setFilters((f) => ({ ...f, weapon: null }))} />}
+            {weaponLabel && (
+              <ActivePill
+                label={weaponLabel}
+                icon={weapon?.kind === 'weapon' ? weaponIconUrl(weapon.uuid) : undefined}
+                onRemove={() => setFilters((f) => ({ ...f, weapon: null }))}
+              />
+            )}
             <Pressable onPress={() => setFilters(EMPTY_FILTERS)} hitSlop={8}>
               <Text style={styles.clearAll}>{t('Xóa hết')}</Text>
             </Pressable>
@@ -318,6 +337,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   pillText: { fontSize: 13, fontWeight: '700' },
+  pillIcon: { width: 34, height: 12 },
   pillX: { fontSize: 11, fontWeight: '900' },
   clearAll: { color: Colors.textMuted, fontSize: 13, fontWeight: '700', textDecorationLine: 'underline', marginLeft: 4 },
   pressed: { opacity: 0.7 },

@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -33,6 +34,10 @@ export const CATEGORY_LABEL: Record<string, string> = {
 
 export const TIERS = Object.values(CONTENT_TIER).sort((a, b) => b.rank - a.rank);
 
+/** Icon bóng trắng của súng (PNG trong suốt ~3KB) — tô màu theo trạng thái chip. */
+export const weaponIconUrl = (weaponUuid: string) =>
+  `https://media.valorant-api.com/weapons/${weaponUuid}/killstreamicon.png`;
+
 export function countActiveFilters(f: ArsenalFilters): number {
   return (f.owned !== 'all' ? 1 : 0) + (f.tierUuid ? 1 : 0) + (f.weapon ? 1 : 0);
 }
@@ -55,12 +60,14 @@ function Chip({
   onPress,
   color,
   dot,
+  icon,
 }: {
   label: string;
   active: boolean;
   onPress: () => void;
   color?: string;
   dot?: boolean;
+  icon?: string;
 }) {
   const tint = color ?? Colors.accent;
   return (
@@ -72,6 +79,15 @@ function Chip({
         pressed && styles.pressed,
       ]}>
       {dot ? <View style={[styles.dot, { backgroundColor: tint }]} /> : null}
+      {icon ? (
+        <Image
+          source={icon}
+          style={styles.weaponIcon}
+          contentFit="contain"
+          tintColor={active ? tint : Colors.textMuted}
+          cachePolicy="memory-disk"
+        />
+      ) : null}
       <Text style={[styles.chipText, active && { color: tint }]}>{label}</Text>
     </Pressable>
   );
@@ -165,6 +181,7 @@ export function ArsenalFilterSheet({ visible, onClose, filters, onChange, ownedA
                     <Chip
                       key={w.uuid}
                       label={w.displayName}
+                      icon={weaponIconUrl(w.uuid)}
                       active={isWeapon(w.uuid)}
                       onPress={() => set({ weapon: isWeapon(w.uuid) ? null : { kind: 'weapon', uuid: w.uuid } })}
                     />
@@ -239,6 +256,7 @@ const styles = StyleSheet.create({
   },
   chipText: { color: Colors.textMuted, fontSize: 13, fontWeight: '600' },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  weaponIcon: { width: 40, height: 14 },
   pressed: { opacity: 0.7 },
   segment: {
     flexDirection: 'row',
