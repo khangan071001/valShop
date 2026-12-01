@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -297,6 +298,18 @@ export default function SettingsScreen() {
           </>
         )}
       </Section>
+
+      {/* Thông tin pháp lý theo yêu cầu của Riot cho sản phẩm bên thứ ba. */}
+      <View style={styles.footer}>
+        <Text style={styles.footerTitle}>
+          Valo Shop Tracker {Constants.expoConfig?.version ? `v${Constants.expoConfig.version}` : ''}
+        </Text>
+        <Text style={styles.note}>
+          {t(
+            'Valo Shop Tracker không được Riot Games xác nhận và không phản ánh quan điểm của Riot Games hay bất kỳ ai tham gia sản xuất, quản lý các sản phẩm của Riot Games. Riot Games và mọi tài sản liên quan là thương hiệu hoặc thương hiệu đã đăng ký của Riot Games, Inc.',
+          )}
+        </Text>
+      </View>
     </ScrollView>
   );
 }
@@ -336,5 +349,7 @@ const styles = StyleSheet.create({
   shardActive: { borderColor: Colors.accent, backgroundColor: Colors.accentMuted },
   shardCode: { color: Colors.text, fontWeight: '900', fontSize: 16 },
   shardCodeActive: { color: Colors.accent },
+  footer: { gap: Spacing.xs, alignItems: 'center' },
+  footerTitle: { color: Colors.textMuted, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
   langBusy: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
 });

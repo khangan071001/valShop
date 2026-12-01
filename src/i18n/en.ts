@@ -71,6 +71,8 @@ export const EN: Record<string, string> = {
   '✓ Đủ tiền mua cả {n} skin · dư': '✓ Enough for all {n} skins · left',
   'Còn thiếu': 'Short by',
   'Tiết kiệm được': 'You save',
+  'Valo Shop Tracker không được Riot Games xác nhận và không phản ánh quan điểm của Riot Games hay bất kỳ ai tham gia sản xuất, quản lý các sản phẩm của Riot Games. Riot Games và mọi tài sản liên quan là thương hiệu hoặc thương hiệu đã đăng ký của Riot Games, Inc.':
+    "Valo Shop Tracker isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.",
   'CHỢ ĐÊM': 'NIGHT MARKET',
   'Kết thúc sau': 'Ends in',
   'Đã lật {n}/{total}': 'Revealed {n}/{total}',
