@@ -71,6 +71,20 @@ export const EN: Record<string, string> = {
   '✓ Đủ tiền mua cả {n} skin · dư': '✓ Enough for all {n} skins · left',
   'Còn thiếu': 'Short by',
   'Tiết kiệm được': 'You save',
+  'THÔNG BÁO': 'NOTIFICATIONS',
+  'Báo khi Chợ Đêm mở': 'Night Market opens',
+  'Mỗi đợt Chợ Đêm báo một lần': 'Once per Night Market',
+  'Báo khi có Bundle mới': 'New bundle',
+  'Khi gói nổi bật mới lên shop': 'When a new featured bundle hits the store',
+  'Chợ Đêm đã mở!': 'Night Market is open!',
+  'Lật thẻ ngay, giảm đến {p}%.': 'Flip your cards now, up to {p}% off.',
+  'Lật thẻ ngay để xem skin giảm giá của bạn.': 'Flip your cards to see your discounted skins.',
+  'Có Bundle mới!': 'New bundle!',
+  'Tải shop và kiểm tra Wishlist, Chợ Đêm, Bundle mới': 'Load the store and check Wishlist, Night Market, new bundles',
+  'Không có gì mới: Wishlist không trùng, không có Chợ Đêm hay Bundle mới.': 'Nothing new: no Wishlist match, no new Night Market or bundle.',
+  'Có tin mới!': 'Something new!',
+  'Shop có tin mới cho bạn, nhưng thông báo đang bị tắt.': 'There is news in your store, but notifications are turned off.',
+  '{names} vừa lên shop.': '{names} just hit the store.',
   'Valo Shop Tracker không được Riot Games xác nhận và không phản ánh quan điểm của Riot Games hay bất kỳ ai tham gia sản xuất, quản lý các sản phẩm của Riot Games. Riot Games và mọi tài sản liên quan là thương hiệu hoặc thương hiệu đã đăng ký của Riot Games, Inc.':
     "Valo Shop Tracker isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.",
   'CHỢ ĐÊM': 'NIGHT MARKET',
@@ -242,10 +256,6 @@ export const EN: Record<string, string> = {
   'Để sau': 'Later',
   'Mở Cài đặt': 'Open Settings',
   'Đã kiểm tra': 'Checked',
-  'Shop hôm nay không có skin nào trong Wishlist.': 'Today\'s shop has no skins from your Wishlist.',
-  'Có skin trùng!': 'Wishlist match!',
-  'Shop hôm nay có skin trong Wishlist, nhưng thông báo đang bị tắt.':
-    'Today\'s shop has a skin from your Wishlist, but notifications are turned off.',
   'Đã cập nhật': 'Updated',
   'Dữ liệu phiên bản {version}.': 'Data version {version}.',
   'Không tải được dữ liệu từ valorant-api.com. Dữ liệu cũ vẫn được giữ nguyên.':
@@ -259,12 +269,10 @@ export const EN: Record<string, string> = {
   'Xóa token của mọi tài khoản khỏi Keychain và xóa cookie đăng nhập Riot trong WebView?':
     'Remove tokens for all accounts from the Keychain and clear Riot sign-in cookies in the WebView?',
   'KHU VỰC (TÀI KHOẢN ĐANG DÙNG)': 'REGION (ACTIVE ACCOUNT)',
-  'THÔNG BÁO WISHLIST': 'WISHLIST ALERTS',
   'Báo khi shop có skin yêu thích': 'Notify when the shop has a wishlisted skin',
   'Kiểm tra sau 07:05 sáng (giờ VN) · {count} skin trong Wishlist':
     'Checks after 07:05 AM (Vietnam time) · {count} skins in Wishlist',
   'Kiểm tra ngay': 'Check now',
-  'Tải shop hôm nay và so với Wishlist': 'Load today\'s shop and compare with your Wishlist',
   'Làm mới ứng dụng trong nền đang bị tắt (Cài đặt › Cài đặt chung › Làm mới ứng dụng trong nền). App vẫn kiểm tra mỗi khi bạn mở.':
     'Background App Refresh is off (Settings › General › Background App Refresh). The app still checks whenever you open it.',
   'iOS tự quyết định thời điểm chạy tác vụ nền nên thông báo có thể đến muộn hơn 07:05. App cũng tự kiểm tra mỗi lần bạn mở.':

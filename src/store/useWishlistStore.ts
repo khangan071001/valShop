@@ -8,11 +8,17 @@ interface WishlistState {
   skinLevelUuids: string[];
   /** Bật thông báo 7h sáng khi shop có skin trong Wishlist (Phase 4). */
   notificationsEnabled: boolean;
+  /** Báo khi Chợ Đêm mở (mỗi đợt một lần). */
+  nightMarketAlert: boolean;
+  /** Báo khi có Bundle (gói nổi bật) mới. */
+  bundleAlert: boolean;
   toggle: (skinLevelUuid: string) => void;
   remove: (skinLevelUuid: string) => void;
   removeMany: (skinLevelUuids: string[]) => void;
   clear: () => void;
   setNotificationsEnabled: (enabled: boolean) => void;
+  setNightMarketAlert: (enabled: boolean) => void;
+  setBundleAlert: (enabled: boolean) => void;
 }
 
 export const useWishlistStore = create<WishlistState>()(
@@ -20,6 +26,8 @@ export const useWishlistStore = create<WishlistState>()(
     (set) => ({
       skinLevelUuids: [],
       notificationsEnabled: true,
+      nightMarketAlert: true,
+      bundleAlert: true,
       toggle: (uuid) =>
         set((state) => ({
           skinLevelUuids: state.skinLevelUuids.includes(uuid)
@@ -35,6 +43,8 @@ export const useWishlistStore = create<WishlistState>()(
         }),
       clear: () => set({ skinLevelUuids: [] }),
       setNotificationsEnabled: (enabled) => set({ notificationsEnabled: enabled }),
+      setNightMarketAlert: (enabled) => set({ nightMarketAlert: enabled }),
+      setBundleAlert: (enabled) => set({ bundleAlert: enabled }),
     }),
     {
       name: 'wishlist',
@@ -43,6 +53,8 @@ export const useWishlistStore = create<WishlistState>()(
       partialize: (state) => ({
         skinLevelUuids: state.skinLevelUuids,
         notificationsEnabled: state.notificationsEnabled,
+        nightMarketAlert: state.nightMarketAlert,
+        bundleAlert: state.bundleAlert,
       }),
     },
   ),
@@ -51,6 +63,10 @@ export const useWishlistStore = create<WishlistState>()(
 /** Selector tiện dụng: skin có nằm trong Wishlist không. */
 export const useIsWishlisted = (skinLevelUuid: string) =>
   useWishlistStore((state) => state.skinLevelUuids.includes(skinLevelUuid));
+
+/** Có bật ít nhất một loại thông báo shop không (Wishlist / Chợ Đêm / Bundle). */
+export const anyShopAlertEnabled = (s: Pick<WishlistState, 'notificationsEnabled' | 'nightMarketAlert' | 'bundleAlert'>) =>
+  s.notificationsEnabled || s.nightMarketAlert || s.bundleAlert;
 
 /** Đọc Wishlist ngoài React (dùng cho tác vụ nền ở Phase 4). */
 export const getWishlistSnapshot = () => useWishlistStore.getState().skinLevelUuids;

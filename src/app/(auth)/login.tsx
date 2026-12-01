@@ -8,7 +8,7 @@ import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTyp
 
 import { completeLogin, createNonce, isRedirectUrl } from '@/api/riotAuth';
 import { ensureNotificationPermission } from '@/services/wishlistAlert';
-import { useWishlistStore } from '@/store/useWishlistStore';
+import { anyShopAlertEnabled, useWishlistStore } from '@/store/useWishlistStore';
 import { describeRiotError } from '@/api/riotClient';
 import { authorizeUrl, IOS_SAFARI_USER_AGENT, SHARDS, type Shard } from '@/constants/riotHeaders';
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -52,7 +52,7 @@ export default function LoginScreen() {
       try {
         await completeLogin(url, nonce, pendingShard);
         // Thông báo Wishlist bật sẵn → xin quyền ngay sau lần đăng nhập đầu (không chặn điều hướng).
-        if (useWishlistStore.getState().notificationsEnabled) {
+        if (anyShopAlertEnabled(useWishlistStore.getState())) {
           ensureNotificationPermission().catch(() => undefined);
         }
         await queryClient.invalidateQueries({ queryKey: ['riot'] });

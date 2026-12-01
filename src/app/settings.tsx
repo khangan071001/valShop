@@ -71,6 +71,10 @@ export default function SettingsScreen() {
   const accounts = Object.values(accountMap).sort((a, b) => a.addedAt - b.addedAt);
   const notificationsEnabled = useWishlistStore((s) => s.notificationsEnabled);
   const setNotificationsEnabled = useWishlistStore((s) => s.setNotificationsEnabled);
+  const nightMarketAlert = useWishlistStore((s) => s.nightMarketAlert);
+  const setNightMarketAlert = useWishlistStore((s) => s.setNightMarketAlert);
+  const bundleAlert = useWishlistStore((s) => s.bundleAlert);
+  const setBundleAlert = useWishlistStore((s) => s.setBundleAlert);
   const wishlistCount = useWishlistStore((s) => s.skinLevelUuids.length);
 
   const [bgAvailable, setBgAvailable] = useState<boolean | null>(null);
@@ -105,7 +109,8 @@ export default function SettingsScreen() {
     queryClient.removeQueries({ queryKey: ['riot'] });
   };
 
-  const toggleNotifications = async (value: boolean) => {
+  /** Bật một loại thông báo: xin quyền trước; tắt/bật xong đồng bộ lại tác vụ nền. */
+  const toggleAlert = async (value: boolean, apply: (enabled: boolean) => void) => {
     if (value) {
       const granted = await ensureNotificationPermission();
       if (!granted) {
@@ -116,7 +121,7 @@ export default function SettingsScreen() {
         return;
       }
     }
-    setNotificationsEnabled(value);
+    apply(value);
     await syncBackgroundTask().catch(() => undefined);
   };
 
@@ -126,9 +131,9 @@ export default function SettingsScreen() {
       const granted = await ensureNotificationPermission();
       const result = await runWishlistCheck(true);
       queryClient.invalidateQueries({ queryKey: ['riot', 'storefront'] });
-      if (result === 'no-match') Alert.alert(t('Đã kiểm tra'), t('Shop hôm nay không có skin nào trong Wishlist.'));
+      if (result === 'no-match') Alert.alert(t('Đã kiểm tra'), t('Không có gì mới: Wishlist không trùng, không có Chợ Đêm hay Bundle mới.'));
       else if (result === 'notified' && !granted)
-        Alert.alert(t('Có skin trùng!'), t('Shop hôm nay có skin trong Wishlist, nhưng thông báo đang bị tắt.'));
+        Alert.alert(t('Có tin mới!'), t('Shop có tin mới cho bạn, nhưng thông báo đang bị tắt.'));
     } catch (err) {
       Alert.alert(t('Lỗi'), describeRiotError(err));
     } finally {
@@ -233,14 +238,38 @@ export default function SettingsScreen() {
         </View>
       </Section>
 
-      <Section title={t('THÔNG BÁO WISHLIST')}>
+      <Section title={t('THÔNG BÁO')}>
         <Row
           label={t('Báo khi shop có skin yêu thích')}
           detail={t('Kiểm tra sau 07:05 sáng (giờ VN) · {count} skin trong Wishlist', { count: wishlistCount })}
           right={
             <Switch
               value={notificationsEnabled}
-              onValueChange={toggleNotifications}
+              onValueChange={(v) => toggleAlert(v, setNotificationsEnabled)}
+              trackColor={{ true: Colors.accent, false: Colors.border }}
+            />
+          }
+        />
+        <View style={styles.divider} />
+        <Row
+          label={t('Báo khi Chợ Đêm mở')}
+          detail={t('Mỗi đợt Chợ Đêm báo một lần')}
+          right={
+            <Switch
+              value={nightMarketAlert}
+              onValueChange={(v) => toggleAlert(v, setNightMarketAlert)}
+              trackColor={{ true: Colors.accent, false: Colors.border }}
+            />
+          }
+        />
+        <View style={styles.divider} />
+        <Row
+          label={t('Báo khi có Bundle mới')}
+          detail={t('Khi gói nổi bật mới lên shop')}
+          right={
+            <Switch
+              value={bundleAlert}
+              onValueChange={(v) => toggleAlert(v, setBundleAlert)}
               trackColor={{ true: Colors.accent, false: Colors.border }}
             />
           }
@@ -248,7 +277,7 @@ export default function SettingsScreen() {
         <View style={styles.divider} />
         <Row
           label={t('Kiểm tra ngay')}
-          detail={t('Tải shop hôm nay và so với Wishlist')}
+          detail={t('Tải shop và kiểm tra Wishlist, Chợ Đêm, Bundle mới')}
           onPress={checkNow}
           busy={busy === 'check'}
         />

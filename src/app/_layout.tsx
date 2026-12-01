@@ -14,7 +14,7 @@ import { useOwnedWishlistCleanup } from '@/services/ownedItems';
 // Import ở phạm vi module: đăng ký TaskManager.defineTask trước khi iOS đánh thức app ở nền.
 import { configureNotificationHandler, runWishlistCheck, syncBackgroundTask } from '@/services/wishlistAlert';
 import { useAuthStore } from '@/store/useAuthStore';
-import { useWishlistStore } from '@/store/useWishlistStore';
+import { anyShopAlertEnabled, useWishlistStore } from '@/store/useWishlistStore';
 
 configureNotificationHandler();
 
@@ -46,7 +46,7 @@ function AssetBootstrap() {
 function WishlistAlertBootstrap() {
   useOwnedWishlistCleanup();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const enabled = useWishlistStore((s) => s.notificationsEnabled);
+  const enabled = useWishlistStore(anyShopAlertEnabled);
 
   useEffect(() => {
     syncBackgroundTask().catch(() => undefined);
