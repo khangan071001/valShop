@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { describeRiotError } from '@/api/riotClient';
@@ -7,9 +7,12 @@ import { AccountSwitcher } from '@/components/AccountSwitcher';
 import { CollectionCard } from '@/components/CollectionCard';
 import { LoadoutGrid } from '@/components/LoadoutGrid';
 import { LoginGate } from '@/components/LoginGate';
+import { ProfileHeader } from '@/components/ProfileHeader';
 import { RankCard } from '@/components/RankCard';
-import { SHARD_LABEL } from '@/constants/riotHeaders';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { StatTile } from '@/components/ui/StatTile';
+import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useLocale, useT } from '@/i18n';
 import { useOwnedItems } from '@/services/ownedItems';
 import { useLoadout, useMMR, useWallet } from '@/services/riotQueries';
@@ -17,9 +20,8 @@ import { useAuthStore } from '@/store/useAuthStore';
 
 function ProfileContent() {
   const t = useT();
-  const gameName = useAuthStore((s) => s.gameName);
-  const tagLine = useAuthStore((s) => s.tagLine);
-  const shard = useAuthStore((s) => s.shard);
+  const locale = useLocale();
+  const accountCount = useAuthStore((s) => Object.keys(s.accounts).length);
   const wallet = useWallet();
   const mmr = useMMR();
   const loadout = useLoadout();
@@ -40,73 +42,69 @@ function ProfileContent() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={Colors.accent} />}>
         <View style={styles.titleRow}>
           <Text style={styles.title}>{t('HỒ SƠ')}</Text>
-          <Pressable onPress={() => router.push('/settings')} hitSlop={10} style={styles.settingsButton}>
+          <Pressable
+            onPress={() => router.push('/settings')}
+            hitSlop={10}
+            style={({ pressed }) => [styles.settingsButton, pressed && styles.pressed]}>
             <Text style={styles.settingsText}>{t('⚙ Cài đặt')}</Text>
           </Pressable>
         </View>
 
-        <AccountSwitcher />
+        <ProfileHeader />
+        {accountCount > 0 && <AccountSwitcher />}
 
-        <View style={styles.links}>
-          <Pressable style={styles.linkCard} onPress={() => router.push('/matches')}>
+        <View style={styles.card}>
+          <SectionHeader label="RANK" />
+          <RankCard />
+        </View>
+
+        <View style={styles.section}>
+          <SectionHeader label={t('VÍ')} />
+          {wallet.isPending ? (
+            <View style={styles.row}>
+              <Skeleton height={78} style={styles.flex} />
+              <Skeleton height={78} style={styles.flex} />
+              <Skeleton height={78} style={styles.flex} />
+            </View>
+          ) : wallet.isError ? (
+            <Text style={styles.error}>{describeRiotError(wallet.error)}</Text>
+          ) : (
+            <View style={styles.row}>
+              <StatTile label="VP" value={wallet.data.VP.toLocaleString(locale)} />
+              <StatTile label="RP" value={wallet.data.RP.toLocaleString(locale)} />
+              <StatTile label="KC" value={wallet.data.KC.toLocaleString(locale)} />
+            </View>
+          )}
+        </View>
+
+        <View style={styles.row}>
+          <Pressable
+            style={({ pressed }) => [styles.linkCard, pressed && styles.pressed]}
+            onPress={() => router.push('/matches')}>
+            <Text style={styles.linkIcon}>⌖</Text>
             <Text style={styles.linkTitle}>{t('LỊCH SỬ ĐẤU')}</Text>
             <Text style={styles.muted}>{t('KDA, bản đồ, đặc vụ ›')}</Text>
           </Pressable>
-          <Pressable style={styles.linkCard} onPress={() => router.push('/contracts')}>
+          <Pressable
+            style={({ pressed }) => [styles.linkCard, pressed && styles.pressed]}
+            onPress={() => router.push('/contracts')}>
+            <Text style={styles.linkIcon}>✦</Text>
             <Text style={styles.linkTitle}>BATTLE PASS</Text>
             <Text style={styles.muted}>{t('Cấp độ & nhiệm vụ ›')}</Text>
           </Pressable>
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.riotId}>
-            {gameName ?? t('Người chơi')}
-            <Text style={styles.tag}> #{tagLine ?? '----'}</Text>
-          </Text>
-          <Text style={styles.muted}>{t(SHARD_LABEL[shard])}</Text>
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.section}>RANK</Text>
-          <RankCard />
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.section}>{t('VÍ')}</Text>
-          {wallet.isPending ? (
-            <ActivityIndicator color={Colors.accent} />
-          ) : wallet.isError ? (
-            <Text style={styles.error}>{describeRiotError(wallet.error)}</Text>
-          ) : (
-            <View style={styles.walletRow}>
-              <Balance label="VP" value={wallet.data.VP} />
-              <Balance label="RP" value={wallet.data.RP} />
-              <Balance label="KC" value={wallet.data.KC} />
-            </View>
-          )}
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.section}>{t('BỘ SƯU TẬP SKIN')}</Text>
+          <SectionHeader label={t('BỘ SƯU TẬP SKIN')} />
           <CollectionCard />
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.section}>{t('TRANG BỊ HIỆN TẠI')}</Text>
+          <SectionHeader label={t('TRANG BỊ HIỆN TẠI')} />
           <LoadoutGrid />
         </View>
       </ScrollView>
     </SafeAreaView>
-  );
-}
-
-function Balance({ label, value }: { label: string; value: number }) {
-  const locale = useLocale();
-  return (
-    <View style={styles.balance}>
-      <Text style={styles.balanceValue}>{value.toLocaleString(locale)}</Text>
-      <Text style={styles.muted}>{label}</Text>
-    </View>
   );
 }
 
@@ -122,8 +120,9 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   content: { padding: Spacing.lg, gap: Spacing.lg, paddingBottom: Spacing.xxl * 3 },
+  flex: { flex: 1 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { color: Colors.text, fontSize: 30, fontWeight: '900', letterSpacing: 2 },
+  title: Type.display,
   settingsButton: {
     borderWidth: 1,
     borderColor: Colors.border,
@@ -132,22 +131,19 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   settingsText: { color: Colors.text, fontWeight: '700' },
+  pressed: { opacity: 0.8 },
+  section: { gap: Spacing.sm },
+  row: { flexDirection: 'row', gap: Spacing.sm },
   card: {
     backgroundColor: Colors.surface,
     borderWidth: 1,
     borderColor: Colors.border,
     borderRadius: Radius.md,
     padding: Spacing.lg,
-    gap: Spacing.sm,
+    gap: Spacing.md,
   },
-  riotId: { color: Colors.text, fontSize: 22, fontWeight: '900' },
-  tag: { color: Colors.textMuted, fontWeight: '600' },
-  muted: { color: Colors.textMuted, fontSize: 13 },
-  section: { color: Colors.textMuted, fontSize: 12, fontWeight: '800', letterSpacing: 2 },
+  muted: { ...Type.caption, fontSize: 12 },
   error: { color: Colors.accent, fontSize: 14 },
-  walletRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  balance: { alignItems: 'center', flex: 1 },
-  links: { flexDirection: 'row', gap: Spacing.md },
   linkCard: {
     flex: 1,
     backgroundColor: Colors.surface,
@@ -157,6 +153,6 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     gap: 4,
   },
-  linkTitle: { color: Colors.text, fontWeight: '900', letterSpacing: 1 },
-  balanceValue: { color: Colors.text, fontSize: 20, fontWeight: '900' },
+  linkIcon: { color: Colors.accent, fontSize: 22 },
+  linkTitle: { ...Type.body, fontWeight: '900', letterSpacing: 1 },
 });

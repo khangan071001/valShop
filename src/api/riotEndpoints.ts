@@ -47,7 +47,8 @@ export const riotEndpoints = {
 
   async getLoadout(puuid?: string | null): Promise<PlayerLoadoutResponse> {
     const id = requirePuuid(puuid);
-    const res = await riotClient.get<PlayerLoadoutResponse>(`/personalization/v2/players/${id}/playerloadout`, {
+    // Riot đã bỏ v2 (404 RESOURCE_NOT_FOUND); v3 giữ nguyên Guns/Identity, thay Sprays bằng ActiveExpressions.
+    const res = await riotClient.get<PlayerLoadoutResponse>(`/personalization/v3/players/${id}/playerloadout`, {
       _puuid: id,
     });
     return res.data;

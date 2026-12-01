@@ -142,7 +142,10 @@ export interface PlayerLoadoutResponse {
   Subject: string;
   Version: number;
   Guns: LoadoutGun[];
-  Sprays: LoadoutSpray[];
+  /** Chỉ có ở v2 (đã bị Riot bỏ). */
+  Sprays?: LoadoutSpray[];
+  /** v3: hình xịt / biểu cảm đang trang bị. */
+  ActiveExpressions?: unknown[];
   Identity: {
     PlayerCardID: string;
     PlayerTitleID: string;

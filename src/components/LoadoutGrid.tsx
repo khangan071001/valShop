@@ -1,16 +1,16 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { describeRiotError } from '@/api/riotClient';
+import { CATEGORY_LABEL, CATEGORY_ORDER } from '@/components/ArsenalFilterSheet';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { getTierMeta } from '@/constants/currencies';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
 import { useLoadout } from '@/services/riotQueries';
-
-const CATEGORY_ORDER = ['Sidearm', 'SMG', 'Shotgun', 'Rifle', 'Sniper', 'Heavy', 'Melee'];
 
 /** Trang bị hiện tại: thẻ người chơi, danh hiệu và skin đang dùng cho từng súng. */
 export function LoadoutGrid() {
@@ -46,7 +46,15 @@ export function LoadoutGrid() {
         a.weaponName.localeCompare(b.weaponName),
     );
 
+    // Chia theo nhóm súng để dễ nhìn (danh sách đã sắp theo nhóm ở trên).
+    // Chỉ hiện súng đang dùng skin; súng "Mặc định" và nhóm không có skin nào được ẩn cho gọn.
+    const groups = CATEGORY_ORDER.map((category) => {
+      const all = guns.filter((g) => g.category === category);
+      return { category, total: all.length, guns: all.filter((g) => !g.isDefault) };
+    }).filter((group) => group.guns.length > 0);
+
     return {
+      groups,
       card: index.playerCards[Identity.PlayerCardID],
       title: index.playerTitles[Identity.PlayerTitleID],
       level: Identity.AccountLevel,
@@ -54,55 +62,78 @@ export function LoadoutGrid() {
     };
   }, [index, loadout.data]);
 
-  if (loadout.isPending || !index) return <ActivityIndicator color={Colors.accent} />;
+  if (loadout.isPending || !index) {
+    return (
+      <View style={styles.grid}>
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} height={92} width="48.5%" radius={Radius.sm} />
+        ))}
+      </View>
+    );
+  }
   if (loadout.isError) return <Text style={styles.error}>{describeRiotError(loadout.error)}</Text>;
   if (!view) return null;
 
   return (
     <View style={styles.container}>
-      {view.card?.wideArt ? (
-        <View style={styles.banner}>
-          <Image source={view.card.wideArt} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <View style={styles.bannerOverlay} />
-          <View style={styles.bannerText}>
-            {view.title?.titleText ? <Text style={styles.title}>{view.title.titleText}</Text> : null}
-            <Text style={styles.level}>{t('Cấp {n}', { n: view.level })}</Text>
-          </View>
-        </View>
-      ) : null}
-
-      <View style={styles.grid}>
-        {view.guns.map((g) => {
-          const levelUuid = g.levelUuid;
-          return (
-            <Pressable
-              key={g.id}
-              disabled={g.isDefault || !levelUuid}
-              onPress={() => levelUuid && router.push({ pathname: '/skin/[uuid]', params: { uuid: levelUuid } })}
-              style={[styles.gun, g.tierColor ? { borderColor: g.tierColor + '66' } : null]}>
-              <View style={styles.gunHeader}>
-                <Text style={styles.weapon}>{g.weaponName}</Text>
-                {g.buddyIcon ? <Image source={g.buddyIcon} style={styles.buddy} /> : null}
-              </View>
-              {g.image ? <Image source={g.image} style={styles.gunImage} contentFit="contain" /> : null}
-              <Text style={styles.skinName} numberOfLines={1}>
-                {g.isDefault ? t('Mặc định') : g.skinName}
+      {/* Player card, danh hiệu và cấp độ đã hiển thị ở đầu trang Hồ sơ (ProfileHeader). */}
+      {view.groups.length === 0 && <Text style={styles.empty}>{t('Chưa trang bị skin nào — đang dùng toàn bộ súng mặc định.')}</Text>}
+      {view.groups.map(({ category, guns, total }) => {
+        return (
+          <View key={category} style={styles.group}>
+            <View style={styles.groupHeader}>
+              <Text style={styles.groupTitle}>{t(CATEGORY_LABEL[category] ?? category)}</Text>
+              <Text style={styles.groupCount}>
+                {guns.length}/{total}
               </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+            </View>
+            <View style={styles.grid}>
+              {guns.map((g) => {
+                const levelUuid = g.levelUuid;
+                return (
+                  <Pressable
+                    key={g.id}
+                    disabled={g.isDefault || !levelUuid}
+                    onPress={() => levelUuid && router.push({ pathname: '/skin/[uuid]', params: { uuid: levelUuid } })}
+                    style={({ pressed }) => [
+                      styles.gun,
+                      g.tierColor ? { borderColor: g.tierColor + '66' } : null,
+                      pressed && styles.pressed,
+                    ]}>
+                    <View style={styles.gunHeader}>
+                      <Text style={styles.weapon}>{g.weaponName}</Text>
+                      {g.buddyIcon ? <Image source={g.buddyIcon} style={styles.buddy} cachePolicy="memory-disk" /> : null}
+                    </View>
+                    {g.image ? (
+                      <Image source={g.image} style={styles.gunImage} contentFit="contain" cachePolicy="memory-disk" />
+                    ) : null}
+                    <Text style={[styles.skinName, g.isDefault && styles.defaultName]} numberOfLines={1}>
+                      {g.isDefault ? t('Mặc định') : g.skinName}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: Spacing.md },
-  banner: { height: 90, borderRadius: Radius.md, overflow: 'hidden', justifyContent: 'flex-end' },
-  bannerOverlay: { ...StyleSheet.absoluteFill, backgroundColor: '#0F192366' },
-  bannerText: { padding: Spacing.md },
-  title: { color: Colors.white, fontWeight: '900', fontSize: 16 },
-  level: { color: Colors.text, fontSize: 12, fontWeight: '700' },
+  container: { gap: Spacing.lg },
+  group: { gap: Spacing.sm },
+  groupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderLeftWidth: 3,
+    borderLeftColor: Colors.accent,
+    paddingLeft: Spacing.sm,
+  },
+  groupTitle: { ...Type.body, fontSize: 14, fontWeight: '900', letterSpacing: 1, textTransform: 'uppercase' },
+  groupCount: { ...Type.caption, fontSize: 12, fontVariant: ['tabular-nums'] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   gun: {
     width: '48.5%',
@@ -113,10 +144,13 @@ const styles = StyleSheet.create({
     padding: Spacing.sm,
     gap: 4,
   },
+  pressed: { opacity: 0.8 },
   gunHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   weapon: { color: Colors.textMuted, fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
   buddy: { width: 18, height: 18 },
   gunImage: { width: '100%', height: 40 },
   skinName: { color: Colors.text, fontSize: 12, fontWeight: '700' },
+  defaultName: { color: Colors.textDim },
   error: { color: Colors.accent },
+  empty: { ...Type.caption, textAlign: 'center' },
 });

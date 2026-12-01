@@ -320,4 +320,7 @@ export const EN: Record<string, string> = {
   '{w}T · {l}B': '{w}W · {l}L',
   'PHONG ĐỘ': 'FORM',
   'Chơi vài trận rồi kéo xuống để làm mới.': 'Play a few matches, then pull down to refresh.',
+
+  // Trang bị (Hồ sơ)
+  'Chưa trang bị skin nào — đang dùng toàn bộ súng mặc định.': 'No skins equipped — every weapon uses its default skin.',
 };
