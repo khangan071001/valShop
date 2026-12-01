@@ -103,7 +103,6 @@ export const EN: Record<string, string> = {
   'Chưa có': 'Not owned',
   'Mọi bậc': 'All tiers',
   'Mọi súng': 'All weapons',
-  'Wishlist trống. Nhấn ♡ trên skin để thêm.': 'Your Wishlist is empty. Tap ♡ on a skin to add it.',
   'Không tìm thấy skin phù hợp.': 'No matching skins found.',
 
   // Chi tiết skin (app/skin/[uuid].tsx — gồm LEVEL_ITEM_LABEL)
@@ -291,4 +290,26 @@ export const EN: Record<string, string> = {
   'Các ngày trước & thống kê': 'Past days & stats',
   'Lịch sử shop': 'Shop History',
   'Shop được tự lưu mỗi ngày': 'Your shop is saved automatically every day',
+
+  // Bộ lọc Kho skin (app/(tabs)/arsenal.tsx, components/ArsenalFilterSheet.tsx)
+  'Xóa tìm kiếm': 'Clear search',
+  'Bộ lọc': 'Filters',
+  'Lọc': 'Filter',
+  'Xóa hết': 'Clear all',
+  'Đóng': 'Close',
+  'BỘ LỌC': 'FILTERS',
+  'SỞ HỮU': 'OWNERSHIP',
+  'Tất cả': 'All',
+  'Đăng nhập Riot để lọc theo skin đã có.': 'Sign in with Riot to filter by owned skins.',
+  'BẬC HIẾM': 'RARITY',
+  'LOẠI SÚNG': 'WEAPON',
+  'Xóa bộ lọc': 'Reset',
+  'XEM {n} SKIN': 'SHOW {n} SKINS',
+  'Súng lục': 'Sidearms',
+  'Tiểu liên': 'SMGs',
+  'Shotgun': 'Shotguns',
+  'Súng trường': 'Rifles',
+  'Bắn tỉa': 'Snipers',
+  'Súng máy': 'Machine guns',
+  'Cận chiến': 'Melee',
 };
