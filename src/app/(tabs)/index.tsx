@@ -30,12 +30,17 @@ function ShopContent() {
   const accountCount = useAuthStore((s) => Object.keys(s.accounts).length);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [sharing, setSharing] = useState(false);
+  // Đang chụp ảnh chia sẻ: ẩn số dư ví, tên tài khoản và các nút để ảnh không lộ thông tin cá nhân.
+  const [capturing, setCapturing] = useState(false);
 
   /** Chụp toàn bộ nội dung Shop thành ảnh PNG rồi mở bảng chia sẻ của iOS. */
   const shareShop = async () => {
     if (!scrollRef.current || sharing) return;
     setSharing(true);
+    setCapturing(true);
     try {
+      // Chờ 2 khung hình để giao diện đã ẩn phần riêng tư trước khi chụp.
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       // ScrollView của RN 0.88 là function component — ép kiểu cho API kiểu cũ của view-shot.
       const uri = await captureRef(scrollRef as unknown as Parameters<typeof captureRef>[0], {
         format: 'png',
@@ -43,11 +48,13 @@ function ShopContent() {
         result: 'tmpfile',
         snapshotContentContainer: true,
       });
+      setCapturing(false);
       if (!(await Sharing.isAvailableAsync())) throw new Error('unavailable');
       await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: t('Shop VALORANT hôm nay'), UTI: 'public.png' });
     } catch {
       Alert.alert(t('Không chia sẻ được'), t('Vui lòng thử lại sau.'));
     } finally {
+      setCapturing(false);
       setSharing(false);
     }
   };
@@ -89,7 +96,7 @@ function ShopContent() {
         }>
         <View style={styles.titleRow}>
           <Text style={styles.title}>{t('CỬA HÀNG')}</Text>
-          {data && (
+          {data && !capturing && (
             <Pressable onPress={shareShop} hitSlop={10} style={styles.shareButton} disabled={sharing}>
               {sharing ? (
                 <ActivityIndicator color={Colors.accent} size="small" />
@@ -99,19 +106,21 @@ function ShopContent() {
             </Pressable>
           )}
         </View>
-        {accountCount > 1 && <AccountSwitcher />}
-        <WalletHeader />
+        {!capturing && accountCount > 1 && <AccountSwitcher />}
+        {!capturing && <WalletHeader />}
         {/* Lối tắt: Lịch sử shop (đã gộp vào tab Cửa hàng) và Phụ kiện. */}
-        <View style={styles.quickRow}>
-          <Pressable style={({ pressed }) => [styles.quickButton, pressed && styles.pressed]} onPress={() => router.push('/history')}>
-            <Text style={styles.quickTitle}>{t('🕘 Lịch sử shop')}</Text>
-            <Text style={styles.quickSub}>{t('Các ngày trước & thống kê')}</Text>
-          </Pressable>
-          <Pressable style={({ pressed }) => [styles.quickButton, pressed && styles.pressed]} onPress={() => router.push('/accessories')}>
-            <Text style={styles.quickTitle}>{t('Phụ kiện')}</Text>
-            <Text style={styles.quickSub}>{t('Mua bằng Kingdom Credits ›')}</Text>
-          </Pressable>
-        </View>
+        {!capturing && (
+          <View style={styles.quickRow}>
+            <Pressable style={({ pressed }) => [styles.quickButton, pressed && styles.pressed]} onPress={() => router.push('/history')}>
+              <Text style={styles.quickTitle}>{t('🕘 Lịch sử shop')}</Text>
+              <Text style={styles.quickSub}>{t('Các ngày trước & thống kê')}</Text>
+            </Pressable>
+            <Pressable style={({ pressed }) => [styles.quickButton, pressed && styles.pressed]} onPress={() => router.push('/accessories')}>
+              <Text style={styles.quickTitle}>{t('Phụ kiện')}</Text>
+              <Text style={styles.quickSub}>{t('Mua bằng Kingdom Credits ›')}</Text>
+            </Pressable>
+          </View>
+        )}
 
         {storefront.isPending || !index ? (
           <ShopSkeleton />

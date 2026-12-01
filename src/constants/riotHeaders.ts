@@ -21,14 +21,14 @@ export const SHARD_LABEL: Record<Shard, string> = {
 export const pdUrl = (shard: Shard) => `https://pd.${shard}.a.pvp.net`;
 
 export const RIOT_AUTH = {
-  AUTHORIZE_URL:
-    'https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in&client_id=play-valorant-web-prod&response_type=token%20id_token&nonce=1&scope=account%20openid',
+  /** Trang đăng nhập Riot (thêm `&nonce=` ngẫu nhiên bằng `authorizeUrl`). */
+  AUTHORIZE_BASE_URL:
+    'https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in&client_id=play-valorant-web-prod&response_type=token%20id_token&scope=account%20openid',
   REDIRECT_PREFIX: 'https://playvalorant.com/opt_in',
   /** Endpoint JSON để gia hạn phiên bằng cookie ssid (token nằm trong JSON, không qua chuyển hướng). */
   AUTHORIZATION_API_URL: 'https://auth.riotgames.com/api/v1/authorization',
   AUTHORIZATION_BODY: {
     client_id: 'play-valorant-web-prod',
-    nonce: '1',
     redirect_uri: 'https://playvalorant.com/opt_in',
     response_type: 'token id_token',
     scope: 'account openid',
@@ -37,6 +37,9 @@ export const RIOT_AUTH = {
   ENTITLEMENTS_URL: 'https://entitlements.auth.riotgames.com/api/token/v1',
   USERINFO_URL: 'https://auth.riotgames.com/userinfo',
 } as const;
+
+/** URL trang đăng nhập với nonce dùng một lần (chống gắn phiên của người khác — login CSRF). */
+export const authorizeUrl = (nonce: string) => `${RIOT_AUTH.AUTHORIZE_BASE_URL}&nonce=${encodeURIComponent(nonce)}`;
 
 /** User-Agent Safari Mobile iOS để trang Riot / VNG / 2FA hiển thị chuẩn. */
 export const IOS_SAFARI_USER_AGENT =

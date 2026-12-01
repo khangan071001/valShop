@@ -1,4 +1,5 @@
 import { create } from 'axios';
+import { randomUUID } from 'expo-crypto';
 
 import { DEFAULT_SHARD, RIOT_AUTH, SHARDS, type Shard } from '@/constants/riotHeaders';
 import { translate } from '@/i18n';
@@ -37,6 +38,29 @@ export function parseTokensFromUrl(url: string): ParsedTokens | null {
   const idToken = params.get('id_token');
   if (!accessToken || !idToken) return null;
   return { accessToken, idToken, expiresIn: Number(params.get('expires_in')) || 3600 };
+}
+
+/** Nonce dùng một lần cho mỗi lần đăng nhập / gia hạn phiên (CSPRNG). */
+export function createNonce(): string {
+  return randomUUID();
+}
+
+/** Đọc claim `nonce` trong phần payload của id_token (JWT). Không xác minh chữ ký — chỉ để đối chiếu nonce. */
+function readIdTokenNonce(idToken: string): string | null {
+  try {
+    const part = idToken.split('.')[1];
+    if (!part) return null;
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=');
+    const claims = JSON.parse(atob(b64)) as { nonce?: unknown };
+    return typeof claims.nonce === 'string' ? claims.nonce : null;
+  } catch {
+    return null;
+  }
+}
+
+/** id_token phải mang đúng nonce app vừa gửi; nếu không, token không phải từ phiên đăng nhập này. */
+export function idTokenMatchesNonce(idToken: string, nonce: string): boolean {
+  return readIdTokenNonce(idToken) === nonce;
 }
 
 export async function fetchEntitlementsToken(accessToken: string): Promise<string> {
@@ -79,9 +103,17 @@ export async function detectShard(accessToken: string, idToken: string): Promise
  * Hoàn tất đăng nhập sau khi WebView chuyển hướng tới playvalorant.com/opt_in#access_token=...
  * Lưu token + ssid vào Keychain và cập nhật trạng thái phiên.
  */
-export async function completeLogin(redirectUrl: string, shardOverride: Shard | null = null): Promise<void> {
+export async function completeLogin(
+  redirectUrl: string,
+  nonce: string,
+  shardOverride: Shard | null = null,
+): Promise<void> {
   const tokens = parseTokensFromUrl(redirectUrl);
   if (!tokens) throw new Error(translate('Không đọc được token từ Riot. Vui lòng thử lại.'));
+  // Token không mang nonce của lần đăng nhập này (vd. URL bị chèn token của người khác) → từ chối.
+  if (!idTokenMatchesNonce(tokens.idToken, nonce)) {
+    throw new Error(translate('Không đọc được token từ Riot. Vui lòng thử lại.'));
+  }
 
   const ssid = await readSsidCookie();
   if (!ssid) throw new Error(translate('Không đọc được cookie phiên (ssid). Vui lòng thử lại.'));
@@ -139,6 +171,7 @@ function readRotatedSsid(res: Response): string | null {
 async function reauthWithSsid(puuid: string, current: RiotSession): Promise<RiotSession> {
   let body: AuthorizationResponse;
   let rotatedSsid: string | null = null;
+  const nonce = createNonce();
   try {
     const res = await fetch(RIOT_AUTH.AUTHORIZATION_API_URL, {
       method: 'POST',
@@ -148,7 +181,7 @@ async function reauthWithSsid(puuid: string, current: RiotSession): Promise<Riot
         Cookie: `ssid=${current.ssid}`,
         'User-Agent': 'Mozilla/5.0',
       },
-      body: JSON.stringify(RIOT_AUTH.AUTHORIZATION_BODY),
+      body: JSON.stringify({ ...RIOT_AUTH.AUTHORIZATION_BODY, nonce }),
     });
     if (res.status === 400 || res.status === 401 || res.status === 403) throw new SessionExpiredError();
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -165,6 +198,7 @@ async function reauthWithSsid(puuid: string, current: RiotSession): Promise<Riot
   const uri = body.response?.parameters?.uri;
   const tokens = uri ? parseTokensFromUrl(uri) : null;
   if (!tokens) throw new Error(translate('Không kết nối được tới máy chủ Riot.'));
+  if (!idTokenMatchesNonce(tokens.idToken, nonce)) throw new Error(translate('Không kết nối được tới máy chủ Riot.'));
 
   const entitlementsToken = await fetchEntitlementsToken(tokens.accessToken);
   const next: RiotSession = {

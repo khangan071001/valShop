@@ -1,15 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 
-import { completeLogin, isRedirectUrl } from '@/api/riotAuth';
+import { completeLogin, createNonce, isRedirectUrl } from '@/api/riotAuth';
 import { ensureNotificationPermission } from '@/services/wishlistAlert';
 import { useWishlistStore } from '@/store/useWishlistStore';
 import { describeRiotError } from '@/api/riotClient';
-import { IOS_SAFARI_USER_AGENT, RIOT_AUTH, SHARDS, type Shard } from '@/constants/riotHeaders';
+import { authorizeUrl, IOS_SAFARI_USER_AGENT, SHARDS, type Shard } from '@/constants/riotHeaders';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useT } from '@/i18n';
 
@@ -31,6 +32,8 @@ type Phase = 'webview' | 'verifying' | 'error';
 export default function LoginScreen() {
   const t = useT();
   const queryClient = useQueryClient();
+  // Chặn chụp/quay màn hình khi đang nhập mật khẩu Riot (Android: FLAG_SECURE; iOS: che khi quay màn hình).
+  usePreventScreenCapture('riot-login');
   // Khu vực chỉ áp dụng cho tài khoản SẮP đăng nhập (null = tự phát hiện) — không đụng tài khoản hiện tại.
   const [pendingShard, setPendingShard] = useState<Shard | null>(null);
 
@@ -38,6 +41,8 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const [webViewKey, setWebViewKey] = useState(0);
   const handled = useRef(false);
+  // Nonce mới cho mỗi lần mở trang đăng nhập (kể cả khi bấm Thử lại).
+  const [nonce, setNonce] = useState(createNonce);
 
   const handleRedirect = useCallback(
     async (url: string) => {
@@ -45,7 +50,7 @@ export default function LoginScreen() {
       handled.current = true;
       setPhase('verifying');
       try {
-        await completeLogin(url, pendingShard);
+        await completeLogin(url, nonce, pendingShard);
         // Thông báo Wishlist bật sẵn → xin quyền ngay sau lần đăng nhập đầu (không chặn điều hướng).
         if (useWishlistStore.getState().notificationsEnabled) {
           ensureNotificationPermission().catch(() => undefined);
@@ -58,7 +63,7 @@ export default function LoginScreen() {
         setPhase('error');
       }
     },
-    [queryClient, pendingShard],
+    [queryClient, pendingShard, nonce],
   );
 
   /**
@@ -92,6 +97,7 @@ export default function LoginScreen() {
     handled.current = false;
     setError(null);
     setPhase('webview');
+    setNonce(createNonce());
     setWebViewKey((k) => k + 1);
   };
 
@@ -117,7 +123,7 @@ export default function LoginScreen() {
       {phase === 'webview' && (
         <WebView
           key={webViewKey}
-          source={{ uri: RIOT_AUTH.AUTHORIZE_URL }}
+          source={{ uri: authorizeUrl(nonce) }}
           userAgent={IOS_SAFARI_USER_AGENT}
           incognito={false}
           sharedCookiesEnabled

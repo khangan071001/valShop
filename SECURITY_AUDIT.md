@@ -171,3 +171,17 @@ App không có thứ gì đáng để "crack": không bí mật, không premium,
 - [ ] Build release: `android/app/src/main/AndroidManifest.xml` không có `usesCleartextTraffic="true"`.
 - [ ] `npm audit --omit=dev` chỉ còn các lỗi của công cụ build.
 - [ ] Repo GitHub vẫn ở chế độ riêng tư; không có keystore/`.env` trong `git ls-files`.
+
+## 6. Trạng thái sửa (cập nhật 01/12/2026)
+
+| # | Trạng thái | Ghi chú |
+|---|---|---|
+| F1 | Chưa sửa | Cần tài khoản Expo của chủ app: phát hành bằng `eas build --profile production` (EAS tự giữ keystore riêng). Bản tự build `assembleRelease` vẫn ký debug → chỉ dùng để test. |
+| F2 | Đã sửa | Không thử lại lỗi 4xx, backoff cho lỗi mạng/5xx. |
+| F3 | Đã sửa | WebView chỉ hiển thị domain Riot; link ngoài mở bằng trình duyệt hệ thống. |
+| F4 | Đã sửa | Nonce ngẫu nhiên (CSPRNG, `expo-crypto`) cho mỗi lần đăng nhập/gia hạn; `id_token` phải mang đúng nonce, sai thì từ chối. Đã kiểm chứng Riot trả lại nonce khi gia hạn phiên. |
+| F5 | Đã sửa | Đăng xuất xóa mọi khóa MMKV chứa PUUID. |
+| F6 | Đã sửa | `appStorage` mã hóa AES-256, khóa 128-bit ngẫu nhiên trong Keychain/Keystore (`THIS_DEVICE_ONLY`). Dữ liệu cũ được mã hóa tại chỗ khi cập nhật. Cache asset công khai không mã hóa. |
+| F7 | Đã sửa | Ảnh "Chia sẻ shop" ẩn số dư ví, tên tài khoản và các nút. |
+| F8 | Chưa sửa | Riot ID chỉ hiện trong thông báo khi có từ 2 tài khoản; rủi ro thấp. |
+| Mới | Đã thêm | Màn đăng nhập chặn chụp/quay màn hình (`expo-screen-capture`: Android `FLAG_SECURE`). |
