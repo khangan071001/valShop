@@ -113,38 +113,64 @@ export async function completeLogin(redirectUrl: string, shardOverride: Shard | 
   await clearWebViewCookies();
 }
 
+/** Phản hồi của POST /api/v1/authorization. */
+interface AuthorizationResponse {
+  /** "response" = cookie còn hiệu lực, có token; "auth" = cần đăng nhập lại. */
+  type?: string;
+  response?: { parameters?: { uri?: string } };
+  error?: string;
+}
+
+/** Lấy giá trị ssid mới (nếu Riot xoay cookie) từ header Set-Cookie. */
+function readRotatedSsid(res: Response): string | null {
+  const header = res.headers.get('set-cookie');
+  const match = header?.match(/(?:^|[,;\s])ssid=([^;,\s]+)/);
+  return match?.[1] ?? null;
+}
+
 /**
  * Gia hạn phiên ngầm bằng cookie ssid (không cần WebView).
- * `credentials: 'omit'` để iOS không ghi đè header Cookie bằng cookie store của hệ thống.
+ *
+ * Dùng endpoint JSON `POST /api/v1/authorization`: Riot trả URL chứa token NGAY TRONG JSON.
+ * Cách cũ (GET trang authorize rồi đọc URL cuối) hỏng vì playvalorant.com/opt_in tự chuyển hướng 307
+ * sang /vi-vn/opt_in và làm mất phần #access_token → app mất phiên sau ~1 giờ.
+ * `credentials: 'omit'` để hệ điều hành không ghi đè header Cookie bằng cookie store của nó.
  */
 async function reauthWithSsid(puuid: string, current: RiotSession): Promise<RiotSession> {
-  let finalUrl: string;
+  let body: AuthorizationResponse;
+  let rotatedSsid: string | null = null;
   try {
-    const res = await fetch(RIOT_AUTH.AUTHORIZE_URL, {
-      method: 'GET',
+    const res = await fetch(RIOT_AUTH.AUTHORIZATION_API_URL, {
+      method: 'POST',
       credentials: 'omit',
       headers: {
+        'Content-Type': 'application/json',
         Cookie: `ssid=${current.ssid}`,
         'User-Agent': 'Mozilla/5.0',
       },
+      body: JSON.stringify(RIOT_AUTH.AUTHORIZATION_BODY),
     });
-    finalUrl = res.url;
-  } catch {
-    // Lỗi mạng: không phải lỗi phiên, giữ nguyên token để thử lại sau.
+    if (res.status === 400 || res.status === 401 || res.status === 403) throw new SessionExpiredError();
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    rotatedSsid = readRotatedSsid(res);
+    body = (await res.json()) as AuthorizationResponse;
+  } catch (err) {
+    if (err instanceof SessionExpiredError) throw err;
+    // Lỗi mạng / máy chủ: không phải lỗi phiên, giữ nguyên token để thử lại sau.
     throw new Error(translate('Không kết nối được tới máy chủ Riot.'));
   }
 
-  const tokens = parseTokensFromUrl(finalUrl);
-  if (!tokens) {
-    // Chỉ coi là hết phiên khi Riot thực sự đưa về trang đăng nhập / báo lỗi đăng nhập.
-    // Trường hợp khác (redirect lạ, nền tảng làm rơi phần #fragment) là lỗi tạm thời → KHÔNG gỡ tài khoản.
-    if (/authenticate\.riotgames\.com|\/login|[?#&]error=/i.test(finalUrl)) throw new SessionExpiredError();
-    throw new Error(translate('Không kết nối được tới máy chủ Riot.'));
-  }
+  // "auth" = Riot yêu cầu đăng nhập lại → ssid đã hết hạn / bị thu hồi.
+  if (body.type === 'auth' || body.error) throw new SessionExpiredError();
+  const uri = body.response?.parameters?.uri;
+  const tokens = uri ? parseTokensFromUrl(uri) : null;
+  if (!tokens) throw new Error(translate('Không kết nối được tới máy chủ Riot.'));
 
   const entitlementsToken = await fetchEntitlementsToken(tokens.accessToken);
   const next: RiotSession = {
     ...current,
+    // Riot thỉnh thoảng xoay cookie phiên → lưu bản mới để phiên sống tiếp.
+    ssid: rotatedSsid ?? current.ssid,
     accessToken: tokens.accessToken,
     idToken: tokens.idToken,
     entitlementsToken,

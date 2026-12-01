@@ -24,6 +24,15 @@ export const RIOT_AUTH = {
   AUTHORIZE_URL:
     'https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in&client_id=play-valorant-web-prod&response_type=token%20id_token&nonce=1&scope=account%20openid',
   REDIRECT_PREFIX: 'https://playvalorant.com/opt_in',
+  /** Endpoint JSON để gia hạn phiên bằng cookie ssid (token nằm trong JSON, không qua chuyển hướng). */
+  AUTHORIZATION_API_URL: 'https://auth.riotgames.com/api/v1/authorization',
+  AUTHORIZATION_BODY: {
+    client_id: 'play-valorant-web-prod',
+    nonce: '1',
+    redirect_uri: 'https://playvalorant.com/opt_in',
+    response_type: 'token id_token',
+    scope: 'account openid',
+  },
   COOKIE_DOMAIN: 'https://auth.riotgames.com',
   ENTITLEMENTS_URL: 'https://entitlements.auth.riotgames.com/api/token/v1',
   USERINFO_URL: 'https://auth.riotgames.com/userinfo',

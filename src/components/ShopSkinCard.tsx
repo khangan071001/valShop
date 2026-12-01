@@ -1,0 +1,96 @@
+import { Image } from 'expo-image';
+import { memo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { CurrencyAmount } from '@/components/CurrencyAmount';
+import { WishlistButton } from '@/components/WishlistButton';
+import { getTierMeta } from '@/constants/currencies';
+import { Colors, Radius, Spacing, Type } from '@/constants/theme';
+import type { IndexedSkin } from '@/types/valorant';
+
+interface Props {
+  skin: IndexedSkin;
+  skinLevelUuid: string;
+  price?: number;
+  onPress: () => void;
+}
+
+/**
+ * Thẻ skin ngang, full chiều rộng cho Shop: ảnh to trên nền màu bậc hiếm, dải màu cạnh trái,
+ * tên + giá VP cỡ lớn. Ảnh có khung cố định nên không làm nhảy layout khi tải xong.
+ */
+function ShopSkinCardBase({ skin, skinLevelUuid, price, onPress }: Props) {
+  const tier = getTierMeta(skin.contentTierUuid);
+  const color = tier?.color ?? Colors.border;
+  const image = skin.levels[0]?.displayIcon ?? skin.displayIcon ?? skin.chromas[0]?.fullRender;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, { borderLeftColor: color }, pressed && styles.pressed]}
+      accessibilityRole="button"
+      accessibilityLabel={skin.displayName}>
+      <View style={[styles.hero, { backgroundColor: color + '24' }]}>
+        <Image
+          source={image ?? undefined}
+          style={styles.image}
+          contentFit="contain"
+          transition={0}
+          recyclingKey={skinLevelUuid}
+          cachePolicy="memory-disk"
+        />
+        <View style={styles.heart}>
+          <WishlistButton skinLevelUuid={skinLevelUuid} size={22} />
+        </View>
+      </View>
+      <View style={styles.info}>
+        <View style={styles.nameBlock}>
+          <Text style={styles.name} numberOfLines={1}>
+            {skin.displayName}
+          </Text>
+          <View style={styles.meta}>
+            {tier && (
+              <View style={[styles.tier, { borderColor: color }]}>
+                <Text style={[styles.tierText, { color }]}>{tier.name}</Text>
+              </View>
+            )}
+            <Text style={styles.weapon} numberOfLines={1}>
+              {skin.weaponName}
+            </Text>
+          </View>
+        </View>
+        {price !== undefined && <CurrencyAmount currency="VP" amount={price} size={18} />}
+      </View>
+    </Pressable>
+  );
+}
+
+export const ShopSkinCard = memo(ShopSkinCardBase);
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: Colors.surface,
+    borderLeftWidth: 4,
+    // Dải màu một cạnh → không bo góc (giữ chất góc cạnh của Valorant).
+    borderRadius: 0,
+    overflow: 'hidden',
+  },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
+  hero: { height: 118, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.xl },
+  image: { width: '100%', height: 84 },
+  heart: { position: 'absolute', top: Spacing.sm, right: Spacing.sm },
+  info: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm + 2,
+  },
+  nameBlock: { flex: 1, gap: 4 },
+  name: { ...Type.subtitle, fontSize: 17 },
+  meta: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  tier: { borderWidth: 1, borderRadius: Radius.sm, paddingHorizontal: 5, paddingVertical: 1 },
+  tierText: { fontSize: 10, fontWeight: '900', letterSpacing: 1, textTransform: 'uppercase' },
+  weapon: { ...Type.caption, fontSize: 12, flexShrink: 1 },
+});

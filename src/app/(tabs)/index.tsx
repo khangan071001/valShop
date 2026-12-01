@@ -8,11 +8,13 @@ import { captureRef } from 'react-native-view-shot';
 import { describeRiotError } from '@/api/riotClient';
 import { AccountSwitcher } from '@/components/AccountSwitcher';
 import { BundleBanner } from '@/components/BundleBanner';
-import { CountdownTimer } from '@/components/CountdownTimer';
+import { CountdownPill } from '@/components/CountdownPill';
 import { LoginGate } from '@/components/LoginGate';
-import { SkinCard } from '@/components/SkinCard';
+import { ShopSkinCard } from '@/components/ShopSkinCard';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { ErrorState } from '@/components/ui/StateView';
 import { CURRENCY } from '@/constants/currencies';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { WalletHeader } from '@/components/WalletHeader';
 import { useAssetIndex } from '@/services/assetMapper';
@@ -67,6 +69,11 @@ function ShopContent() {
 
   const bundles = data ? (data.FeaturedBundle.Bundles?.length ? data.FeaturedBundle.Bundles : [data.FeaturedBundle.Bundle]) : [];
 
+  // Chỉ để hiển thị: mức giảm cao nhất trong Chợ Đêm.
+  const maxDiscount = data?.BonusStore
+    ? Math.max(0, ...data.BonusStore.BonusStoreOffers.map((o) => o.DiscountPercent))
+    : 0;
+
   const refresh = () => {
     storefront.refetch();
     wallet.refetch();
@@ -107,65 +114,75 @@ function ShopContent() {
         </View>
 
         {storefront.isPending || !index ? (
-          <ActivityIndicator color={Colors.accent} size="large" style={styles.loader} />
+          <ShopSkeleton />
         ) : storefront.isError ? (
-          <View style={styles.errorBox}>
-            <Text style={styles.error}>{describeRiotError(storefront.error)}</Text>
-            <Pressable onPress={() => storefront.refetch()}>
-              <Text style={styles.link}>{t('Thử lại')}</Text>
-            </Pressable>
-          </View>
+          <ErrorState message={describeRiotError(storefront.error)} onRetry={() => storefront.refetch()} />
         ) : (
           <>
+            {data && (
+              <CountdownPill
+                label={t('SKIN HẰNG NGÀY')}
+                caption={t('Làm mới sau')}
+                endAt={fetchedAt + data.SkinsPanelLayout.SingleItemOffersRemainingDurationInSeconds * 1000}
+                onExpire={onReset}
+              />
+            )}
+
+            <View style={styles.dailyList}>
+              {dailyOffers.map(({ levelUuid, skin, price }) =>
+                skin ? (
+                  <ShopSkinCard
+                    key={levelUuid}
+                    skin={skin}
+                    skinLevelUuid={levelUuid}
+                    price={price}
+                    onPress={() => router.push({ pathname: '/skin/[uuid]', params: { uuid: levelUuid } })}
+                  />
+                ) : (
+                  <View key={levelUuid} style={styles.unknown}>
+                    <Text style={styles.muted}>{t('Skin mới — đang chờ cập nhật dữ liệu')}</Text>
+                  </View>
+                ),
+              )}
+            </View>
+
+            {data?.BonusStore && (
+              <Pressable
+                style={({ pressed }) => [styles.nightBanner, pressed && styles.pressed]}
+                onPress={() => router.push('/night-market')}>
+                <View style={styles.nightText}>
+                  <Text style={styles.nightTitle}>{t('CHỢ ĐÊM ĐANG MỞ')}</Text>
+                  <Text style={styles.quickSub}>{t('Lật 6 thẻ giảm giá ›')}</Text>
+                </View>
+                {maxDiscount > 0 && (
+                  <View style={styles.discountBadge}>
+                    <Text style={styles.discountUpTo}>{t('đến')}</Text>
+                    <Text style={styles.discountText}>-{maxDiscount}%</Text>
+                  </View>
+                )}
+              </Pressable>
+            )}
+
             {bundles.map((b) => (
               <BundleBanner key={b.ID} bundle={b} fetchedAt={fetchedAt} onExpire={onReset} />
             ))}
-
-            <View style={styles.sectionHeader}>
-              <Text style={styles.section}>{t('SKIN HẰNG NGÀY')}</Text>
-              {data && (
-                <View style={styles.timer}>
-                  <Text style={styles.timerLabel}>{t('LÀM MỚI SAU')}</Text>
-                  <CountdownTimer
-                    endAt={fetchedAt + data.SkinsPanelLayout.SingleItemOffersRemainingDurationInSeconds * 1000}
-                    onExpire={onReset}
-                    style={styles.timerText}
-                  />
-                </View>
-              )}
-            </View>
-
-            <View style={styles.grid}>
-              {dailyOffers.map(({ levelUuid, skin, price }) => (
-                <View key={levelUuid} style={styles.cell}>
-                  {skin ? (
-                    <SkinCard
-                      skin={skin}
-                      skinLevelUuid={levelUuid}
-                      price={price}
-                      onPress={() => router.push({ pathname: '/skin/[uuid]', params: { uuid: levelUuid } })}
-                    />
-                  ) : (
-                    <View style={styles.unknown}>
-                      <Text style={styles.muted}>{t('Skin mới — đang chờ cập nhật dữ liệu')}</Text>
-                    </View>
-                  )}
-                </View>
-              ))}
-            </View>
-
-            <View style={styles.links}>
-              {data?.BonusStore && (
-                <Pressable style={[styles.linkCard, styles.nightLink]} onPress={() => router.push('/night-market')}>
-                  <Text style={[styles.linkTitle, { color: Colors.accent }]}>{t('CHỢ ĐÊM ĐANG MỞ')}</Text>
-                  <Text style={styles.muted}>{t('Lật 6 thẻ giảm giá ›')}</Text>
-                </Pressable>
-              )}
-            </View>
           </>
         )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Khung giữ chỗ đúng bố cục Shop khi đang tải (thay cho vòng xoay). */
+function ShopSkeleton() {
+  return (
+    <View style={styles.dailyList}>
+      <Skeleton height={56} />
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} height={168} radius={0} />
+      ))}
+      <Skeleton height={170} />
+    </View>
   );
 }
 
@@ -191,9 +208,9 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     gap: 2,
   },
-  quickSub: { color: Colors.textMuted, fontSize: 12 },
-  quickTitle: { color: Colors.text, fontWeight: '800', fontSize: 14 },
-  pressed: { opacity: 0.7 },
+  quickSub: { ...Type.caption, fontSize: 12 },
+  quickTitle: { ...Type.body, fontWeight: '800', fontSize: 14 },
+  pressed: { opacity: 0.8 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   shareButton: {
     borderWidth: 1,
@@ -205,20 +222,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   shareText: { color: Colors.text, fontWeight: '700' },
-  title: { color: Colors.text, fontSize: 30, fontWeight: '900', letterSpacing: 2 },
-  loader: { marginTop: Spacing.xxl },
-  errorBox: { alignItems: 'center', gap: Spacing.sm, marginTop: Spacing.xl },
-  error: { color: Colors.accent, textAlign: 'center' },
-  link: { color: Colors.text, fontWeight: '700', textDecorationLine: 'underline' },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  section: { color: Colors.textMuted, fontSize: 12, fontWeight: '800', letterSpacing: 2 },
-  timer: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  timerLabel: { color: Colors.textMuted, fontSize: 11, fontWeight: '700' },
-  timerText: { fontSize: 15, color: Colors.accent },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
-  cell: { width: '47.8%' },
+  title: Type.display,
+  dailyList: { gap: Spacing.md },
   unknown: {
-    flex: 1,
     minHeight: 150,
     borderWidth: 1,
     borderColor: Colors.border,
@@ -227,16 +233,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: Spacing.md,
   },
-  muted: { color: Colors.textMuted, fontSize: 13, textAlign: 'center' },
-  links: { gap: Spacing.md },
-  linkCard: {
+  muted: { ...Type.caption, textAlign: 'center' },
+  nightBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.md,
     backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: Colors.accent,
     borderRadius: Radius.md,
     padding: Spacing.lg,
-    gap: 4,
   },
-  nightLink: { borderColor: Colors.accent },
-  linkTitle: { color: Colors.text, fontWeight: '900', letterSpacing: 1.5 },
+  nightText: { flexShrink: 1, gap: 4 },
+  nightTitle: { ...Type.subtitle, color: Colors.accent, letterSpacing: 1.5 },
+  discountBadge: {
+    backgroundColor: Colors.accent,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs,
+    alignItems: 'center',
+  },
+  discountUpTo: { color: Colors.white, fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
+  discountText: { ...Type.number, color: Colors.white, fontSize: 22 },
 });

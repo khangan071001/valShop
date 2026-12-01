@@ -312,4 +312,12 @@ export const EN: Record<string, string> = {
   'Bắn tỉa': 'Snipers',
   'Súng máy': 'Machine guns',
   'Cận chiến': 'Melee',
+
+  // Shop (thiết kế lại)
+  'đến': 'up to',
+
+  // Lịch sử đấu (thiết kế lại)
+  '{w}T · {l}B': '{w}W · {l}L',
+  'PHONG ĐỘ': 'FORM',
+  'Chơi vài trận rồi kéo xuống để làm mới.': 'Play a few matches, then pull down to refresh.',
 };

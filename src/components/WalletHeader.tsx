@@ -1,6 +1,7 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CurrencyAmount } from '@/components/CurrencyAmount';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useWallet } from '@/services/riotQueries';
 
@@ -11,7 +12,7 @@ export function WalletHeader() {
   return (
     <View style={styles.bar}>
       {isPending ? (
-        <ActivityIndicator color={Colors.accent} />
+        <Skeleton height={18} width="80%" radius={4} />
       ) : (
         <>
           <CurrencyAmount currency="VP" amount={data?.VP} size={15} />
