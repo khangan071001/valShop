@@ -1,3 +1,4 @@
+import { createElement } from 'react';
 import { Platform } from 'react-native';
 
 import { CURRENCY, getTierMeta } from '@/constants/currencies';
@@ -7,8 +8,17 @@ import { formatRiotId, type RiotAccount } from '@/store/useAuthStore';
 import type { StorefrontResponse } from '@/types/riot';
 import type { ShopWidgetProps } from '@/widgets/ShopWidget';
 
-function widgetLabels(): ShopWidgetProps['labels'] {
-  return { empty: translate('Mở app để tải shop hôm nay'), refresh: translate('Mở app để làm mới') };
+const pad = (n: number) => String(n).padStart(2, '0');
+
+function widgetLabels(resetAt = 0): ShopWidgetProps['labels'] {
+  // Riot đổi shop đúng giờ chẵn; thời gian còn lại + lúc tải lệch vài chục giây → làm tròn 5 phút (tránh 06:59).
+  const reset = new Date(Math.round(resetAt / 300_000) * 300_000);
+  return {
+    empty: translate('Mở app để tải shop hôm nay'),
+    refresh: translate('Mở app để làm mới'),
+    // Widget Android không đếm ngược trực tiếp được → hiện giờ đổi shop (giờ máy).
+    reset: resetAt ? translate('Đổi shop {time}', { time: `${pad(reset.getHours())}:${pad(reset.getMinutes())}` }) : '',
+  };
 }
 
 /** Nạp widget lười để màn hình/Android không lỗi nếu module native chưa có trong bản build. */
@@ -22,14 +32,32 @@ function loadWidget() {
   }
 }
 
-/** Đẩy shop hôm nay của tài khoản đang dùng lên widget màn hình chính. */
-export function updateShopWidget(store: StorefrontResponse, account: RiotAccount, fetchedAt = Date.now()): void {
-  const widget = loadWidget();
-  if (!widget) return;
+/** Android: lưu dữ liệu cho tác vụ vẽ widget rồi yêu cầu vẽ lại ngay các widget đang có trên màn hình chính. */
+function updateAndroidWidget(props: ShopWidgetProps): void {
+  if (Platform.OS !== 'android') return;
+  try {
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    const lib = require('react-native-android-widget') as typeof import('react-native-android-widget');
+    const ui = require('@/widgets/AndroidShopWidget') as typeof import('@/widgets/AndroidShopWidget');
+    /* eslint-enable @typescript-eslint/no-require-imports */
+    ui.saveAndroidWidgetProps(props);
+    lib
+      .requestWidgetUpdate({
+        widgetName: ui.ANDROID_WIDGET_NAME,
+        renderWidget: (info) => createElement(ui.AndroidShopWidget, { props, height: info.height, now: Date.now() }),
+      })
+      .catch(() => undefined);
+  } catch {
+    // Bản build chưa có module widget — bỏ qua.
+  }
+}
 
+/** Đẩy shop hôm nay của tài khoản đang dùng lên widget màn hình chính (iOS + Android). */
+export function updateShopWidget(store: StorefrontResponse, account: RiotAccount, fetchedAt = Date.now()): void {
   const prices = new Map(
     store.SkinsPanelLayout.SingleItemStoreOffers.map((o) => [o.OfferID, o.Cost[CURRENCY.VP] ?? 0]),
   );
+  const resetAt = fetchedAt + store.SkinsPanelLayout.SingleItemOffersRemainingDurationInSeconds * 1000;
   const props: ShopWidgetProps = {
     account: formatRiotId(account),
     items: store.SkinsPanelLayout.SingleItemOffers.map((id) => {
@@ -40,9 +68,14 @@ export function updateShopWidget(store: StorefrontResponse, account: RiotAccount
         color: getTierMeta(skin?.contentTierUuid)?.color ?? '#8B978F',
       };
     }),
-    resetAt: fetchedAt + store.SkinsPanelLayout.SingleItemOffersRemainingDurationInSeconds * 1000,
-    labels: widgetLabels(),
+    resetAt,
+    labels: widgetLabels(resetAt),
   };
+
+  updateAndroidWidget(props);
+
+  const widget = loadWidget();
+  if (!widget) return;
   try {
     // Timeline 2 mốc: shop hiện tại ngay bây giờ, và đúng giờ reset thì tự chuyển sang
     // "Mở app để tải shop hôm nay" (không hiện shop hôm qua với đồng hồ đếm ngược đã quá giờ).
@@ -61,9 +94,11 @@ export function updateShopWidget(store: StorefrontResponse, account: RiotAccount
 
 /** Xóa nội dung widget khi đăng xuất hết tài khoản. */
 export function clearShopWidget(): void {
+  const empty: ShopWidgetProps = { account: '', items: [], resetAt: 0, labels: widgetLabels() };
+  updateAndroidWidget(empty);
   const widget = loadWidget();
   try {
-    widget?.updateSnapshot({ account: '', items: [], resetAt: 0, labels: widgetLabels() });
+    widget?.updateSnapshot(empty);
   } catch {
     // bỏ qua
   }

@@ -292,6 +292,7 @@ export const EN: Record<string, string> = {
   'Vật phẩm': 'Item',
   'Vật phẩm không xác định': 'Unknown item',
   'Skin súng mới': 'New weapon skin',
+  'Đổi shop {time}': 'Resets {time}',
   'Icon app': 'App icon',
   'Mặc định': 'Default',
   'Nền đỏ': 'Red background',

@@ -9,7 +9,7 @@ export interface ShopWidgetProps {
   /** Unix ms lúc shop đổi (00:00 UTC = 07:00 VN). */
   resetAt: number;
   /** Chuỗi hiển thị đã dịch sẵn (widget không thể import i18n). */
-  labels: { empty: string; refresh: string };
+  labels: { empty: string; refresh: string; reset?: string };
 }
 
 /**

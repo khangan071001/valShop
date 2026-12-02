@@ -4,4 +4,6 @@
  * lúc đó expo-router không nạp các route/layout.
  */
 import './src/services/wishlistAlert';
+// Android: đăng ký tác vụ vẽ widget màn hình chính (chạy cả khi app đang tắt).
+import './src/widgets/androidWidgetTask';
 import 'expo-router/entry';
