@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
 
 import { riotEndpoints, riotQueryKeys, type WalletBalances } from '@/api/riotEndpoints';
+import { useProStore } from '@/services/pro';
 import { persistedInitial, writeQueryCache } from '@/services/queryCache';
 import { fetchAndRecordStorefront } from '@/services/shopHistory';
 import { updateShopWidget } from '@/services/widgetSync';
@@ -103,7 +104,10 @@ export function useMMR() {
 
 /** Tiến trình RR 20 trận xếp hạng gần nhất (có cache bền → mở Hồ sơ là thấy ngay). */
 export function useRRHistory() {
-  const { puuid, shard, enabled } = useAccountKey();
+  const { puuid, shard, enabled: loggedIn } = useAccountKey();
+  // Tính năng Pro: bản miễn phí không gọi API này.
+  const isPro = useProStore((s) => s.isPro);
+  const enabled = loggedIn && isPro;
   return useQuery({
     queryKey: riotQueryKeys.rrHistory(puuid, shard),
     queryFn: async () => {

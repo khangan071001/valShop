@@ -18,6 +18,7 @@ import {
   syncBackgroundTask,
 } from '@/services/wishlistAlert';
 import { clearShopWidget } from '@/services/widgetSync';
+import { useProStore } from '@/services/pro';
 import { formatRiotId, useAuthStore, type RiotAccount } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
 
@@ -75,6 +76,12 @@ export default function SettingsScreen() {
   const setNightMarketAlert = useWishlistStore((s) => s.setNightMarketAlert);
   const bundleAlert = useWishlistStore((s) => s.bundleAlert);
   const setBundleAlert = useWishlistStore((s) => s.setBundleAlert);
+  const isPro = useProStore((s) => s.isPro);
+  /** Công tắc tính năng Pro: chưa có Pro → mở màn nâng cấp thay vì bật. */
+  const proToggle = (apply: (enabled: boolean) => void) => (value: boolean) => {
+    if (!isPro) router.push('/pro');
+    else toggleAlert(value, apply);
+  };
   const wishlistCount = useWishlistStore((s) => s.skinLevelUuids.length);
 
   const [bgAvailable, setBgAvailable] = useState<boolean | null>(null);
@@ -203,6 +210,18 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Section title="VALO SHOP TRACKER PRO">
+        <Row
+          label={isPro ? t('✓ Đã mở khóa Pro') : t('Nâng cấp Pro')}
+          detail={
+            isPro
+              ? t('Cảm ơn bạn đã ủng hộ!')
+              : t('Không giới hạn tài khoản, thông báo Chợ Đêm/Bundle, lịch sử đầy đủ, phân tích trận')
+          }
+          onPress={() => router.push('/pro')}
+        />
+      </Section>
+
       <Section title={t('NGÔN NGỮ')}>
         <View style={styles.shardGrid}>
           {LANGS.map((l) => (
@@ -253,11 +272,11 @@ export default function SettingsScreen() {
         <View style={styles.divider} />
         <Row
           label={t('Báo khi Chợ Đêm mở')}
-          detail={t('Mỗi đợt Chợ Đêm báo một lần')}
+          detail={isPro ? t('Mỗi đợt Chợ Đêm báo một lần') : t('PRO · Mỗi đợt Chợ Đêm báo một lần')}
           right={
             <Switch
-              value={nightMarketAlert}
-              onValueChange={(v) => toggleAlert(v, setNightMarketAlert)}
+              value={isPro && nightMarketAlert}
+              onValueChange={proToggle(setNightMarketAlert)}
               trackColor={{ true: Colors.accent, false: Colors.border }}
             />
           }
@@ -265,11 +284,11 @@ export default function SettingsScreen() {
         <View style={styles.divider} />
         <Row
           label={t('Báo khi có Bundle mới')}
-          detail={t('Khi gói nổi bật mới lên shop')}
+          detail={isPro ? t('Khi gói nổi bật mới lên shop') : t('PRO · Khi gói nổi bật mới lên shop')}
           right={
             <Switch
-              value={bundleAlert}
-              onValueChange={(v) => toggleAlert(v, setBundleAlert)}
+              value={isPro && bundleAlert}
+              onValueChange={proToggle(setBundleAlert)}
               trackColor={{ true: Colors.accent, false: Colors.border }}
             />
           }

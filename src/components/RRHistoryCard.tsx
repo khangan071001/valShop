@@ -2,10 +2,12 @@ import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { describeRiotError } from '@/api/riotClient';
+import { ProUpsell } from '@/components/ProUpsell';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
+import { useProStore } from '@/services/pro';
 import { useRRHistory } from '@/services/riotQueries';
 
 const CHART_HEIGHT = 96;
@@ -18,6 +20,7 @@ export function RRHistoryCard() {
   const t = useT();
   const { data: index } = useAssetIndex();
   const query = useRRHistory();
+  const isPro = useProStore((s) => s.isPro);
 
   const view = useMemo(() => {
     const matches = [...(query.data?.Matches ?? [])].reverse();
@@ -37,6 +40,15 @@ export function RRHistoryCard() {
     return { matches, maxAbs, net, up, down, first, last };
   }, [query.data]);
 
+  if (!isPro) {
+    return (
+      <ProUpsell
+        compact
+        title={t('Biểu đồ RR 20 trận')}
+        body={t('Xem RR tăng/giảm từng trận xếp hạng và tổng tiến trình trong gói Pro.')}
+      />
+    );
+  }
   if (query.isPending) return <Skeleton height={CHART_HEIGHT + 60} />;
   if (query.isError) return <Text style={styles.muted}>{describeRiotError(query.error)}</Text>;
   if (!view) return <Text style={styles.muted}>{t('Chưa có trận xếp hạng nào gần đây.')}</Text>;

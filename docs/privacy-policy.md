@@ -35,6 +35,10 @@ Việc Riot Games xử lý dữ liệu của bạn tuân theo [Chính sách quy�
 
 Nếu bạn bật thông báo, ứng dụng kiểm tra cửa hàng trong nền và tạo **thông báo cục bộ** trên thiết bị khi skin yêu thích xuất hiện. Ứng dụng không dùng dịch vụ gửi thông báo từ máy chủ (push server).
 
+## 4a. Mua gói Pro
+
+Gói Pro được thanh toán qua **Apple (App Store)** hoặc **Google Play** bằng tài khoản của bạn. Ứng dụng **không** nhận và không lưu thông tin thẻ hay thanh toán; ứng dụng chỉ nhận từ Apple/Google kết quả "đã mua Pro" để mở khóa tính năng. Việc xử lý thanh toán tuân theo chính sách của Apple/Google.
+
 ## 5. Ảnh chụp cửa hàng
 
 Tính năng "Chụp shop" chỉ tạo ảnh khi bạn bấm nút và chỉ chia sẻ tới nơi bạn chọn. Ảnh không chứa số dư ví hay tên tài khoản.
@@ -76,6 +80,8 @@ Valo Shop Tracker ("the app") shows the VALORANT daily store, Night Market, wall
 **Network:** the app only contacts Riot Games servers (`auth.riotgames.com`, `entitlements.auth.riotgames.com`, `riot-geo.pas.si.riotgames.com`, `pd.<region>.a.pvp.net`) and `valorant-api.com` / `media.valorant-api.com`. Riot's handling of your data is governed by the [Riot Games Privacy Notice](https://www.riotgames.com/en/privacy-notice).
 
 **Notifications:** if enabled, the app checks the store in the background and posts **local** notifications. No push server is used.
+
+**Pro purchase:** paid through Apple (App Store) or Google Play with your account. The app never receives or stores card or payment details; it only receives the "Pro purchased" result from Apple/Google to unlock features.
 
 **Store capture:** images are created only when you tap "Capture shop", shared only where you choose, and exclude wallet balance and account name.
 

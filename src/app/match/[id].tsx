@@ -7,6 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { describeRiotError } from '@/api/riotClient';
 import { riotEndpoints } from '@/api/riotEndpoints';
 import { LoginGate } from '@/components/LoginGate';
+import { ProUpsell } from '@/components/ProUpsell';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/StateView';
@@ -15,6 +16,7 @@ import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useLocale, useT } from '@/i18n';
 import { useAssetIndex, type AssetIndex } from '@/services/assetMapper';
 import { QUEUE_LABEL } from '@/services/matches';
+import { useProStore } from '@/services/pro';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { MatchDetailsResponse } from '@/types/riot';
 
@@ -250,9 +252,19 @@ function MatchDetailContent() {
 
 export default function MatchDetailScreen() {
   const t = useT();
+  const isPro = useProStore((s) => s.isPro);
   return (
     <LoginGate title={t('Chi tiết trận')}>
-      <MatchDetailContent />
+      {isPro ? (
+        <MatchDetailContent />
+      ) : (
+        <View style={styles.center}>
+          <ProUpsell
+            title={t('Chi tiết trận đấu')}
+            body={t('Bảng điểm 2 đội, diễn biến từng round, HS% và ADR của bạn có trong gói Pro.')}
+          />
+        </View>
+      )}
     </LoginGate>
   );
 }

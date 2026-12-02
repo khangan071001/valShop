@@ -85,6 +85,28 @@ Mỗi lần upload phải tăng **Build** (CFBundleVersion). Với cách B, tăn
 
 ---
 
+## Gói Pro (In-App Purchase) — bắt buộc làm trước khi phát hành
+
+App bán **một sản phẩm Non-Consumable** (mua một lần, dùng trọn đời) qua thư viện `expo-iap` (StoreKit 2 / Google Play Billing).
+
+| Mục | Giá trị |
+|---|---|
+| Product ID | `com.valoshoptracker.app.pro` (khai trong `src/services/pro.ts` → `PRO_PRODUCT_ID`) |
+| Loại | Non-Consumable |
+| Giá | Chọn bậc giá trong App Store Connect — app tự hiện giá theo quốc gia, không ghi cứng |
+
+1. App Store Connect → **Business (Agreements, Tax, and Banking)**: ký **Paid Apps Agreement**, khai ngân hàng + thuế. Chưa ký thì sản phẩm không bán được.
+2. App Store Connect → app → **Monetization › In-App Purchases** → **+** → *Non-Consumable*:
+   Reference Name `Pro`, Product ID `com.valoshoptracker.app.pro`, chọn giá, thêm tên hiển thị + mô tả (Việt/Anh), ảnh chụp màn Pro (cho người duyệt).
+3. Lần nộp đầu: ở trang phiên bản app, mục **In-App Purchases** → chọn sản phẩm Pro để duyệt cùng bản build.
+4. **Thử mua không mất tiền (Sandbox)**: App Store Connect → Users and Access → **Sandbox Testers** → tạo tài khoản test.
+   Trên iPhone: Cài đặt › App Store › Sandbox Account → đăng nhập tài khoản test → mở bản TestFlight → mua Pro.
+5. Android (nếu phát hành): Google Play Console → Monetize › Products › In-app products → tạo cùng Product ID, thêm License testers.
+
+**Tính năng Pro** (khóa trong code, kiểm tra bằng giao dịch StoreKit 2 đã được Apple xác minh mỗi lần mở app):
+tài khoản thứ 3 trở đi, thông báo Chợ Đêm/Bundle mới, lịch sử shop > 30 ngày + tab Thống kê, chi tiết trận, biểu đồ RR.
+Bản dev có công tắc "Pro giả" trong màn Pro để thử giao diện — **không có** ở bản phát hành.
+
 ## Phát hành bản mới
 
 1. Tăng `expo.version` trong `app.json` (ví dụ `1.0.1`) nếu là phiên bản mới cho người dùng.
@@ -103,6 +125,8 @@ Mỗi lần upload phải tăng **Build** (CFBundleVersion). Với cách B, tăn
 - [ ] App Privacy (App Store Connect): **Data Not Collected** (ứng dụng không có máy chủ, xem `docs/privacy-policy.md`).
 - [ ] Export compliance: ứng dụng chỉ dùng mã hóa của hệ điều hành/HTTPS và mã hóa dữ liệu cục bộ → `ITSAppUsesNonExemptEncryption = false` (đã đặt trong `app.json`).
 - [ ] Ảnh chụp màn hình, mô tả, từ khóa: xem `docs/app-store-listing.md`.
+- [ ] Đã ký Paid Apps Agreement; sản phẩm `com.valoshoptracker.app.pro` ở trạng thái *Ready to Submit* và được chọn kèm bản build.
+- [ ] Đã thử mua + **Khôi phục giao dịch** bằng tài khoản Sandbox trên TestFlight.
 - [ ] **Review notes** có tài khoản Riot dùng để duyệt (tạo tài khoản riêng, không dùng tài khoản cá nhân).
 - [ ] Trang Cài đặt có dòng miễn trừ "không được Riot Games xác nhận" (đã có).
 

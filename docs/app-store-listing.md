@@ -10,7 +10,7 @@ Dán vào App Store Connect → phiên bản → các mục tương ứng. Giớ
 | Phụ đề (≤30) | Xem shop, Chợ Đêm & ví VP |
 | Danh mục chính | Utilities (Tiện ích) |
 | Danh mục phụ | Entertainment (Giải trí) |
-| Giá | Miễn phí |
+| Giá | Miễn phí (có In-App Purchase: **Valo Shop Tracker Pro** — mua một lần) |
 | Bản quyền | © 2026 [TÊN CỦA BẠN] |
 | URL hỗ trợ | [URL trang hỗ trợ / trang có email liên hệ] |
 | URL chính sách quyền riêng tư | [URL đăng `docs/privacy-policy.md`] |
@@ -53,6 +53,28 @@ AN TOÀN
 • Không quảng cáo, không theo dõi, không có máy chủ riêng
 
 Valo Shop Tracker không được Riot Games xác nhận và không phản ánh quan điểm của Riot Games hay bất kỳ ai tham gia sản xuất, quản lý các sản phẩm của Riot Games. Riot Games và mọi tài sản liên quan là thương hiệu hoặc thương hiệu đã đăng ký của Riot Games, Inc.
+
+## In-App Purchase — Pro
+
+| Mục | Nội dung |
+|---|---|
+| Product ID | `com.valoshoptracker.app.pro` |
+| Loại | Non-Consumable |
+| Tên hiển thị (≤30) | Valo Shop Tracker Pro |
+| Mô tả (≤45) | Mở khóa trọn đời tính năng nâng cao |
+| Display name (EN) | Valo Shop Tracker Pro |
+| Description (EN) | Unlock all advanced features forever |
+| Ảnh cho người duyệt | Chụp màn "Gói Pro" (Cài đặt › Nâng cấp Pro) |
+
+Thêm vào cuối phần Mô tả:
+
+```
+VALO SHOP TRACKER PRO (mua một lần, dùng trọn đời)
+• Không giới hạn số tài khoản Riot
+• Thông báo khi Chợ Đêm mở và khi có Bundle mới
+• Toàn bộ lịch sử shop + thống kê
+• Chi tiết trận đấu và biểu đồ tiến trình RR
+```
 
 ## Từ khóa (≤100, cách nhau bằng dấu phẩy, không dấu cách)
 
@@ -101,7 +123,7 @@ Demo account (Riot ID / password):
 
 If Riot asks for a verification code, please contact: [EMAIL]
 
-The app has no backend server, no ads, no analytics and no in-app purchases. Store data, wallet balance and collection come directly from Riot servers for the signed-in account. The app is not affiliated with or endorsed by Riot Games (disclaimer shown in Settings).
+The app has no backend server, no ads and no analytics. It offers one non-consumable in-app purchase, "Valo Shop Tracker Pro" (Settings › Upgrade to Pro), which unlocks extra accounts, Night Market/bundle alerts, full shop history, match details and the RR chart; "Restore purchases" is on the same screen. You can test it with a Sandbox account. Store data, wallet balance and collection come directly from Riot servers for the signed-in account. The app is not affiliated with or endorsed by Riot Games (disclaimer shown in Settings).
 ```
 
 > Tạo **tài khoản Riot riêng** cho người duyệt, tắt xác minh 2 bước nếu có thể (người duyệt không nhận được mã email của bạn).

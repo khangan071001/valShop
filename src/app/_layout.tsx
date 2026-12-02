@@ -10,6 +10,7 @@ import { Colors } from '@/constants/theme';
 import { onSessionExpired } from '@/api/riotAuth';
 import { translate, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
+import { startPro } from '@/services/pro';
 // Import ở phạm vi module: đăng ký TaskManager.defineTask trước khi iOS đánh thức app ở nền.
 import { configureNotificationHandler, runWishlistCheck, syncBackgroundTask } from '@/services/wishlistAlert';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -33,6 +34,13 @@ const valorantTheme: Theme = {
 /** Đồng bộ kho dữ liệu offline ngay khi mở app (cache MMKV hiển thị tức thì). */
 function AssetBootstrap() {
   useAssetIndex();
+  // Kết nối App Store / Google Play để kiểm tra quyền Pro — trễ 2,5 giây, không làm chậm lúc mở app.
+  useEffect(() => {
+    const id = setTimeout(() => {
+      startPro().catch(() => undefined);
+    }, 2_500);
+    return () => clearTimeout(id);
+  }, []);
   return null;
 }
 
@@ -144,6 +152,7 @@ export default function RootLayout() {
           <Stack.Screen name="contracts" options={{ title: t('Battle Pass & Nhiệm vụ'), headerBackTitle: t('Hồ sơ') }} />
           <Stack.Screen name="settings" options={{ title: t('Cài đặt'), headerBackTitle: t('Hồ sơ') }} />
           <Stack.Screen name="tools" options={{ title: t('Chuột & Tâm ngắm'), headerBackTitle: t('Hồ sơ') }} />
+          <Stack.Screen name="pro" options={{ title: t('Gói Pro'), presentation: 'modal' }} />
         </Stack>
       </ThemeProvider>
     </QueryClientProvider>

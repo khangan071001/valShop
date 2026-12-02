@@ -7,6 +7,7 @@ import { getBundle, getSkinByLevelUuid } from '@/services/assetMapper';
 import { fetchAndRecordStorefront, shopDateKey, storeShopDate } from '@/services/shopHistory';
 import { appStorage, readJSON, writeJSON } from '@/services/storage';
 import { formatRiotId, getAccounts, type RiotAccount } from '@/store/useAuthStore';
+import { isProNow } from '@/services/pro';
 import { anyShopAlertEnabled, useWishlistStore } from '@/store/useWishlistStore';
 import type { StorefrontResponse } from '@/types/riot';
 
@@ -143,8 +144,9 @@ export async function runWishlistCheck(force = false): Promise<CheckResult> {
     wishlist: new Set(settings.skinLevelUuids),
     // "Kiểm tra ngay" luôn so Wishlist kể cả khi đang tắt thông báo Wishlist.
     wishlistOn: force || settings.notificationsEnabled,
-    nightMarketOn: settings.nightMarketAlert,
-    bundleOn: settings.bundleAlert,
+    // Thông báo Chợ Đêm / Bundle mới là tính năng Pro.
+    nightMarketOn: settings.nightMarketAlert && isProNow(),
+    bundleOn: settings.bundleAlert && isProNow(),
   };
   const results = await Promise.allSettled(accounts.map((a) => checkAccount(a, opts)));
   const checked = results

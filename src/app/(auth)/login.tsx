@@ -9,6 +9,9 @@ import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTyp
 import { completeLogin, createNonce, isRedirectUrl } from '@/api/riotAuth';
 import { ensureNotificationPermission } from '@/services/wishlistAlert';
 import { anyShopAlertEnabled, useWishlistStore } from '@/store/useWishlistStore';
+import { ProUpsell } from '@/components/ProUpsell';
+import { FREE_ACCOUNT_LIMIT, useProStore } from '@/services/pro';
+import { getAccounts } from '@/store/useAuthStore';
 import { describeRiotError } from '@/api/riotClient';
 import { authorizeUrl, IOS_SAFARI_USER_AGENT, SHARDS, type Shard } from '@/constants/riotHeaders';
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -29,7 +32,7 @@ function isTrustedLoginUrl(url: string): boolean {
 
 type Phase = 'webview' | 'verifying' | 'error';
 
-export default function LoginScreen() {
+function LoginScreen() {
   const t = useT();
   const queryClient = useQueryClient();
   // Chặn chụp/quay màn hình khi đang nhập mật khẩu Riot (Android: FLAG_SECURE; iOS: che khi quay màn hình).
@@ -203,3 +206,22 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
   },
 });
+
+/** Bản miễn phí dùng tối đa FREE_ACCOUNT_LIMIT tài khoản; thêm tài khoản nữa cần Pro. */
+export default function LoginRoute() {
+  const t = useT();
+  const isPro = useProStore((s) => s.isPro);
+  // Đọc một lần khi mở màn: số tài khoản đã lưu trên máy (không tính tài khoản đang đăng nhập dở).
+  const [count] = useState(() => getAccounts().length);
+  if (!isPro && count >= FREE_ACCOUNT_LIMIT) {
+    return (
+      <View style={[styles.screen, styles.center]}>
+        <ProUpsell
+          title={t('Thêm tài khoản thứ {n}', { n: count + 1 })}
+          body={t('Bản miễn phí dùng tối đa {n} tài khoản Riot. Nâng cấp Pro để thêm không giới hạn.', { n: FREE_ACCOUNT_LIMIT })}
+        />
+      </View>
+    );
+  }
+  return <LoginScreen />;
+}

@@ -6,12 +6,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CurrencyAmount } from '@/components/CurrencyAmount';
 import { LoginGate } from '@/components/LoginGate';
+import { ProUpsell } from '@/components/ProUpsell';
 import { ShopCalendar } from '@/components/ShopCalendar';
 import { ShopStats } from '@/components/ShopStats';
 import { getTierMeta } from '@/constants/currencies';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { translate, useLocale, useT } from '@/i18n';
 import { useAssetIndex, type AssetIndex } from '@/services/assetMapper';
+import { FREE_HISTORY_DAYS, useProStore } from '@/services/pro';
 import { shopDateKey, useShopHistory, type ShopSnapshot } from '@/services/shopHistory';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
@@ -83,7 +85,18 @@ function HistoryContent() {
   const { data: index } = useAssetIndex();
   const puuid = useAuthStore((s) => s.puuid);
   const wishlistIds = useWishlistStore((s) => s.skinLevelUuids);
-  const snapshots = useShopHistory(puuid);
+  const allSnapshots = useShopHistory(puuid);
+  const isPro = useProStore((s) => s.isPro);
+  // Bản miễn phí xem FREE_HISTORY_DAYS ngày gần nhất; dữ liệu cũ hơn vẫn được lưu, mua Pro là thấy ngay.
+  const cutoff = useMemo(
+    () => shopDateKey(Date.parse(`${shopDateKey()}T00:00:00Z`) - (FREE_HISTORY_DAYS - 1) * 86_400_000),
+    [],
+  );
+  const snapshots = useMemo(
+    () => (isPro ? allSnapshots : allSnapshots.filter((s) => s.date >= cutoff)),
+    [allSnapshots, isPro, cutoff],
+  );
+  const hiddenDays = allSnapshots.length - snapshots.length;
   const [wishlistOnly, setWishlistOnly] = useState(false);
   const [view, setView] = useState<'calendar' | 'days' | 'stats'>('calendar');
 
@@ -136,7 +149,16 @@ function HistoryContent() {
         ))}
       </View>
       {view === 'stats' ? (
-        <ShopStats snapshots={snapshots} />
+        isPro ? (
+          <ShopStats snapshots={snapshots} />
+        ) : (
+          <View style={styles.list}>
+            <ProUpsell
+              title={t('Thống kê shop')}
+              body={t('Skin xuất hiện nhiều nhất, lần cuối gặp skin Wishlist, tỉ lệ bậc hiếm… có trong gói Pro.')}
+            />
+          </View>
+        )
       ) : view === 'calendar' ? (
         <ScrollView contentContainerStyle={styles.list}>
           <ShopCalendar
@@ -146,6 +168,13 @@ function HistoryContent() {
             selected={selected}
             onSelect={setPicked}
           />
+          {hiddenDays > 0 && (
+            <ProUpsell
+              compact
+              title={t('Còn {n} ngày cũ hơn', { n: hiddenDays })}
+              body={t('Bản miễn phí xem {n} ngày gần nhất. Pro xem toàn bộ lịch sử đã lưu.', { n: FREE_HISTORY_DAYS })}
+            />
+          )}
           {selectedSnapshot ? (
             <DayCard snapshot={selectedSnapshot} index={index} wishlist={wishlist} isToday={selected === today} />
           ) : (
