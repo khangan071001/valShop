@@ -19,7 +19,7 @@ function AccessoriesContent() {
   const onReset = useShopResetHandler();
 
   if (storefront.isPending) return <ActivityIndicator color={Colors.accent} size="large" style={styles.loader} />;
-  if (storefront.isError) {
+  if (storefront.isError && !storefront.data) {
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{describeRiotError(storefront.error)}</Text>

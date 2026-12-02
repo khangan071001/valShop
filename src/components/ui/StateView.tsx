@@ -20,6 +20,28 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
+/**
+ * Dải báo nhỏ khi tải mới thất bại nhưng vẫn còn dữ liệu đã lưu (mất mạng, Riot lỗi tạm thời):
+ * giữ nội dung cũ trên màn hình thay vì thay bằng màn lỗi.
+ */
+export function StaleBanner({ updatedAt, onRetry }: { updatedAt: number; onRetry?: () => void }) {
+  const t = useT();
+  const d = new Date(updatedAt);
+  const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${d.getDate()}/${d.getMonth() + 1}`;
+  return (
+    <Pressable
+      onPress={onRetry}
+      disabled={!onRetry}
+      style={({ pressed }) => [styles.stale, pressed && styles.pressed]}
+      accessibilityRole="button">
+      <Text style={styles.staleText}>
+        {t('⚠ Không tải được dữ liệu mới — đang xem bản lưu lúc {time}', { time })}
+        {onRetry ? t(' · Chạm để thử lại') : ''}
+      </Text>
+    </Pressable>
+  );
+}
+
 /** Trạng thái trống thống nhất: biểu tượng, tiêu đề, mô tả và hành động (tùy chọn). */
 export function EmptyState({
   icon = '◇',
@@ -43,6 +65,15 @@ export function EmptyState({
 }
 
 const styles = StyleSheet.create({
+  stale: {
+    backgroundColor: '#F5955B22',
+    borderWidth: 1,
+    borderColor: '#F5955B66',
+    borderRadius: 6,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+  },
+  staleText: { color: '#F5955B', fontSize: 12, fontWeight: '700', lineHeight: 17 },
   box: { alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.xxl, paddingHorizontal: Spacing.xl },
   icon: { color: Colors.accent, fontSize: 36 },
   emptyIcon: { color: Colors.textDim, fontSize: 44 },

@@ -292,6 +292,8 @@ export const EN: Record<string, string> = {
   'Vật phẩm': 'Item',
   'Vật phẩm không xác định': 'Unknown item',
   'Skin súng mới': 'New weapon skin',
+  '⚠ Không tải được dữ liệu mới — đang xem bản lưu lúc {time}': "⚠ Couldn't load fresh data — showing the copy saved at {time}",
+  ' · Chạm để thử lại': ' · Tap to retry',
   'Tổng kết tháng': 'Monthly recap',
   'TỔNG KẾT THÁNG': 'MONTHLY RECAP',
   'Shop, trận đấu, chia sẻ ảnh ›': 'Shop, matches, share image ›',

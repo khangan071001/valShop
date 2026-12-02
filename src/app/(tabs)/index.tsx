@@ -14,7 +14,7 @@ import { ProBadge } from '@/components/ProUpsell';
 import { ShopSkinCard } from '@/components/ShopSkinCard';
 import { TodayVerdict, VpSummary } from '@/components/VpCalc';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { ErrorState } from '@/components/ui/StateView';
+import { ErrorState, StaleBanner } from '@/components/ui/StateView';
 import { CURRENCY } from '@/constants/currencies';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
@@ -165,10 +165,11 @@ function ShopContent() {
 
         {storefront.isPending || !index ? (
           <ShopSkeleton />
-        ) : storefront.isError ? (
+        ) : storefront.isError && !data ? (
           <ErrorState message={describeRiotError(storefront.error)} onRetry={() => storefront.refetch()} />
         ) : (
           <>
+            {storefront.isError && data ? <StaleBanner updatedAt={fetchedAt} onRetry={refresh} /> : null}
             {data && (
               <CountdownPill
                 label={t('SKIN HẰNG NGÀY')}

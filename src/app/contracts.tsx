@@ -145,7 +145,7 @@ function ContractsContent() {
   }, [index, query.data]);
 
   if (query.isPending || !index) return <ActivityIndicator color={Colors.accent} size="large" style={styles.loader} />;
-  if (query.isError) {
+  if (query.isError && !query.data) {
     return (
       <View style={styles.center}>
         <Text style={styles.error}>{describeRiotError(query.error)}</Text>

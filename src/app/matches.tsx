@@ -150,7 +150,7 @@ function MatchesContent() {
   const losses = matches.filter((m) => m.result === 'loss').length;
 
   if (history.isPending) return <MatchesSkeleton />;
-  if (history.isError) {
+  if (history.isError && !history.data) {
     return <ErrorState message={describeRiotError(history.error)} onRetry={() => history.refetch()} />;
   }
 

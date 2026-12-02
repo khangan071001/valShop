@@ -71,7 +71,7 @@ export function LoadoutGrid() {
       </View>
     );
   }
-  if (loadout.isError) return <Text style={styles.error}>{describeRiotError(loadout.error)}</Text>;
+  if (loadout.isError && !loadout.data) return <Text style={styles.error}>{describeRiotError(loadout.error)}</Text>;
   if (!view) return null;
 
   return (

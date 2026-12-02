@@ -44,7 +44,7 @@ export function RankCard() {
       </View>
     );
   }
-  if (mmr.isError) return <Text style={styles.error}>{describeRiotError(mmr.error)}</Text>;
+  if (mmr.isError && !mmr.data) return <Text style={styles.error}>{describeRiotError(mmr.error)}</Text>;
 
   const s = summarize(mmr.data, index);
   const tier = getRankTier(s.tier, index);

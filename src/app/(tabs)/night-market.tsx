@@ -41,7 +41,7 @@ function NightMarketContent() {
   const { revealed, reveal } = useRevealed();
 
   if (storefront.isPending) return <NightMarketSkeleton />;
-  if (storefront.isError) {
+  if (storefront.isError && !storefront.data) {
     return (
       <View style={styles.center}>
         <ErrorState message={describeRiotError(storefront.error)} onRetry={() => storefront.refetch()} />

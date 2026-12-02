@@ -77,7 +77,7 @@ function ProfileContent() {
               <Skeleton height={78} style={styles.flex} />
               <Skeleton height={78} style={styles.flex} />
             </View>
-          ) : wallet.isError ? (
+          ) : wallet.isError && !wallet.data ? (
             <Text style={styles.error}>{describeRiotError(wallet.error)}</Text>
           ) : (
             <View style={styles.row}>

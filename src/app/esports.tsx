@@ -128,7 +128,7 @@ function EsportsContent() {
       </View>
     );
   }
-  if (storefront.isError) {
+  if (storefront.isError && !storefront.data) {
     return (
       <View style={styles.center}>
         <ErrorState message={describeRiotError(storefront.error)} onRetry={() => storefront.refetch()} />

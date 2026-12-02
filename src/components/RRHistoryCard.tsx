@@ -50,7 +50,7 @@ export function RRHistoryCard() {
     );
   }
   if (query.isPending) return <Skeleton height={CHART_HEIGHT + 60} />;
-  if (query.isError) return <Text style={styles.muted}>{describeRiotError(query.error)}</Text>;
+  if (query.isError && !query.data) return <Text style={styles.muted}>{describeRiotError(query.error)}</Text>;
   if (!view) return <Text style={styles.muted}>{t('Chưa có trận xếp hạng nào gần đây.')}</Text>;
 
   const tierName = (tier: number) => index?.rankTiers[tier]?.tierName ?? '—';
