@@ -12,6 +12,7 @@ import { onSessionExpired } from '@/api/riotAuth';
 import { translate, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
 import { startPro } from '@/services/pro';
+import { recordAppOpen } from '@/services/streak';
 // Import ở phạm vi module: đăng ký TaskManager.defineTask trước khi iOS đánh thức app ở nền.
 import { configureNotificationHandler, runWishlistCheck, syncBackgroundTask } from '@/services/wishlistAlert';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -41,6 +42,14 @@ function AssetBootstrap() {
       startPro().catch(() => undefined);
     }, 2_500);
     return () => clearTimeout(id);
+  }, []);
+  // Chuỗi ngày: ghi nhận mỗi lần người dùng mở app (tác vụ nền không đi qua đây).
+  useEffect(() => {
+    recordAppOpen();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') recordAppOpen();
+    });
+    return () => sub.remove();
   }, []);
   return null;
 }

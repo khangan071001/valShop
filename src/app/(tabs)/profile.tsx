@@ -10,6 +10,7 @@ import { LoadoutGrid } from '@/components/LoadoutGrid';
 import { LoginGate } from '@/components/LoginGate';
 import { ProfileHeader } from '@/components/ProfileHeader';
 import { GoalCard } from '@/components/GoalCard';
+import { StreakCard } from '@/components/StreakCard';
 import { RankCard } from '@/components/RankCard';
 import { RRHistoryCard } from '@/components/RRHistoryCard';
 import { SectionHeader } from '@/components/ui/SectionHeader';
@@ -86,6 +87,8 @@ function ProfileContent() {
             </View>
           )}
         </View>
+
+        <StreakCard />
 
         <GoalCard />
 

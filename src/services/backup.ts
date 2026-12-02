@@ -20,6 +20,7 @@ const ALLOWED = [
   'match:', // Tóm tắt trận đã lưu
   'goal', // Mục tiêu mua skin
   'nightMarket.revealed',
+  'streak.days', // Chuỗi ngày mở app
 ];
 
 const FORMAT = 'valo-shop-tracker-backup';
