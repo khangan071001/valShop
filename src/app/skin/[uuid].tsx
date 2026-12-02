@@ -5,6 +5,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { GoalButton } from '@/components/GoalCard';
 import { WishlistButton } from '@/components/WishlistButton';
 import { getTierMeta } from '@/constants/currencies';
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -248,6 +249,7 @@ export default function SkinInspectorScreen() {
             </Text>
           )}
           <ShopAppearance levelUuid={levelUuid} />
+          {!owned && <GoalButton levelUuid={levelUuid} />}
         </View>
 
         {skin.chromas.length > 1 && (

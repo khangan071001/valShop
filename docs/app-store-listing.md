@@ -60,6 +60,7 @@ Valo Shop Tracker không được Riot Games xác nhận và không phản ánh 
 |---|---|
 | Product ID | `com.valoshoptracker.app.pro` |
 | Loại | Non-Consumable |
+| Giá | **100.000 ₫** (quốc gia gốc Vietnam; Apple tự quy đổi cho nước khác) |
 | Tên hiển thị (≤30) | Valo Shop Tracker Pro |
 | Mô tả (≤45) | Mở khóa trọn đời tính năng nâng cao |
 | Display name (EN) | Valo Shop Tracker Pro |
@@ -69,11 +70,14 @@ Valo Shop Tracker không được Riot Games xác nhận và không phản ánh 
 Thêm vào cuối phần Mô tả:
 
 ```
-VALO SHOP TRACKER PRO (mua một lần, dùng trọn đời)
+VALO SHOP TRACKER PRO (mua một lần 100.000 ₫, dùng trọn đời)
 • Không giới hạn số tài khoản Riot
 • Thông báo khi Chợ Đêm mở và khi có Bundle mới
 • Toàn bộ lịch sử shop + thống kê
-• Chi tiết trận đấu và biểu đồ tiến trình RR
+• Chi tiết trận đấu, biểu đồ tiến trình RR, phân tích theo map & đặc vụ
+• Nhắc nhở thông minh: bundle/Chợ Đêm sắp hết, nhiệm vụ tuần, Act sắp kết thúc
+• Mục tiêu mua skin: theo dõi VP còn thiếu, báo khi đủ tiền
+• Sao lưu & khôi phục dữ liệu khi đổi máy
 ```
 
 ## Từ khóa (≤100, cách nhau bằng dấu phẩy, không dấu cách)

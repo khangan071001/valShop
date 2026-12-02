@@ -8,6 +8,7 @@ import { CollectionCard } from '@/components/CollectionCard';
 import { LoadoutGrid } from '@/components/LoadoutGrid';
 import { LoginGate } from '@/components/LoginGate';
 import { ProfileHeader } from '@/components/ProfileHeader';
+import { GoalCard } from '@/components/GoalCard';
 import { RankCard } from '@/components/RankCard';
 import { RRHistoryCard } from '@/components/RRHistoryCard';
 import { SectionHeader } from '@/components/ui/SectionHeader';
@@ -84,6 +85,8 @@ function ProfileContent() {
             </View>
           )}
         </View>
+
+        <GoalCard />
 
         <View style={styles.row}>
           <Pressable

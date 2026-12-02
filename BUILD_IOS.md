@@ -93,18 +93,18 @@ App bán **một sản phẩm Non-Consumable** (mua một lần, dùng trọn đ
 |---|---|
 | Product ID | `com.valoshoptracker.app.pro` (khai trong `src/services/pro.ts` → `PRO_PRODUCT_ID`) |
 | Loại | Non-Consumable |
-| Giá | Chọn bậc giá trong App Store Connect — app tự hiện giá theo quốc gia, không ghi cứng |
+| Giá | **100.000 ₫** (Việt Nam). Trong App Store Connect › Price Schedule chọn quốc gia gốc **Vietnam**, giá **100.000 ₫** (nếu không có đúng mức này thì chọn mức gần nhất, vd. 99.000 ₫); Apple tự quy đổi cho các nước khác. App tự hiện giá theo quốc gia, không ghi cứng trong code |
 
 1. App Store Connect → **Business (Agreements, Tax, and Banking)**: ký **Paid Apps Agreement**, khai ngân hàng + thuế. Chưa ký thì sản phẩm không bán được.
 2. App Store Connect → app → **Monetization › In-App Purchases** → **+** → *Non-Consumable*:
-   Reference Name `Pro`, Product ID `com.valoshoptracker.app.pro`, chọn giá, thêm tên hiển thị + mô tả (Việt/Anh), ảnh chụp màn Pro (cho người duyệt).
+   Reference Name `Pro`, Product ID `com.valoshoptracker.app.pro`, giá **100.000 ₫** (quốc gia gốc Vietnam), thêm tên hiển thị + mô tả (Việt/Anh), ảnh chụp màn Pro (cho người duyệt).
 3. Lần nộp đầu: ở trang phiên bản app, mục **In-App Purchases** → chọn sản phẩm Pro để duyệt cùng bản build.
 4. **Thử mua không mất tiền (Sandbox)**: App Store Connect → Users and Access → **Sandbox Testers** → tạo tài khoản test.
    Trên iPhone: Cài đặt › App Store › Sandbox Account → đăng nhập tài khoản test → mở bản TestFlight → mua Pro.
-5. Android (nếu phát hành): Google Play Console → Monetize › Products › In-app products → tạo cùng Product ID, thêm License testers.
+5. Android (nếu phát hành): Google Play Console → Monetize › Products › In-app products → tạo cùng Product ID, giá 100.000 ₫, thêm License testers.
 
 **Tính năng Pro** (khóa trong code, kiểm tra bằng giao dịch StoreKit 2 đã được Apple xác minh mỗi lần mở app):
-tài khoản thứ 3 trở đi, thông báo Chợ Đêm/Bundle mới, lịch sử shop > 30 ngày + tab Thống kê, chi tiết trận, biểu đồ RR.
+tài khoản thứ 3 trở đi, thông báo Chợ Đêm/Bundle mới, nhắc nhở thông minh, lịch sử shop > 30 ngày + tab Thống kê, chi tiết trận, biểu đồ RR, phân tích map & đặc vụ, mục tiêu mua skin, sao lưu & khôi phục.
 Bản dev có công tắc "Pro giả" trong màn Pro để thử giao diện — **không có** ở bản phát hành.
 
 ## Phát hành bản mới

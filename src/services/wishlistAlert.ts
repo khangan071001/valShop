@@ -3,11 +3,13 @@ import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 
 import { translate } from '@/i18n';
-import { getBundle, getSkinByLevelUuid } from '@/services/assetMapper';
+import { riotEndpoints } from '@/api/riotEndpoints';
+import { getBundle, getSkinByLevelUuid, requireIndex } from '@/services/assetMapper';
 import { fetchAndRecordStorefront, shopDateKey, storeShopDate } from '@/services/shopHistory';
 import { appStorage, readJSON, writeJSON } from '@/services/storage';
 import { formatRiotId, getAccounts, type RiotAccount } from '@/store/useAuthStore';
 import { isProNow } from '@/services/pro';
+import { getGoalSnapshot } from '@/store/useGoalStore';
 import { anyShopAlertEnabled, useWishlistStore } from '@/store/useWishlistStore';
 import type { StorefrontResponse } from '@/types/riot';
 
@@ -20,6 +22,9 @@ const lastEventCheckKey = (puuid: string) => `alerts.lastEventCheck.${puuid}`;
 const nightMarketKey = (puuid: string) => `alerts.nightMarket.${puuid}`;
 /** Các Bundle đã thấy (DataAssetID). */
 const seenBundlesKey = (puuid: string) => `alerts.bundles.${puuid}`;
+/** Nhắc nhở thông minh: các sự kiện đã nhắc (mỗi sự kiện chỉ nhắc một lần). */
+const remindedKey = (puuid: string) => `alerts.reminded.${puuid}`;
+const DAY_MS = 86_400_000;
 
 /** Shop đổi lúc 00:00 UTC (07:00 VN). Chờ thêm 5 phút → kiểm tra từ 07:05 giờ Việt Nam. */
 const CHECK_AFTER_UTC_MINUTES = 5;
@@ -53,6 +58,8 @@ interface AccountAlerts {
   nightMarketOpened: { maxDiscount: number } | null;
   /** DataAssetID của các Bundle mới. */
   newBundles: string[];
+  /** Nhắc nhở thông minh (tiêu đề + nội dung + màn hình mở khi bấm). */
+  reminders: { title: string; body: string; url: string }[];
 }
 
 function isEventCheckDue(puuid: string, now: number): boolean {
@@ -88,28 +95,133 @@ function detectNewBundles(puuid: string, store: StorefrontResponse): string[] {
   return current.filter((id) => !seen.includes(id));
 }
 
+/**
+ * Nhắc nhở thông minh (Pro). Mỗi sự kiện có một mã riêng; đã nhắc thì ghi nhớ để không nhắc lại.
+ * - Bundle còn < 24 giờ.
+ * - Chợ Đêm còn < 24 giờ mà còn thẻ chưa lật.
+ * - Nhiệm vụ tuần chưa xong, còn < 24 giờ trước khi làm mới.
+ * - Act còn < 3 ngày (theo lịch mùa giải trên valorant-api).
+ */
+async function detectReminders(puuid: string, store: StorefrontResponse, now: number) {
+  const done = new Set(readJSON<string[]>(appStorage, remindedKey(puuid)) ?? []);
+  const out: AccountAlerts['reminders'] = [];
+  const once = (id: string, item: AccountAlerts['reminders'][number]) => {
+    if (done.has(id)) return;
+    done.add(id);
+    out.push(item);
+  };
+
+  const featured = store.FeaturedBundle;
+  for (const b of featured.Bundles?.length ? featured.Bundles : [featured.Bundle]) {
+    if (!b || b.DurationRemainingInSeconds <= 0 || b.DurationRemainingInSeconds * 1000 > DAY_MS) continue;
+    once(`bundle:${b.ID}`, {
+      title: translate('Bundle sắp hết hạn'),
+      body: translate('{name} chỉ còn dưới 24 giờ trong shop.', { name: getBundle(b.DataAssetID)?.displayName ?? 'Bundle' }),
+      url: '/',
+    });
+  }
+
+  const bonus = store.BonusStore;
+  if (bonus && bonus.BonusStoreRemainingDurationInSeconds * 1000 <= DAY_MS) {
+    const revealed = new Set(readJSON<string[]>(appStorage, 'nightMarket.revealed') ?? []);
+    const left = bonus.BonusStoreOffers.filter((o) => !revealed.has(o.BonusOfferID)).length;
+    if (left > 0) {
+      const id = bonus.BonusStoreOffers.map((o) => o.BonusOfferID).sort().join(',');
+      once(`nm:${id}`, {
+        title: translate('Chợ Đêm sắp đóng'),
+        body: translate('Còn {n} thẻ chưa lật, Chợ Đêm đóng trong chưa đầy 24 giờ.', { n: left }),
+        url: '/night-market',
+      });
+    }
+  }
+
+  try {
+    const contracts = await riotEndpoints.getContracts(puuid);
+    const refill = contracts.MissionMetadata?.WeeklyRefillTime;
+    const refillAt = refill ? Date.parse(refill) : NaN;
+    if (Number.isFinite(refillAt) && refillAt > now && refillAt - now <= DAY_MS) {
+      const pending = contracts.Missions.filter(
+        (m) => !m.Complete && Math.abs(Date.parse(m.ExpirationTime) - refillAt) < DAY_MS,
+      ).length;
+      if (pending > 0) {
+        once(`weekly:${refill}`, {
+          title: translate('Nhiệm vụ tuần sắp làm mới'),
+          body: translate('Còn {n} nhiệm vụ tuần chưa xong, làm mới trong chưa đầy 24 giờ.', { n: pending }),
+          url: '/contracts',
+        });
+      }
+    }
+  } catch {
+    // Không lấy được nhiệm vụ: bỏ qua nhắc nhở này, không ảnh hưởng các thông báo khác.
+  }
+
+  const act = requireIndex()?.seasons.find(
+    (s) => s.type === 'EAresSeasonType::Act' && Date.parse(s.startTime) <= now && now < Date.parse(s.endTime),
+  );
+  if (act) {
+    const left = Date.parse(act.endTime) - now;
+    if (left <= 3 * DAY_MS) {
+      once(`act:${act.uuid}`, {
+        title: translate('Act sắp kết thúc'),
+        body: translate('{act} kết thúc sau {n} ngày — tranh thủ leo rank và hoàn thành Battle Pass.', {
+          act: act.displayName,
+          n: Math.max(1, Math.ceil(left / DAY_MS)),
+        }),
+        url: '/contracts',
+      });
+    }
+  }
+
+  // Mục tiêu mua skin: ví đã đủ VP → báo một lần cho mỗi mục tiêu.
+  const goal = getGoalSnapshot();
+  if (goal) {
+    try {
+      const wallet = await riotEndpoints.getWallet(puuid);
+      if (wallet.VP >= goal.price) {
+        once(`goal:${goal.levelUuid}:${goal.price}`, {
+          title: translate('Đủ tiền mua mục tiêu!'),
+          body: translate('{name} ({price} VP) — ví của bạn đang có {vp} VP.', {
+            name: getSkinByLevelUuid(goal.levelUuid)?.displayName ?? 'Skin',
+            price: goal.price.toLocaleString('vi-VN'),
+            vp: wallet.VP.toLocaleString('vi-VN'),
+          }),
+          url: '/',
+        });
+      }
+    } catch {
+      // Không đọc được ví: thử lại ở lần kiểm tra sau.
+    }
+  }
+
+  writeJSON(appStorage, remindedKey(puuid), [...done].slice(-100));
+  return out;
+}
+
 interface CheckOptions {
   force: boolean;
   wishlist: Set<string>;
   wishlistOn: boolean;
   nightMarketOn: boolean;
   bundleOn: boolean;
+  remindersOn: boolean;
 }
 
 /** Tải shop của một tài khoản (đồng thời lưu lịch sử) rồi xét từng loại thông báo đang bật. */
 async function checkAccount(account: RiotAccount, opts: CheckOptions): Promise<AccountAlerts | null> {
   const now = Date.now();
   const wishlistDue = opts.wishlistOn && (opts.force || isDueToday(account.puuid, new Date(now)));
-  const eventsDue = (opts.nightMarketOn || opts.bundleOn) && (opts.force || isEventCheckDue(account.puuid, now));
+  const eventsDue =
+    (opts.nightMarketOn || opts.bundleOn || opts.remindersOn) && (opts.force || isEventCheckDue(account.puuid, now));
   if (!wishlistDue && !eventsDue) return null;
 
   const store = await fetchAndRecordStorefront(account.puuid);
-  const result: AccountAlerts = { account, daily: [], night: [], nightMarketOpened: null, newBundles: [] };
+  const result: AccountAlerts = { account, daily: [], night: [], nightMarketOpened: null, newBundles: [], reminders: [] };
 
   if (eventsDue) {
     appStorage.set(lastEventCheckKey(account.puuid), String(now));
     if (opts.nightMarketOn) result.nightMarketOpened = detectNightMarket(account.puuid, store);
     if (opts.bundleOn) result.newBundles = detectNewBundles(account.puuid, store);
+    if (opts.remindersOn) result.reminders = await detectReminders(account.puuid, store, now);
   }
 
   // Riot chưa xoay shop (vẫn là shop hôm qua) → chưa đánh dấu "đã kiểm tra", lần mở app sau sẽ thử lại.
@@ -147,6 +259,7 @@ export async function runWishlistCheck(force = false): Promise<CheckResult> {
     // Thông báo Chợ Đêm / Bundle mới là tính năng Pro.
     nightMarketOn: settings.nightMarketAlert && isProNow(),
     bundleOn: settings.bundleAlert && isProNow(),
+    remindersOn: settings.smartReminders && isProNow(),
   };
   const results = await Promise.allSettled(accounts.map((a) => checkAccount(a, opts)));
   const checked = results
@@ -197,6 +310,11 @@ export async function runWishlistCheck(force = false): Promise<CheckResult> {
         translate('{names} vừa lên shop.', { names: names.join(', ') }),
         { url: '/', puuid: m.account.puuid },
       );
+      sent = true;
+    }
+
+    for (const r of m.reminders) {
+      await notify(prefix(m.account, r.title), r.body, { url: r.url, puuid: m.account.puuid });
       sent = true;
     }
   }

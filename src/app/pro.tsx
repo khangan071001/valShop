@@ -17,6 +17,10 @@ export default function ProScreen() {
     [t('Thông báo Chợ Đêm mở, Bundle mới'), '—', '✓'],
     [t('Lịch sử shop'), t('{n} ngày', { n: FREE_HISTORY_DAYS }), t('Toàn bộ + thống kê')],
     [t('Chi tiết trận & biểu đồ RR'), '—', '✓'],
+    [t('Phân tích theo map & đặc vụ'), '—', '✓'],
+    [t('Nhắc nhở thông minh'), '—', '✓'],
+    [t('Mục tiêu mua skin'), '—', '✓'],
+    [t('Sao lưu & khôi phục dữ liệu'), '—', '✓'],
   ];
 
   const onRestore = async () => {

@@ -18,6 +18,7 @@ import {
   syncBackgroundTask,
 } from '@/services/wishlistAlert';
 import { clearShopWidget } from '@/services/widgetSync';
+import { exportBackup, importBackup } from '@/services/backup';
 import { useProStore } from '@/services/pro';
 import { formatRiotId, useAuthStore, type RiotAccount } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
@@ -76,6 +77,8 @@ export default function SettingsScreen() {
   const setNightMarketAlert = useWishlistStore((s) => s.setNightMarketAlert);
   const bundleAlert = useWishlistStore((s) => s.bundleAlert);
   const setBundleAlert = useWishlistStore((s) => s.setBundleAlert);
+  const smartReminders = useWishlistStore((s) => s.smartReminders);
+  const setSmartReminders = useWishlistStore((s) => s.setSmartReminders);
   const isPro = useProStore((s) => s.isPro);
   /** Công tắc tính năng Pro: chưa có Pro → mở màn nâng cấp thay vì bật. */
   const proToggle = (apply: (enabled: boolean) => void) => (value: boolean) => {
@@ -85,7 +88,7 @@ export default function SettingsScreen() {
   const wishlistCount = useWishlistStore((s) => s.skinLevelUuids.length);
 
   const [bgAvailable, setBgAvailable] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState<'assets' | 'check' | 'lang' | null>(null);
+  const [busy, setBusy] = useState<'assets' | 'check' | 'lang' | 'backup' | 'restore' | null>(null);
 
   useEffect(() => {
     isBackgroundTaskAvailable()
@@ -130,6 +133,44 @@ export default function SettingsScreen() {
     }
     apply(value);
     await syncBackgroundTask().catch(() => undefined);
+  };
+
+  /** Sao lưu / khôi phục (Pro): chưa có Pro → mở màn nâng cấp. */
+  const runBackup = async () => {
+    if (!isPro) return router.push('/pro');
+    setBusy('backup');
+    try {
+      await exportBackup();
+    } catch (err) {
+      Alert.alert(t('Không sao lưu được'), err instanceof Error ? err.message : t('Vui lòng thử lại sau.'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const runRestore = () => {
+    if (!isPro) return router.push('/pro');
+    Alert.alert(
+      t('Khôi phục dữ liệu'),
+      t('Yêu thích, lịch sử shop và cài đặt sẽ được thay bằng dữ liệu trong file. Tiếp tục?'),
+      [
+        { text: t('Hủy'), style: 'cancel' },
+        {
+          text: t('Chọn file'),
+          onPress: async () => {
+            setBusy('restore');
+            try {
+              const n = await importBackup();
+              if (n !== null) Alert.alert(t('Đã khôi phục'), t('Đã khôi phục {n} mục dữ liệu.', { n }));
+            } catch (err) {
+              Alert.alert(t('Không khôi phục được'), err instanceof Error ? err.message : t('Vui lòng thử lại sau.'));
+            } finally {
+              setBusy(null);
+            }
+          },
+        },
+      ],
+    );
   };
 
   const checkNow = async () => {
@@ -295,6 +336,21 @@ export default function SettingsScreen() {
         />
         <View style={styles.divider} />
         <Row
+          label={t('Nhắc nhở thông minh')}
+          detail={
+            (isPro ? '' : 'PRO · ') +
+            t('Bundle/Chợ Đêm sắp hết, nhiệm vụ tuần chưa xong, Act sắp kết thúc')
+          }
+          right={
+            <Switch
+              value={isPro && smartReminders}
+              onValueChange={proToggle(setSmartReminders)}
+              trackColor={{ true: Colors.accent, false: Colors.border }}
+            />
+          }
+        />
+        <View style={styles.divider} />
+        <Row
           label={t('Kiểm tra ngay')}
           detail={t('Tải shop và kiểm tra Wishlist, Chợ Đêm, Bundle mới')}
           onPress={checkNow}
@@ -320,6 +376,20 @@ export default function SettingsScreen() {
           detail={t('Phiên bản {version} · cập nhật {date}', { version: index?.meta.gameVersion ?? '—', date: syncedAt })}
           onPress={refreshAssets}
           busy={busy === 'assets'}
+        />
+        <View style={styles.divider} />
+        <Row
+          label={t('Sao lưu dữ liệu')}
+          detail={(isPro ? '' : 'PRO · ') + t('Xuất Yêu thích, lịch sử shop, cài đặt ra file (không gồm mật khẩu/token)')}
+          onPress={runBackup}
+          busy={busy === 'backup'}
+        />
+        <View style={styles.divider} />
+        <Row
+          label={t('Khôi phục từ file')}
+          detail={(isPro ? '' : 'PRO · ') + t('Dùng khi đổi máy: đăng nhập lại tài khoản rồi chọn file sao lưu')}
+          onPress={runRestore}
+          busy={busy === 'restore'}
         />
         <View style={styles.divider} />
         <Row label={t('Xóa lịch sử shop')} onPress={confirmClearHistory} destructive />

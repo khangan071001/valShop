@@ -305,7 +305,7 @@ export function useAssetIndex() {
 
 // ---------- Tra cứu (dùng cho Storefront ở Phase 3) ----------
 
-function requireIndex(): AssetIndex | null {
+export function requireIndex(): AssetIndex | null {
   return memoryIndex ?? loadCachedIndex();
 }
 

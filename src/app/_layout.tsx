@@ -99,6 +99,7 @@ function WishlistAlertBootstrap() {
     // Đợi một nhịp để navigator sẵn sàng khi app vừa khởi động.
     setTimeout(() => {
       if (data?.url === '/night-market') router.navigate('/night-market');
+      else if (data?.url === '/contracts') router.navigate('/contracts');
       else if (data?.url === '/') router.navigate('/');
     }, 0);
     Notifications.clearLastNotificationResponseAsync?.().catch(() => undefined);
@@ -149,6 +150,7 @@ export default function RootLayout() {
           <Stack.Screen name="history" options={{ title: t('Lịch sử shop'), headerBackTitle: t('Cửa hàng') }} />
           <Stack.Screen name="matches" options={{ title: t('Lịch sử đấu'), headerBackTitle: t('Hồ sơ') }} />
           <Stack.Screen name="match/[id]" options={{ title: t('Chi tiết trận'), headerBackTitle: t('Lịch sử đấu') }} />
+          <Stack.Screen name="analysis" options={{ title: t('Phân tích'), headerBackTitle: t('Lịch sử đấu') }} />
           <Stack.Screen name="contracts" options={{ title: t('Battle Pass & Nhiệm vụ'), headerBackTitle: t('Hồ sơ') }} />
           <Stack.Screen name="settings" options={{ title: t('Cài đặt'), headerBackTitle: t('Hồ sơ') }} />
           <Stack.Screen name="tools" options={{ title: t('Chuột & Tâm ngắm'), headerBackTitle: t('Hồ sơ') }} />

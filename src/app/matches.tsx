@@ -5,6 +5,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'rea
 
 import { describeRiotError } from '@/api/riotClient';
 import { LoginGate } from '@/components/LoginGate';
+import { ProBadge } from '@/components/ProUpsell';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/StateView';
@@ -184,6 +185,12 @@ function MatchesContent() {
               <StatTile label="K/D" value={summary.kd} color={summary.kd === '—' ? undefined : kdColor(Number(summary.kd))} />
               <StatTile label={t('Trận')} value={String(summary.count)} />
             </View>
+            <Pressable
+              onPress={() => router.push('/analysis')}
+              style={({ pressed }) => [styles.analysisLink, pressed && styles.pressed]}>
+              <Text style={styles.analysisText}>{t('PHÂN TÍCH THEO MAP & ĐẶC VỤ ›')}</Text>
+              <ProBadge />
+            </Pressable>
             <SectionHeader
               label={t('PHONG ĐỘ')}
               right={
@@ -232,6 +239,18 @@ export default function MatchesScreen() {
 
 const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
+  analysisLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm + 2,
+  },
+  analysisText: { color: Colors.text, fontSize: 13, fontWeight: '800', letterSpacing: 1 },
   flex: { flex: 1 },
   skeleton: { padding: Spacing.lg, gap: Spacing.sm },
   list: { padding: Spacing.lg, gap: Spacing.sm, paddingBottom: Spacing.xxl * 2 },
