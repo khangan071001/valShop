@@ -292,6 +292,10 @@ export const EN: Record<string, string> = {
   'Vật phẩm': 'Item',
   'Vật phẩm không xác định': 'Unknown item',
   'Skin súng mới': 'New weapon skin',
+  'Icon app': 'App icon',
+  'Mặc định': 'Default',
+  'Nền đỏ': 'Red background',
+  'Không đổi được icon': 'Could not change the icon',
   'Chưa ra lần nào trong {n} ngày đã lưu': 'Not seen in {n} saved days',
   'Đã ra {n} lần': 'Seen {n} times',
   '{n} ở Chợ Đêm': '{n} in Night Market',
@@ -335,7 +339,7 @@ export const EN: Record<string, string> = {
   'Xanh dương': 'Blue',
   'Tím': 'Purple',
   'Màu mới sẽ áp dụng sau khi tải lại app — chạm để tải lại.': 'The new color applies after the app reloads — tap to reload.',
-  'Khóa app & đổi màu giao diện': 'App lock & accent colors',
+  'Khóa app, đổi màu & icon app': 'App lock, accent colors & app icons',
   'Móc khóa mới': 'New gun buddy',
   'Thẻ người chơi mới': 'New player card',
   'Hình xịt mới': 'New spray',
@@ -432,7 +436,6 @@ export const EN: Record<string, string> = {
   ' · {n} skin nâng cấp tối đa': ' · {n} fully upgraded',
   'Xem bộ sưu tập trong Arsenal ›': 'View collection in Arsenal ›',
   'Cấp {n}': 'Level {n}',
-  'Mặc định': 'Default',
 
   // Battle Pass & nhiệm vụ (app/contracts.tsx — gồm MISSION_GROUP)
   'NHIỆM VỤ NGÀY': 'DAILY MISSIONS',

@@ -119,7 +119,52 @@
         }
       ],
       "expo-sharing",
-      "expo-iap"
+      "expo-iap",
+      [
+        "expo-alternate-app-icons",
+        [
+          {
+            "name": "Blue",
+            "ios": "./assets/images/alt-icons/blue.png",
+            "android": {
+              "foregroundImage": "./assets/images/alt-icons/blue-foreground.png",
+              "backgroundColor": "#0F1923"
+            }
+          },
+          {
+            "name": "Purple",
+            "ios": "./assets/images/alt-icons/purple.png",
+            "android": {
+              "foregroundImage": "./assets/images/alt-icons/purple-foreground.png",
+              "backgroundColor": "#0F1923"
+            }
+          },
+          {
+            "name": "Gold",
+            "ios": "./assets/images/alt-icons/gold.png",
+            "android": {
+              "foregroundImage": "./assets/images/alt-icons/gold-foreground.png",
+              "backgroundColor": "#0F1923"
+            }
+          },
+          {
+            "name": "Pink",
+            "ios": "./assets/images/alt-icons/pink.png",
+            "android": {
+              "foregroundImage": "./assets/images/alt-icons/pink-foreground.png",
+              "backgroundColor": "#0F1923"
+            }
+          },
+          {
+            "name": "Inverse",
+            "ios": "./assets/images/alt-icons/inverse.png",
+            "android": {
+              "foregroundImage": "./assets/images/alt-icons/inverse-foreground.png",
+              "backgroundColor": "#D63444"
+            }
+          }
+        ]
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

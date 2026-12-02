@@ -16,6 +16,7 @@ import { create } from 'zustand';
 import { translate } from '@/i18n';
 import { appStorage } from '@/services/storage';
 import { setAccentId } from '@/constants/theme';
+import { resetAppIconQuietly } from '@/services/appIcon';
 
 /**
  * Mã sản phẩm "Pro trọn đời" (Non-Consumable). Phải tạo đúng mã này trong App Store Connect
@@ -59,7 +60,10 @@ export const isProNow = () => useProStore.getState().isPro;
 function setEntitled(value: boolean) {
   appStorage.set(CACHE_KEY, value);
   // Mất quyền Pro (hoàn tiền) → lần mở app sau trở về màu mặc định.
-  if (!value) setAccentId('red');
+  if (!value) {
+    setAccentId('red');
+    resetAppIconQuietly();
+  }
   const dev = __DEV__ && appStorage.getBoolean(DEV_OVERRIDE_KEY) === true;
   useProStore.setState({ isPro: value || dev });
 }

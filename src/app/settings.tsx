@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { reloadAppAsync } from 'expo';
 import Constants from 'expo-constants';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -21,6 +22,7 @@ import {
   syncBackgroundTask,
 } from '@/services/wishlistAlert';
 import { clearShopWidget } from '@/services/widgetSync';
+import { ALT_ICONS, getAppIcon, setAppIcon, supportsAppIcons } from '@/services/appIcon';
 import { exportBackup, importBackup } from '@/services/backup';
 import { useProStore } from '@/services/pro';
 import { formatRiotId, useAuthStore, type RiotAccount } from '@/store/useAuthStore';
@@ -99,6 +101,18 @@ export default function SettingsScreen() {
     if (!value) return useAppLockStore.getState().setEnabled(false);
     const error = await enableAppLock();
     if (error) Alert.alert(t('Không bật được khóa app'), error);
+  };
+
+  const [appIcon, setAppIconState] = useState<string | null>(getAppIcon);
+  const changeAppIcon = async (id: string | null) => {
+    if (!isPro) return router.push('/pro');
+    if (id === appIcon) return;
+    try {
+      await setAppIcon(id);
+      setAppIconState(id);
+    } catch {
+      Alert.alert(t('Không đổi được icon'), t('Vui lòng thử lại sau.'));
+    }
   };
 
   const changeAccent = (id: AccentId) => {
@@ -326,6 +340,26 @@ export default function SettingsScreen() {
             <Text style={styles.note}>{t('Màu mới sẽ áp dụng sau khi tải lại app — chạm để tải lại.')}</Text>
           </Pressable>
         )}
+        {supportsAppIcons() && (
+          <>
+            <View style={styles.divider} />
+            <View style={styles.accentHead}>
+              <Text style={styles.rowLabel}>{t('Icon app')}</Text>
+              {!isPro && <ProBadge />}
+            </View>
+            <View style={styles.shardGrid}>
+              {ALT_ICONS.map((icon) => (
+                <Pressable
+                  key={icon.id ?? 'default'}
+                  onPress={() => changeAppIcon(icon.id)}
+                  style={[styles.iconItem, appIcon === icon.id && styles.iconItemActive]}>
+                  <Image source={icon.thumb} style={styles.iconThumb} />
+                  <Text style={styles.rowDetail}>{t(icon.name)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </>
+        )}
       </Section>
 
       <Section title={t('NGÔN NGỮ')}>
@@ -546,5 +580,16 @@ const styles = StyleSheet.create({
     minWidth: 64,
   },
   accentSwatch: { width: 28, height: 28, borderRadius: 14 },
+  iconItem: {
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    borderRadius: Radius.md,
+    padding: Spacing.xs,
+    width: 84,
+  },
+  iconItemActive: { borderColor: Colors.accent },
+  iconThumb: { width: 56, height: 56, borderRadius: 13 },
   langBusy: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
 });

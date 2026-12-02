@@ -81,13 +81,13 @@ def colored(tag, ret, tag_rgb=RED, mark_rgb=WHITE):
     return layer
 
 
-def background(size):
-    bg = Image.new('RGB', (size, size), BG)
+def background(size, base=BG, light=BG_LIGHT):
+    bg = Image.new('RGB', (size, size), base)
     glow = Image.new('L', (size, size), 0)
     r = size * 0.5
     ImageDraw.Draw(glow).ellipse((size / 2 - r, size / 2 - r, size / 2 + r, size / 2 + r), fill=255)
     glow = glow.filter(ImageFilter.GaussianBlur(size * 0.2))
-    return Image.composite(Image.new('RGB', (size, size), BG_LIGHT), bg, glow)
+    return Image.composite(Image.new('RGB', (size, size), light), bg, glow)
 
 
 def place(canvas, layer, extent_now, extent_target, shadow=True):
@@ -158,3 +158,30 @@ prev.paste(mono_prev.convert('RGB'), (1300, 170), adm)
 if os.environ.get('ICON_PREVIEW'):
     prev.save(os.environ['ICON_PREVIEW'])
 print('ok')
+
+
+# 6) Icon thay thế (Pro): đổi màu thẻ giá. Tên phải khớp app.json (plugin expo-alternate-app-icons)
+#    và ALT_ICONS trong src/services/appIcon.ts.
+VARIANTS = [
+    # tên, màu thẻ, màu tâm ngắm, nền (gốc, sáng)
+    ('Blue', (61, 165, 255), WHITE, BG, BG_LIGHT),
+    ('Purple', (167, 123, 255), WHITE, BG, BG_LIGHT),
+    ('Gold', (245, 184, 61), BG, BG, BG_LIGHT),
+    ('Pink', (255, 95, 162), WHITE, BG, BG_LIGHT),
+    ('Inverse', WHITE, RED, (214, 52, 68), (255, 82, 97)),
+]
+alt_dir = os.path.join(OUT, 'alt-icons')
+os.makedirs(alt_dir, exist_ok=True)
+for name, tag_rgb, mark_rgb, base, light in VARIANTS:
+    v_art = colored(tag, ret, tag_rgb, mark_rgb)
+    v_icon = background(S, base, light).convert('RGBA')
+    place(v_icon, v_art, ext, 0.70)
+    v_icon.resize((1024, 1024), Image.LANCZOS).convert('RGB').save(os.path.join(alt_dir, f'{name.lower()}.png'))
+    v_fg = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+    place(v_fg, v_art, ext, 0.50)
+    v_fg.resize((1024, 1024), Image.LANCZOS).save(os.path.join(alt_dir, f'{name.lower()}-foreground.png'))
+    # Ảnh nhỏ cho màn chọn icon trong app.
+    v_icon.resize((180, 180), Image.LANCZOS).convert('RGB').save(os.path.join(alt_dir, f'{name.lower()}-thumb.png'))
+# Ảnh nhỏ của icon mặc định.
+icon.resize((180, 180), Image.LANCZOS).convert('RGB').save(os.path.join(alt_dir, 'default-thumb.png'))
+print('alt icons ok')
