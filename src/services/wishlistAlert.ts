@@ -115,8 +115,8 @@ async function detectReminders(puuid: string, store: StorefrontResponse, now: nu
   for (const b of featured.Bundles?.length ? featured.Bundles : [featured.Bundle]) {
     if (!b || b.DurationRemainingInSeconds <= 0 || b.DurationRemainingInSeconds * 1000 > DAY_MS) continue;
     once(`bundle:${b.ID}`, {
-      title: translate('Bundle sắp hết hạn'),
-      body: translate('{name} chỉ còn dưới 24 giờ trong shop.', { name: getBundle(b.DataAssetID)?.displayName ?? 'Bundle' }),
+      title: translate('⏳ Bundle sắp rời shop'),
+      body: translate('{name} chỉ còn chưa đầy 24 giờ — quyết nhanh kẻo lỡ!', { name: getBundle(b.DataAssetID)?.displayName ?? 'Bundle' }),
       url: '/',
     });
   }
@@ -128,8 +128,8 @@ async function detectReminders(puuid: string, store: StorefrontResponse, now: nu
     if (left > 0) {
       const id = bonus.BonusStoreOffers.map((o) => o.BonusOfferID).sort().join(',');
       once(`nm:${id}`, {
-        title: translate('Chợ Đêm sắp đóng'),
-        body: translate('Còn {n} thẻ chưa lật, Chợ Đêm đóng trong chưa đầy 24 giờ.', { n: left }),
+        title: translate('🌙 Chợ Đêm sắp đóng'),
+        body: translate('Còn {n} thẻ đang úp — lật nốt trước khi Chợ Đêm đóng (chưa đầy 24 giờ).', { n: left }),
         url: '/night-market',
       });
     }
@@ -145,7 +145,7 @@ async function detectReminders(puuid: string, store: StorefrontResponse, now: nu
       ).length;
       if (pending > 0) {
         once(`weekly:${refill}`, {
-          title: translate('Nhiệm vụ tuần sắp làm mới'),
+          title: translate('📋 Nhiệm vụ tuần sắp làm mới'),
           body: translate('Còn {n} nhiệm vụ tuần chưa xong, làm mới trong chưa đầy 24 giờ.', { n: pending }),
           url: '/contracts',
         });
@@ -162,7 +162,7 @@ async function detectReminders(puuid: string, store: StorefrontResponse, now: nu
     const left = Date.parse(act.endTime) - now;
     if (left <= 3 * DAY_MS) {
       once(`act:${act.uuid}`, {
-        title: translate('Act sắp kết thúc'),
+        title: translate('🏁 Act sắp kết thúc'),
         body: translate('{act} kết thúc sau {n} ngày — tranh thủ leo rank và hoàn thành Battle Pass.', {
           act: act.displayName,
           n: Math.max(1, Math.ceil(left / DAY_MS)),
@@ -179,7 +179,7 @@ async function detectReminders(puuid: string, store: StorefrontResponse, now: nu
       const wallet = await riotEndpoints.getWallet(puuid);
       if (wallet.VP >= goal.price) {
         once(`goal:${goal.levelUuid}:${goal.price}`, {
-          title: translate('Đủ tiền mua mục tiêu!'),
+          title: translate('💰 Ví đủ rồi — mua mục tiêu thôi!'),
           body: translate('{name} ({price} VP) — ví của bạn đang có {vp} VP.', {
             name: getSkinByLevelUuid(goal.levelUuid)?.displayName ?? 'Skin',
             price: goal.price.toLocaleString('vi-VN'),
@@ -283,8 +283,8 @@ export async function runWishlistCheck(force = false): Promise<CheckResult> {
       const names = ids.map((id) => getSkinByLevelUuid(id)?.displayName ?? translate('Skin trong Wishlist'));
       const title =
         ids.length > 1
-          ? translate('{n} skin bạn thích đang được bán!', { n: ids.length })
-          : translate('Skin bạn thích đang được bán!');
+          ? translate('🎯 {n} skin bạn thích đang chờ bạn!', { n: ids.length })
+          : translate('🎯 Skin bạn thích đang chờ bạn!');
       await notify(prefix(m.account, title), `${names.join(', ')}${m.night.length > 0 ? translate(' (có trong Chợ Đêm)') : ''}`, {
         url: m.night.length > 0 && m.daily.length === 0 ? '/night-market' : '/',
         puuid: m.account.puuid,
@@ -294,9 +294,9 @@ export async function runWishlistCheck(force = false): Promise<CheckResult> {
 
     if (m.nightMarketOpened) {
       await notify(
-        prefix(m.account, translate('Chợ Đêm đã mở!')),
+        prefix(m.account, translate('🌙 Chợ Đêm đã mở!')),
         m.nightMarketOpened.maxDiscount > 0
-          ? translate('Lật thẻ ngay, giảm đến {p}%.', { p: m.nightMarketOpened.maxDiscount })
+          ? translate('Lật thẻ ngay — giảm đến {p}%, chỉ trong vài ngày.', { p: m.nightMarketOpened.maxDiscount })
           : translate('Lật thẻ ngay để xem skin giảm giá của bạn.'),
         { url: '/night-market', puuid: m.account.puuid },
       );
@@ -306,7 +306,7 @@ export async function runWishlistCheck(force = false): Promise<CheckResult> {
     if (m.newBundles.length > 0) {
       const names = m.newBundles.map((id) => getBundle(id)?.displayName ?? 'Bundle');
       await notify(
-        prefix(m.account, translate('Có Bundle mới!')),
+        prefix(m.account, translate('🎁 Bundle mới lên shop!')),
         translate('{names} vừa lên shop.', { names: names.join(', ') }),
         { url: '/', puuid: m.account.puuid },
       );

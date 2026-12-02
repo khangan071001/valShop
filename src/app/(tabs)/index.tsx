@@ -16,6 +16,7 @@ import { TodayVerdict, VpSummary } from '@/components/VpCalc';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState, StaleBanner } from '@/components/ui/StateView';
 import { CURRENCY } from '@/constants/currencies';
+import { tipOfTheDay } from '@/constants/tips';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { WalletHeader } from '@/components/WalletHeader';
@@ -239,6 +240,8 @@ function ShopContent() {
                 <Text style={styles.esportsIcon}>🏆</Text>
               </Pressable>
             )}
+
+            {!capturing && <Text style={styles.tip}>{t('💡 Mẹo: {tip}', { tip: t(tipOfTheDay()) })}</Text>}
           </>
         )}
       </ScrollView>
@@ -273,6 +276,7 @@ const styles = StyleSheet.create({
   // Nền đặt trên content để ảnh "Chụp shop" có nền app thay vì nền đen.
   content: { padding: Spacing.lg, gap: Spacing.lg, paddingBottom: Spacing.xxl * 3, backgroundColor: Colors.background },
   quickRow: { flexDirection: 'row', gap: Spacing.md },
+  tip: { ...Type.caption, fontSize: 12, lineHeight: 18, textAlign: 'center', paddingHorizontal: Spacing.md },
   allShops: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, alignSelf: 'flex-start' },
   allShopsText: { color: Colors.accent, fontWeight: '800', fontSize: 13 },
   quickButton: {
