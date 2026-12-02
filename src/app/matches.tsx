@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import { memo, useMemo } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { describeRiotError } from '@/api/riotClient';
 import { LoginGate } from '@/components/LoginGate';
@@ -49,7 +50,9 @@ const MatchRow = memo(function MatchRow({ match }: { match: MatchSummary }) {
   const accent = result?.color ?? Colors.border;
 
   return (
-    <View style={[styles.row, { borderLeftColor: accent }]}>
+    <Pressable
+      onPress={() => router.push({ pathname: '/match/[id]', params: { id: match.matchId } })}
+      style={({ pressed }) => [styles.row, { borderLeftColor: accent }, pressed && styles.pressed]}>
       {map?.listViewIcon ? (
         <Image source={map.listViewIcon} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
       ) : null}
@@ -102,7 +105,7 @@ const MatchRow = memo(function MatchRow({ match }: { match: MatchSummary }) {
           )}
         </View>
       </View>
-    </View>
+    </Pressable>
   );
 });
 
@@ -228,6 +231,7 @@ export default function MatchesScreen() {
 }
 
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.85 },
   flex: { flex: 1 },
   skeleton: { padding: Spacing.lg, gap: Spacing.sm },
   list: { padding: Spacing.lg, gap: Spacing.sm, paddingBottom: Spacing.xxl * 2 },

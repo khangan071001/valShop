@@ -85,20 +85,6 @@ Mỗi lần upload phải tăng **Build** (CFBundleVersion). Với cách B, tăn
 
 ---
 
-## Quảng cáo (Google AdMob) — bắt buộc làm trước khi phát hành
-
-Code đang dùng **mã thử nghiệm của Google**. Bản phát hành **không hiện quảng cáo** cho tới khi thay mã thật:
-
-1. Tạo tài khoản https://admob.google.com (của chủ app), thêm app iOS (và Android nếu có), tạo **Ad unit → Banner**.
-2. `app.json` → plugin `react-native-google-mobile-ads`: thay `iosAppId` / `androidAppId` bằng **App ID** thật (dạng `ca-app-pub-xxxx~yyyy`).
-3. `src/services/ads.ts` → `BANNER_UNIT_ID`: điền **Ad unit ID** banner thật (dạng `ca-app-pub-xxxx/zzzz`).
-4. AdMob → **Privacy & messaging → GDPR**: tạo và xuất bản thông báo đồng ý (UMP) cho EU/UK.
-5. Đặt file **app-ads.txt** (AdMob cung cấp nội dung) ở gốc website nhà phát triển khai trên App Store.
-6. App Store Connect → App Privacy: khai dữ liệu theo hướng dẫn AdMob (xem `docs/app-store-listing.md`).
-7. Khai thuế/ngân hàng trong AdMob để nhận tiền.
-
-Không thử bấm vào quảng cáo thật của chính mình (AdMob có thể khóa tài khoản). Khi test trên máy thật, thêm máy vào *Test devices* trong AdMob.
-
 ## Phát hành bản mới
 
 1. Tăng `expo.version` trong `app.json` (ví dụ `1.0.1`) nếu là phiên bản mới cho người dùng.
@@ -114,8 +100,7 @@ Không thử bấm vào quảng cáo thật của chính mình (AdMob có thể 
 - [ ] `npx tsc --noEmit` và `npx expo lint` sạch.
 - [ ] Đã thử trên TestFlight: đăng nhập Riot, Shop, Chợ Đêm, Kho skin, Hồ sơ, thông báo, widget.
 - [ ] URL chính sách quyền riêng tư đã công khai và đã điền email hỗ trợ.
-- [ ] Đã thay mã AdMob thật (App ID trong `app.json`, Ad unit trong `src/services/ads.ts`) và có app-ads.txt.
-- [ ] App Privacy (App Store Connect): khai dữ liệu của SDK Google AdMob (xem `docs/app-store-listing.md`), Tracking = No.
+- [ ] App Privacy (App Store Connect): **Data Not Collected** (ứng dụng không có máy chủ, xem `docs/privacy-policy.md`).
 - [ ] Export compliance: ứng dụng chỉ dùng mã hóa của hệ điều hành/HTTPS và mã hóa dữ liệu cục bộ → `ITSAppUsesNonExemptEncryption = false` (đã đặt trong `app.json`).
 - [ ] Ảnh chụp màn hình, mô tả, từ khóa: xem `docs/app-store-listing.md`.
 - [ ] **Review notes** có tài khoản Riot dùng để duyệt (tạo tài khoản riêng, không dùng tài khoản cá nhân).

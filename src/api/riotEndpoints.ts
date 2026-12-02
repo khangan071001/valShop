@@ -3,6 +3,7 @@ import { CURRENCY } from '@/constants/currencies';
 import { translate } from '@/i18n';
 import { getAuthSnapshot } from '@/store/useAuthStore';
 import type {
+  CompetitiveUpdatesResponse,
   ContractsResponse,
   MatchDetailsResponse,
   MatchHistoryResponse,
@@ -86,6 +87,16 @@ export const riotEndpoints = {
     return res.data;
   },
 
+  /** RR tăng/giảm của các trận xếp hạng gần nhất (mới nhất trước). */
+  async getCompetitiveUpdates(count = 20, puuid?: string | null): Promise<CompetitiveUpdatesResponse> {
+    const id = requirePuuid(puuid);
+    const res = await riotClient.get<CompetitiveUpdatesResponse>(`/mmr/v1/players/${id}/competitiveupdates`, {
+      params: { startIndex: 0, endIndex: count, queue: 'competitive' },
+      _puuid: id,
+    });
+    return res.data;
+  },
+
   async getMMR(puuid?: string | null): Promise<MMRResponse> {
     const id = requirePuuid(puuid);
     const res = await riotClient.get<MMRResponse>(`/mmr/v1/players/${id}`, { _puuid: id });
@@ -99,6 +110,7 @@ export const riotQueryKeys = {
   wallet: (puuid: string | null, shard: string) => ['riot', 'wallet', puuid, shard] as const,
   loadout: (puuid: string | null, shard: string) => ['riot', 'loadout', puuid, shard] as const,
   mmr: (puuid: string | null, shard: string) => ['riot', 'mmr', puuid, shard] as const,
+  rrHistory: (puuid: string | null, shard: string) => ['riot', 'rrHistory', puuid, shard] as const,
   matches: (puuid: string | null, shard: string) => ['riot', 'matches', puuid, shard] as const,
   contracts: (puuid: string | null, shard: string) => ['riot', 'contracts', puuid, shard] as const,
   owned: (puuid: string | null, shard: string) => ['riot', 'owned', puuid, shard] as const,

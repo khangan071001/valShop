@@ -5,7 +5,6 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { FlashList } from '@shopify/flash-list';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AdBanner } from '@/components/AdBanner';
 import {
   ArsenalFilterSheet,
   CATEGORY_LABEL,
@@ -302,7 +301,6 @@ export default function ArsenalScreen() {
         contentContainerStyle={styles.list}
         keyboardDismissMode="on-drag"
         maintainVisibleContentPosition={{ disabled: true }}
-        ListFooterComponent={AdBanner}
         ListEmptyComponent={<Text style={[styles.stateText, styles.empty]}>{t('Không tìm thấy skin phù hợp.')}</Text>}
       />
 

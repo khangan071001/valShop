@@ -6,7 +6,12 @@ import { persistedInitial, writeQueryCache } from '@/services/queryCache';
 import { fetchAndRecordStorefront } from '@/services/shopHistory';
 import { updateShopWidget } from '@/services/widgetSync';
 import { useAuthStore } from '@/store/useAuthStore';
-import type { MMRResponse, PlayerLoadoutResponse, StorefrontResponse } from '@/types/riot';
+import type {
+  CompetitiveUpdatesResponse,
+  MMRResponse,
+  PlayerLoadoutResponse,
+  StorefrontResponse,
+} from '@/types/riot';
 
 function useAccountKey() {
   const puuid = useAuthStore((s) => s.puuid);
@@ -91,6 +96,22 @@ export function useMMR() {
       return data;
     },
     ...persistedInitial<MMRResponse>('mmr', puuid, shard),
+    enabled,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** Tiến trình RR 20 trận xếp hạng gần nhất (có cache bền → mở Hồ sơ là thấy ngay). */
+export function useRRHistory() {
+  const { puuid, shard, enabled } = useAccountKey();
+  return useQuery({
+    queryKey: riotQueryKeys.rrHistory(puuid, shard),
+    queryFn: async () => {
+      const data = await riotEndpoints.getCompetitiveUpdates(20, puuid);
+      writeQueryCache('rrHistory', puuid, shard, data);
+      return data;
+    },
+    ...persistedInitial<CompetitiveUpdatesResponse>('rrHistory', puuid, shard),
     enabled,
     staleTime: 5 * 60 * 1000,
   });

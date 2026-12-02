@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 
 import { riotEndpoints, riotQueryKeys } from '@/api/riotEndpoints';
 import { ITEM_TYPE } from '@/constants/currencies';
 import { appStorage, readJSON, writeJSON } from '@/services/storage';
 import { useAuthStore } from '@/store/useAuthStore';
-import { useWishlistStore } from '@/store/useWishlistStore';
 
 export interface OwnedItems {
   /** Mọi UUID cấp độ skin đã mở khóa (gồm cả cấp 2–5). Sở hữu skin ⇔ có levels[0].uuid. */
@@ -62,24 +61,4 @@ export function useOwnedItems() {
     ownedLevels: sets.levels,
     ownedChromas: sets.chromas,
   };
-}
-
-/**
- * Tự bỏ khỏi Wishlist những skin đã mua. Wishlist dùng chung cho mọi tài khoản, nên chỉ bỏ
- * khi skin đã có ở TẤT CẢ tài khoản (và mọi tài khoản đều đã có dữ liệu sở hữu).
- */
-export function useOwnedWishlistCleanup() {
-  const { ready, data } = useOwnedItems();
-  const accounts = useAuthStore((s) => s.accounts);
-  const wishlist = useWishlistStore((s) => s.skinLevelUuids);
-  const removeMany = useWishlistStore((s) => s.removeMany);
-
-  useEffect(() => {
-    if (!ready || wishlist.length === 0) return;
-    const perAccount = Object.keys(accounts).map((id) => readJSON<OwnedItems>(appStorage, ownedKey(id)));
-    if (perAccount.length === 0 || perAccount.some((o) => !o)) return;
-    const sets = perAccount.map((o) => new Set(o!.skinLevels));
-    const ownedEverywhere = wishlist.filter((id) => sets.every((set) => set.has(id)));
-    if (ownedEverywhere.length > 0) removeMany(ownedEverywhere);
-  }, [ready, data, accounts, wishlist, removeMany]);
 }

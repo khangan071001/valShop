@@ -7,7 +7,6 @@ import { captureRef } from 'react-native-view-shot';
 
 import { describeRiotError } from '@/api/riotClient';
 import { AccountSwitcher } from '@/components/AccountSwitcher';
-import { AdBanner } from '@/components/AdBanner';
 import { BundleBanner } from '@/components/BundleBanner';
 import { CountdownPill } from '@/components/CountdownPill';
 import { LoginGate } from '@/components/LoginGate';
@@ -80,6 +79,8 @@ function ShopContent() {
   const balance = capturing ? undefined : wallet.data?.VP;
   const totalDaily = dailyOffers.reduce((sum, o) => sum + (o.price ?? 0), 0);
 
+  const esportsCount = (data?.PluginStores ?? []).reduce((n, p) => n + (p.PluginOffers?.StoreOffers?.length ?? 0), 0);
+
   const bundles = data ? (data.FeaturedBundle.Bundles?.length ? data.FeaturedBundle.Bundles : [data.FeaturedBundle.Bundle]) : [];
 
   // Chỉ để hiển thị: mức giảm cao nhất trong Chợ Đêm.
@@ -101,7 +102,9 @@ function ShopContent() {
           <RefreshControl refreshing={storefront.isRefetching} onRefresh={refresh} tintColor={Colors.accent} />
         }>
         <View style={styles.titleRow}>
-          <Text style={styles.title}>{t('CỬA HÀNG')}</Text>
+          <Text style={styles.title} numberOfLines={2}>
+            {t('CỬA HÀNG HẰNG NGÀY')}
+          </Text>
           {data && !capturing && (
             <Pressable onPress={shareShop} hitSlop={10} style={styles.shareButton} disabled={sharing}>
               {sharing ? (
@@ -186,9 +189,20 @@ function ShopContent() {
             {bundles.map((b) => (
               <BundleBanner key={b.ID} bundle={b} fetchedAt={fetchedAt} onExpire={onReset} />
             ))}
+
+            {esportsCount > 0 && (
+              <Pressable
+                style={({ pressed }) => [styles.nightBanner, pressed && styles.pressed]}
+                onPress={() => router.push('/esports')}>
+                <View style={styles.nightText}>
+                  <Text style={styles.nightTitle}>{t('CỬA HÀNG E-SPORTS')}</Text>
+                  <Text style={styles.quickSub}>{t('{n} gói đội tuyển VCT ›', { n: esportsCount })}</Text>
+                </View>
+                <Text style={styles.esportsIcon}>🏆</Text>
+              </Pressable>
+            )}
           </>
         )}
-        {!capturing && <AdBanner />}
       </ScrollView>
     </SafeAreaView>
   );
@@ -233,7 +247,7 @@ const styles = StyleSheet.create({
   quickSub: { ...Type.caption, fontSize: 12 },
   quickTitle: { ...Type.body, fontWeight: '800', fontSize: 14 },
   pressed: { opacity: 0.8 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.md },
   shareButton: {
     borderWidth: 1,
     borderColor: Colors.border,
@@ -244,7 +258,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   shareText: { color: Colors.text, fontWeight: '700' },
-  title: Type.display,
+  // Tên dài 2 dòng trên máy hẹp: chữ nhỏ hơn tiêu đề các tab khác một chút.
+  title: { ...Type.display, fontSize: 26, lineHeight: 30, flexShrink: 1 },
   dailyList: { gap: Spacing.md },
   unknown: {
     minHeight: 150,
@@ -268,6 +283,7 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
   },
   nightText: { flexShrink: 1, gap: 4 },
+  esportsIcon: { fontSize: 30 },
   nightTitle: { ...Type.subtitle, color: Colors.accent, letterSpacing: 1.5 },
   discountBadge: {
     backgroundColor: Colors.accent,

@@ -8,9 +8,11 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { WishlistButton } from '@/components/WishlistButton';
 import { getTierMeta } from '@/constants/currencies';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { useT } from '@/i18n';
+import { useLocale, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
 import { useOwnedItems } from '@/services/ownedItems';
+import { useShopHistory } from '@/services/shopHistory';
+import { useAuthStore } from '@/store/useAuthStore';
 
 const LEVEL_ITEM_LABEL: Record<string, string> = {
   VFX: 'Hiệu ứng hình ảnh',
@@ -99,6 +101,49 @@ function SkinVideo({ url, poster }: { url: string; poster: string | null }) {
         </View>
       )}
     </View>
+  );
+}
+
+/**
+ * Skin này đã xuất hiện trong shop của bạn bao nhiêu lần, lần cuối khi nào và giá bao nhiêu
+ * (lấy từ lịch sử shop app đã lưu; Riot không còn API bảng giá nên đây là nguồn giá duy nhất).
+ */
+function ShopAppearance({ levelUuid }: { levelUuid: string }) {
+  const t = useT();
+  const locale = useLocale();
+  const puuid = useAuthStore((s) => s.puuid);
+  const snapshots = useShopHistory(puuid);
+
+  const seen = useMemo(() => {
+    let count = 0;
+    let last: { date: string; price: number; night: boolean } | null = null;
+    // snapshots: mới nhất trước → bản đầu tiên gặp là lần gần nhất.
+    for (const snap of snapshots) {
+      const daily = snap.offers.find((o) => o.levelUuid === levelUuid);
+      const night = snap.nightMarket?.find((o) => o.levelUuid === levelUuid);
+      if (!daily && !night) continue;
+      count++;
+      if (!last) last = { date: snap.date, price: (daily ?? night)!.price, night: !daily };
+    }
+    return { count, last };
+  }, [snapshots, levelUuid]);
+
+  if (!puuid || snapshots.length === 0) return null;
+  if (!seen.last) {
+    return (
+      <Text style={styles.appearance}>{t('Chưa xuất hiện trong shop của bạn ({n} ngày đã lưu)', { n: snapshots.length })}</Text>
+    );
+  }
+  const [y, m, d] = seen.last.date.split('-');
+  return (
+    <Text style={styles.appearance}>
+      {t('Xuất hiện {count} lần trong shop của bạn · gần nhất {date} · {price} VP', {
+        count: seen.count,
+        date: `${d}/${m}/${y}`,
+        price: seen.last.price.toLocaleString(locale),
+      })}
+      {seen.last.night ? t(' (Chợ Đêm)') : ''}
+    </Text>
   );
 }
 
@@ -202,6 +247,7 @@ export default function SkinInspectorScreen() {
                 : ''}
             </Text>
           )}
+          <ShopAppearance levelUuid={levelUuid} />
         </View>
 
         {skin.chromas.length > 1 && (
@@ -285,6 +331,7 @@ const styles = StyleSheet.create({
   tierText: { fontSize: 12, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase' },
   name: { color: Colors.text, fontSize: 26, fontWeight: '900' },
   ownedLine: { color: Colors.owned, fontSize: 13, fontWeight: '700' },
+  appearance: { color: Colors.textMuted, fontSize: 13, lineHeight: 19 },
   ownedHeader: { color: Colors.owned, fontSize: 13, fontWeight: '900' },
   check: {
     position: 'absolute',

@@ -9,9 +9,7 @@ import { Alert, AppState } from 'react-native';
 import { Colors } from '@/constants/theme';
 import { onSessionExpired } from '@/api/riotAuth';
 import { translate, useT } from '@/i18n';
-import { startAds } from '@/services/ads';
 import { useAssetIndex } from '@/services/assetMapper';
-import { useOwnedWishlistCleanup } from '@/services/ownedItems';
 // Import ở phạm vi module: đăng ký TaskManager.defineTask trước khi iOS đánh thức app ở nền.
 import { configureNotificationHandler, runWishlistCheck, syncBackgroundTask } from '@/services/wishlistAlert';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -35,13 +33,6 @@ const valorantTheme: Theme = {
 /** Đồng bộ kho dữ liệu offline ngay khi mở app (cache MMKV hiển thị tức thì). */
 function AssetBootstrap() {
   useAssetIndex();
-  // Quảng cáo khởi tạo sau 3 giây: không tranh CPU/mạng với màn hình đầu tiên.
-  useEffect(() => {
-    const id = setTimeout(() => {
-      startAds().catch(() => undefined);
-    }, 3_000);
-    return () => clearTimeout(id);
-  }, []);
   return null;
 }
 
@@ -52,7 +43,6 @@ function AssetBootstrap() {
  * - Nhấn thông báo → mở đúng màn hình.
  */
 function WishlistAlertBootstrap() {
-  useOwnedWishlistCleanup();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const enabled = useWishlistStore(anyShopAlertEnabled);
 
@@ -147,10 +137,13 @@ export default function RootLayout() {
           <Stack.Screen name="(auth)/login" options={{ title: t('Đăng nhập Riot'), presentation: 'modal' }} />
           <Stack.Screen name="skin/[uuid]" options={{ title: '', headerBackTitle: t('Quay lại') }} />
           <Stack.Screen name="accessories" options={{ title: t('Cửa hàng phụ kiện') }} />
+          <Stack.Screen name="esports" options={{ title: t('Cửa hàng E-sports'), headerBackTitle: t('Cửa hàng') }} />
           <Stack.Screen name="history" options={{ title: t('Lịch sử shop'), headerBackTitle: t('Cửa hàng') }} />
           <Stack.Screen name="matches" options={{ title: t('Lịch sử đấu'), headerBackTitle: t('Hồ sơ') }} />
+          <Stack.Screen name="match/[id]" options={{ title: t('Chi tiết trận'), headerBackTitle: t('Lịch sử đấu') }} />
           <Stack.Screen name="contracts" options={{ title: t('Battle Pass & Nhiệm vụ'), headerBackTitle: t('Hồ sơ') }} />
           <Stack.Screen name="settings" options={{ title: t('Cài đặt'), headerBackTitle: t('Hồ sơ') }} />
+          <Stack.Screen name="tools" options={{ title: t('Chuột & Tâm ngắm'), headerBackTitle: t('Hồ sơ') }} />
         </Stack>
       </ThemeProvider>
     </QueryClientProvider>

@@ -9,13 +9,14 @@ import { LoadoutGrid } from '@/components/LoadoutGrid';
 import { LoginGate } from '@/components/LoginGate';
 import { ProfileHeader } from '@/components/ProfileHeader';
 import { RankCard } from '@/components/RankCard';
+import { RRHistoryCard } from '@/components/RRHistoryCard';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { StatTile } from '@/components/ui/StatTile';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useLocale, useT } from '@/i18n';
 import { useOwnedItems } from '@/services/ownedItems';
-import { useLoadout, useMMR, useWallet } from '@/services/riotQueries';
+import { useLoadout, useMMR, useRRHistory, useWallet } from '@/services/riotQueries';
 import { useAuthStore } from '@/store/useAuthStore';
 
 function ProfileContent() {
@@ -26,13 +27,15 @@ function ProfileContent() {
   const mmr = useMMR();
   const loadout = useLoadout();
   const owned = useOwnedItems();
+  const rrHistory = useRRHistory();
 
-  const refreshing = wallet.isRefetching || mmr.isRefetching || loadout.isRefetching || owned.isRefetching;
+  const refreshing = wallet.isRefetching || mmr.isRefetching || loadout.isRefetching || owned.isRefetching || rrHistory.isRefetching;
   const refresh = () => {
     wallet.refetch();
     mmr.refetch();
     loadout.refetch();
     owned.refetch();
+    rrHistory.refetch();
   };
 
   return (
@@ -56,6 +59,11 @@ function ProfileContent() {
         <View style={styles.card}>
           <SectionHeader label="RANK" />
           <RankCard />
+        </View>
+
+        <View style={styles.card}>
+          <SectionHeader label={t('TIẾN TRÌNH RR')} />
+          <RRHistoryCard />
         </View>
 
         <View style={styles.section}>
@@ -91,6 +99,15 @@ function ProfileContent() {
             <Text style={styles.linkIcon}>✦</Text>
             <Text style={styles.linkTitle}>BATTLE PASS</Text>
             <Text style={styles.muted}>{t('Cấp độ & nhiệm vụ ›')}</Text>
+          </Pressable>
+        </View>
+        <View style={styles.row}>
+          <Pressable
+            style={({ pressed }) => [styles.linkCard, pressed && styles.pressed]}
+            onPress={() => router.push('/tools')}>
+            <Text style={styles.linkIcon}>✛</Text>
+            <Text style={styles.linkTitle}>{t('CHUỘT & TÂM NGẮM')}</Text>
+            <Text style={styles.muted}>{t('Tính eDPI, cm/360, quy đổi độ nhạy, tạo mã crosshair ›')}</Text>
           </Pressable>
         </View>
 

@@ -111,6 +111,29 @@ export interface StorefrontResponse {
   SkinsPanelLayout: SkinsPanelLayout;
   AccessoryStore?: AccessoryStore;
   BonusStore?: BonusStore;
+  /** Cửa hàng phụ của Riot — hiện là cửa hàng E-sports (gói đội tuyển VCT). */
+  PluginStores?: PluginStore[];
+}
+
+export interface PurchaseInformation {
+  /** UUID gói (bundle) trên valorant-api. */
+  DataAssetID: string;
+  OfferID: string;
+  Cost: CostMap;
+  DiscountedCost?: CostMap | null;
+  DiscountedPercentage?: number;
+  Rewards: StoreReward[] | null;
+}
+
+/** Một gói đội tuyển: thông tin gói + từng món bên trong (SubOffers). */
+export interface EsportsOffer {
+  PurchaseInformation: PurchaseInformation;
+  SubOffers: { PurchaseInformation: PurchaseInformation }[] | null;
+}
+
+export interface PluginStore {
+  PluginID: string;
+  PluginOffers: { StoreOffers: EsportsOffer[]; RemainingDurationInSeconds: number } | null;
 }
 
 // ---------- Wallet ----------
@@ -171,6 +194,25 @@ export interface SeasonalInfo {
   WinsByTier: Record<string, number> | null;
   GamesNeededForRating: number;
   TotalWinsNeededForRank: number;
+}
+
+/** Một trận xếp hạng trong GET /mmr/v1/players/{puuid}/competitiveupdates. */
+export interface CompetitiveUpdate {
+  MatchID: string;
+  MapID: string;
+  SeasonID: string;
+  MatchStartTime: number;
+  TierAfterUpdate: number;
+  TierBeforeUpdate: number;
+  RankedRatingAfterUpdate: number;
+  RankedRatingBeforeUpdate: number;
+  RankedRatingEarned: number;
+  IsPlacementMatch?: boolean;
+}
+
+export interface CompetitiveUpdatesResponse {
+  Subject: string;
+  Matches: CompetitiveUpdate[];
 }
 
 export interface MMRResponse {
@@ -247,6 +289,23 @@ export interface MatchDetailsResponse {
     stats: { score: number; roundsPlayed: number; kills: number; deaths: number; assists: number } | null;
   }[];
   teams: { teamId: string; won: boolean; roundsPlayed: number; roundsWon: number; numPoints: number }[] | null;
+  roundResults?: MatchRound[] | null;
+}
+
+/** Một round trong chi tiết trận. */
+export interface MatchRound {
+  roundNum: number;
+  roundResult: string;
+  /** "Elimination" | "Detonate" | "Defuse" | "" (hết giờ). */
+  roundResultCode: string;
+  winningTeam: string;
+  playerStats:
+    | {
+        subject: string;
+        score: number;
+        damage: { receiver: string; damage: number; legshots: number; bodyshots: number; headshots: number }[] | null;
+      }[]
+    | null;
 }
 
 // ---------- Contracts (Battle Pass & nhiệm vụ) ----------
