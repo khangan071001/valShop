@@ -292,6 +292,8 @@ export const EN: Record<string, string> = {
   'Vật phẩm': 'Item',
   'Vật phẩm không xác định': 'Unknown item',
   'Skin súng mới': 'New weapon skin',
+  '🆕 Lần đầu thấy': '🆕 First time seen',
+  '⏳ {n} ngày mới ra lại': '⏳ Back after {n} days',
   '✓ Ví đủ mua cả {n} skin hôm nay': '✓ You can afford all {n} skins today',
   'Chưa đủ mua skin nào · skin rẻ nhất cần nạp {money}': "Can't afford any skin yet · cheapest needs a {money} top-up",
   'Mua được {n}/{total} skin · nạp thêm {money} để mua cả {total}': 'You can buy {n}/{total} skins · top up {money} to get all {total}',

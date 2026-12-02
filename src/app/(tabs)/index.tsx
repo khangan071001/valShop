@@ -19,9 +19,11 @@ import { CURRENCY } from '@/constants/currencies';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { WalletHeader } from '@/components/WalletHeader';
+import { appearanceBadge, useAppearanceStats } from '@/services/appearanceStats';
 import { useAssetIndex } from '@/services/assetMapper';
 import { useProStore } from '@/services/pro';
 import { useShopResetHandler, useStorefront, useWallet } from '@/services/riotQueries';
+import { shopDateKey } from '@/services/shopHistory';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
 
@@ -88,6 +90,18 @@ function ShopContent() {
     [dailyOffers, wishlist],
   );
   const dailyPrices = useMemo(() => dailyOffers.map((o) => o.price ?? 0), [dailyOffers]);
+  // Huy hiệu "lần đầu thấy" / "lâu mới ra lại" từ lịch sử shop đã lưu (mọi tài khoản trên máy).
+  const appearance = useAppearanceStats();
+  const badges = useMemo(() => {
+    const today = shopDateKey();
+    const map = new Map<string, string>();
+    for (const o of dailyOffers) {
+      const b = appearanceBadge(appearance, o.levelUuid, today);
+      if (b?.kind === 'new') map.set(o.levelUuid, t('🆕 Lần đầu thấy'));
+      else if (b?.kind === 'return') map.set(o.levelUuid, t('⏳ {n} ngày mới ra lại', { n: b.days }));
+    }
+    return map;
+  }, [appearance, dailyOffers, t]);
 
   const esportsCount = (data?.PluginStores ?? []).reduce((n, p) => n + (p.PluginOffers?.StoreOffers?.length ?? 0), 0);
 
@@ -177,6 +191,7 @@ function ShopContent() {
                     skinLevelUuid={levelUuid}
                     price={price}
                     balance={balance}
+                    badge={capturing ? undefined : badges.get(levelUuid)}
                     onPress={() => router.push({ pathname: '/skin/[uuid]', params: { uuid: levelUuid } })}
                   />
                 ) : (

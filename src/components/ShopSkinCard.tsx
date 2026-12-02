@@ -15,6 +15,8 @@ interface Props {
   price?: number;
   /** Số VP đang có. Không truyền (chưa tải ví / đang chụp ảnh) → ẩn dòng tính VP. */
   balance?: number;
+  /** Nhãn nhỏ góc trái ảnh, ví dụ "🆕 Lần đầu thấy". */
+  badge?: string;
   onPress: () => void;
 }
 
@@ -22,7 +24,7 @@ interface Props {
  * Thẻ skin ngang, full chiều rộng cho Shop: ảnh to trên nền màu bậc hiếm, dải màu cạnh trái,
  * tên + giá VP cỡ lớn. Ảnh có khung cố định nên không làm nhảy layout khi tải xong.
  */
-function ShopSkinCardBase({ skin, skinLevelUuid, price, balance, onPress }: Props) {
+function ShopSkinCardBase({ skin, skinLevelUuid, price, balance, badge, onPress }: Props) {
   const tier = getTierMeta(skin.contentTierUuid);
   const color = tier?.color ?? Colors.border;
   const image = skin.levels[0]?.displayIcon ?? skin.displayIcon ?? skin.chromas[0]?.fullRender;
@@ -42,6 +44,11 @@ function ShopSkinCardBase({ skin, skinLevelUuid, price, balance, onPress }: Prop
           recyclingKey={skinLevelUuid}
           cachePolicy="memory-disk"
         />
+        {badge ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{badge}</Text>
+          </View>
+        ) : null}
         <View style={styles.heart}>
           <WishlistButton skinLevelUuid={skinLevelUuid} size={22} />
         </View>
@@ -87,6 +94,16 @@ const styles = StyleSheet.create({
   hero: { height: 118, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.xl },
   image: { width: '100%', height: 84 },
   heart: { position: 'absolute', top: Spacing.sm, right: Spacing.sm },
+  badge: {
+    position: 'absolute',
+    top: Spacing.sm,
+    left: Spacing.sm,
+    backgroundColor: Colors.background + 'E6',
+    borderRadius: Radius.sm,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  badgeText: { color: Colors.text, fontSize: 11, fontWeight: '800' },
   info: {
     flexDirection: 'row',
     alignItems: 'center',

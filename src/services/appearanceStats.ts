@@ -13,6 +13,8 @@ export interface AppearanceStat {
   /** Ngày shop (YYYY-MM-DD) đầu tiên / gần nhất skin xuất hiện. */
   first: string;
   last: string;
+  /** Ngày xuất hiện liền trước `last` (null nếu mới thấy 1 ngày). */
+  prev: string | null;
   /** Số tài khoản trên máy đã từng được bán skin này. */
   accounts: number;
   /** Trung bình bao nhiêu ngày skin ra một lần (cần ≥ 2 ngày khác nhau). */
@@ -25,6 +27,20 @@ export interface AppearanceStats {
   trackedDays: number;
   /** Ngày đầu tiên có dữ liệu. */
   since: string | null;
+}
+
+/** Huy hiệu cho skin đang bán hôm nay: lần đầu thấy, hoặc lâu lắm mới ra lại. Null nếu không đáng chú ý. */
+export function appearanceBadge(
+  stats: AppearanceStats,
+  levelUuid: string,
+  today: string,
+): { kind: 'new' } | { kind: 'return'; days: number } | null {
+  const s = stats.bySkin.get(levelUuid);
+  // Cần đủ lịch sử để "lần đầu" có ý nghĩa (người mới cài thì skin nào cũng là lần đầu).
+  if (!s) return null;
+  if (!s.prev) return stats.trackedDays >= 7 && s.last === today ? { kind: 'new' } : null;
+  const days = Math.round((Date.parse(today) - Date.parse(s.prev)) / DAY_MS);
+  return days >= 60 ? { kind: 'return', days } : null;
 }
 
 /**
@@ -64,7 +80,8 @@ export function useAppearanceStats(): AppearanceStats {
       const last = days[days.length - 1];
       const everyDays =
         days.length >= 2 ? Math.round((Date.parse(last) - Date.parse(first)) / DAY_MS / (days.length - 1)) : null;
-      bySkin.set(levelUuid, { daily: s.daily, night: s.night, first, last, accounts: s.accounts.size, everyDays });
+      const prev = days.length >= 2 ? days[days.length - 2] : null;
+      bySkin.set(levelUuid, { daily: s.daily, night: s.night, first, last, prev, accounts: s.accounts.size, everyDays });
     }
     const sorted = [...allDays].sort();
     return { bySkin, trackedDays: allDays.size, since: sorted[0] ?? null };
