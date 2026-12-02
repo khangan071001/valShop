@@ -4,11 +4,14 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ProBadge } from '@/components/ProUpsell';
 import { SkinCard } from '@/components/SkinCard';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useT } from '@/i18n';
+import { useAppearanceStats, type AppearanceStat } from '@/services/appearanceStats';
 import { useAssetIndex } from '@/services/assetMapper';
 import { useOwnedItems } from '@/services/ownedItems';
+import { useProStore } from '@/services/pro';
 import { shopDateKey, useShopHistory } from '@/services/shopHistory';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
@@ -44,6 +47,8 @@ export default function FavoritesScreen() {
   const snapshots = useShopHistory(puuid);
   const { ready: ownedReady, ownedLevels } = useOwnedItems();
   const [filter, setFilter] = useState<OwnedFilter>('all');
+  const isPro = useProStore((s) => s.isPro);
+  const stats = useAppearanceStats();
 
   const rows = useMemo<FavoriteRow[]>(() => {
     if (!index) return [];
@@ -68,6 +73,18 @@ export default function FavoritesScreen() {
       })
       .filter((r): r is FavoriteRow => r !== null);
   }, [index, wishlist, snapshots]);
+
+  const summary = useMemo(() => {
+    let hit = 0;
+    let times = 0;
+    for (const r of rows) {
+      const s = stats.bySkin.get(r.levelUuid);
+      if (!s) continue;
+      hit++;
+      times += s.daily + s.night;
+    }
+    return { hit, times };
+  }, [rows, stats]);
 
   const counts = useMemo(() => {
     const owned = ownedReady ? rows.filter((r) => ownedLevels.has(r.levelUuid)).length : 0;
@@ -96,6 +113,19 @@ export default function FavoritesScreen() {
     [t, today],
   );
 
+  /** Pro: số lần ra (gồm Chợ Đêm, mọi tài khoản), tần suất trung bình. */
+  const statLabel = useCallback(
+    (stat: AppearanceStat | undefined) => {
+      if (!stat) return t('Chưa ra lần nào trong {n} ngày đã lưu', { n: stats.trackedDays });
+      const parts = [t('Đã ra {n} lần', { n: stat.daily + stat.night })];
+      if (stat.night > 0) parts.push(t('{n} ở Chợ Đêm', { n: stat.night }));
+      if (stat.everyDays) parts.push(t('~{n} ngày/lần', { n: stat.everyDays }));
+      if (stat.accounts > 1) parts.push(t('{n} tài khoản', { n: stat.accounts }));
+      return '📊 ' + parts.join(' · ');
+    },
+    [t, stats.trackedDays],
+  );
+
   const renderItem = useCallback(
     ({ item }: { item: FavoriteRow }) => {
       const onSaleToday = item.lastSeen === today;
@@ -110,10 +140,15 @@ export default function FavoritesScreen() {
           <Text style={[styles.seen, onSaleToday && styles.seenToday]} numberOfLines={2}>
             {seenLabel(item)}
           </Text>
+          {isPro && stats.trackedDays > 0 && (
+            <Text style={styles.stat} numberOfLines={2}>
+              {statLabel(stats.bySkin.get(item.levelUuid))}
+            </Text>
+          )}
         </View>
       );
     },
-    [ownedReady, ownedLevels, seenLabel, today],
+    [ownedReady, ownedLevels, seenLabel, today, isPro, stats, statLabel],
   );
 
   return (
@@ -139,6 +174,28 @@ export default function FavoritesScreen() {
               );
             })}
           </View>
+        )}
+        {rows.length > 0 && stats.trackedDays > 0 && (
+          <Pressable
+            disabled={isPro}
+            onPress={() => router.push('/pro')}
+            style={({ pressed }) => [styles.summary, pressed && styles.pressed]}>
+            {isPro ? (
+              <Text style={styles.summaryText}>
+                {t('📊 Trong {days} ngày đã lưu: {hit}/{total} skin yêu thích đã xuất hiện, tổng {times} lần.', {
+                  days: stats.trackedDays,
+                  hit: summary.hit,
+                  total: rows.length,
+                  times: summary.times,
+                })}
+              </Text>
+            ) : (
+              <>
+                <Text style={[styles.summaryText, styles.flex]}>{t('📊 Thống kê số lần skin yêu thích xuất hiện')}</Text>
+                <ProBadge />
+              </>
+            )}
+          </Pressable>
         )}
         <Pressable
           style={({ pressed }) => [styles.notice, pressed && styles.pressed]}
@@ -212,6 +269,20 @@ const styles = StyleSheet.create({
   cell: { flex: 1, paddingHorizontal: Spacing.md / 2, paddingBottom: Spacing.lg, gap: 6 },
   seen: { color: Colors.textMuted, fontSize: 12, paddingHorizontal: 2 },
   seenToday: { color: Colors.owned, fontWeight: '800' },
+  stat: { color: Colors.textDim, fontSize: 11, paddingHorizontal: 2 },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+  },
+  summaryText: { color: Colors.text, fontSize: 13, lineHeight: 18 },
+  flex: { flex: 1 },
   empty: { alignItems: 'center', gap: Spacing.md, paddingTop: Spacing.xxl * 2, paddingHorizontal: Spacing.xl },
   emptyIcon: { color: Colors.textDim, fontSize: 56 },
   emptyText: { color: Colors.textMuted, fontSize: 15, textAlign: 'center', lineHeight: 22 },

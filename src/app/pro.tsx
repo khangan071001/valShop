@@ -20,6 +20,7 @@ export default function ProScreen() {
     [t('Phân tích theo map & đặc vụ'), '—', '✓'],
     [t('Shop mọi tài khoản'), '—', '✓'],
     [t('Định giá kho skin'), '—', '✓'],
+    [t('Thống kê skin yêu thích xuất hiện'), '—', '✓'],
     [t('Khóa app & đổi màu giao diện'), '—', '✓'],
     [t('Nhắc nhở thông minh'), '—', '✓'],
     [t('Mục tiêu mua skin'), '—', '✓'],
