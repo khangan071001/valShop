@@ -49,6 +49,8 @@ export function ItemTile({ item, price, currency = 'VP', compact, owned }: Props
       <View style={[styles.imageBox, compact && styles.imageBoxCompact]}>
         {item.image ? (
           <Image source={item.image} style={styles.image} contentFit="contain" transition={150} />
+        ) : item.kind === 'unknown' ? (
+          <Text style={styles.unknownMark}>?</Text>
         ) : (
           <Text style={styles.titleText} numberOfLines={2}>
             “{item.name}”
@@ -82,6 +84,7 @@ const styles = StyleSheet.create({
   imageBoxCompact: { height: 50 },
   image: { width: '100%', height: '100%' },
   titleText: { color: Colors.text, fontStyle: 'italic', fontWeight: '700', textAlign: 'center' },
+  unknownMark: { color: Colors.textDim, fontSize: 32, fontWeight: '900' },
   name: { color: Colors.text, fontSize: 13, fontWeight: '700' },
   kind: { color: Colors.textMuted, fontSize: 11 },
   owned: { color: Colors.owned, fontSize: 12, fontWeight: '900' },

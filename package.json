@@ -20,6 +20,7 @@
     "expo-iap": "^6.7.2",
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
+    "expo-local-authentication": "~58.0.3",
     "expo-notifications": "~58.1.10",
     "expo-router": "~58.0.33",
     "expo-screen-capture": "~58.0.6",

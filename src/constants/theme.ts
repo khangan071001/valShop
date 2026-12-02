@@ -1,15 +1,56 @@
 import type { TextStyle } from 'react-native';
+import { createMMKV } from 'react-native-mmkv';
+
+/** Màu nhấn người dùng chọn được (Pro). Màu mặc định là đỏ VALORANT. */
+export const ACCENTS = [
+  { id: 'red', name: 'Đỏ', color: '#FF4655' },
+  { id: 'blue', name: 'Xanh dương', color: '#3DA5FF' },
+  { id: 'purple', name: 'Tím', color: '#A77BFF' },
+  { id: 'gold', name: 'Vàng', color: '#F5B83D' },
+  { id: 'pink', name: 'Hồng', color: '#FF5FA2' },
+] as const;
+export type AccentId = (typeof ACCENTS)[number]['id'];
+
+/** Tùy chọn giao diện (không nhạy cảm) — store riêng, không mã hóa, đọc được ngay khi nạp module. */
+const prefs = createMMKV({ id: 'valo-prefs' });
+const ACCENT_KEY = 'accent';
+
+export function getAccentId(): AccentId {
+  const id = prefs.getString(ACCENT_KEY);
+  return ACCENTS.some((a) => a.id === id) ? (id as AccentId) : 'red';
+}
+
+/** Lưu màu nhấn. Áp dụng sau khi tải lại app (style được tạo một lần lúc khởi động). */
+export function setAccentId(id: AccentId): void {
+  if (id === 'red') prefs.remove(ACCENT_KEY);
+  else prefs.set(ACCENT_KEY, id);
+}
+
+const BACKGROUND = '#0F1923';
+const ACCENT = ACCENTS.find((a) => a.id === getAccentId())?.color ?? '#FF4655';
+
+/** Trộn màu nhấn 20% lên nền (không alpha). */
+function mixOnBackground(hex: string, ratio: number): string {
+  const ch = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  return (
+    '#' +
+    [0, 1, 2]
+      .map((i) => Math.round(ch(hex, i) * ratio + ch(BACKGROUND, i) * (1 - ratio)).toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase()
+  );
+}
 
 /** Bảng màu Dark Mode theo phong cách VALORANT. */
 export const Colors = {
-  background: '#0F1923',
+  background: BACKGROUND,
   surface: '#1A2733',
   surfaceAlt: '#223241',
   border: '#2C3D4C',
-  accent: '#FF4655',
-  accentMuted: '#FF465533',
+  accent: ACCENT,
+  accentMuted: ACCENT + '33',
   /** accentMuted đã trộn sẵn trên nền (không alpha) — dùng cho vùng cần chụp ảnh. */
-  accentMutedSolid: '#3F222D',
+  accentMutedSolid: mixOnBackground(ACCENT, 0.2),
   text: '#ECE8E1',
   textMuted: '#8B978F',
   textDim: '#5D6B74',

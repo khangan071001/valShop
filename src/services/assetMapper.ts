@@ -368,6 +368,14 @@ export function getCachedRiotClientVersion(): string | undefined {
   return requireIndex()?.meta.riotClientVersion;
 }
 
+const UNKNOWN_NAME_BY_TYPE: Record<string, string> = {
+  [ITEM_TYPE.SKIN_LEVEL]: 'Skin súng mới',
+  [ITEM_TYPE.BUDDY_LEVEL]: 'Móc khóa mới',
+  [ITEM_TYPE.PLAYER_CARD]: 'Thẻ người chơi mới',
+  [ITEM_TYPE.SPRAY]: 'Hình xịt mới',
+  [ITEM_TYPE.PLAYER_TITLE]: 'Danh hiệu mới',
+};
+
 /** Hiển thị chung cho mọi vật phẩm Storefront (skin, buddy, thẻ, spray, danh hiệu). */
 export function resolveItemDisplay(
   itemTypeId: string,
@@ -405,7 +413,8 @@ export function resolveItemDisplay(
         image: null,
       };
     default:
-      return { kind: 'unknown', name: translate('Vật phẩm không xác định'), image: null };
+      // Vật phẩm mới chưa có trên valorant-api: ít nhất cho biết loại vật phẩm.
+      return { kind: 'unknown', name: translate(UNKNOWN_NAME_BY_TYPE[itemTypeId] ?? 'Vật phẩm không xác định'), image: null };
   }
 }
 

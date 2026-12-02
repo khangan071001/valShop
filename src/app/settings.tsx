@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { reloadAppAsync } from 'expo';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -7,7 +8,9 @@ import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, S
 import { logout, logoutAll } from '@/api/riotAuth';
 import { describeRiotError } from '@/api/riotClient';
 import { SHARD_LABEL, SHARDS, type Shard } from '@/constants/riotHeaders';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { AccentId, ACCENTS, Colors, getAccentId, Radius, setAccentId, Spacing } from '@/constants/theme';
+import { enableAppLock, useAppLockStore } from '@/components/AppLock';
+import { ProBadge } from '@/components/ProUpsell';
 import { LANG_LABEL, translate, useLanguageStore, useLocale, useT, type Lang } from '@/i18n';
 import { ASSET_QUERY_KEY, syncAssets, useAssetIndex } from '@/services/assetMapper';
 import { clearHistory } from '@/services/shopHistory';
@@ -86,6 +89,28 @@ export default function SettingsScreen() {
     else toggleAlert(value, apply);
   };
   const wishlistCount = useWishlistStore((s) => s.skinLevelUuids.length);
+  const appLock = useAppLockStore((s) => s.enabled);
+  /** Màu đang áp dụng (lúc mở app) và màu đã chọn (áp dụng sau khi tải lại). */
+  const [appliedAccent] = useState<AccentId>(getAccentId);
+  const [accent, setAccent] = useState<AccentId>(appliedAccent);
+
+  const toggleAppLock = async (value: boolean) => {
+    if (!isPro) return router.push('/pro');
+    if (!value) return useAppLockStore.getState().setEnabled(false);
+    const error = await enableAppLock();
+    if (error) Alert.alert(t('Không bật được khóa app'), error);
+  };
+
+  const changeAccent = (id: AccentId) => {
+    if (!isPro) return router.push('/pro');
+    if (id === accent) return;
+    setAccentId(id);
+    setAccent(id);
+    Alert.alert(t('Đổi màu giao diện'), t('App sẽ tải lại để áp dụng màu mới.'), [
+      { text: t('Để sau'), style: 'cancel' },
+      { text: t('Tải lại ngay'), onPress: () => void reloadAppAsync('accent-color') },
+    ]);
+  };
 
   const [bgAvailable, setBgAvailable] = useState<boolean | null>(null);
   const [busy, setBusy] = useState<'assets' | 'check' | 'lang' | 'backup' | 'restore' | null>(null);
@@ -261,6 +286,46 @@ export default function SettingsScreen() {
           }
           onPress={() => router.push('/pro')}
         />
+      </Section>
+
+      <Section title={t('BẢO MẬT')}>
+        <Row
+          label={t('Khóa app bằng Face ID / vân tay')}
+          detail={t('Yêu cầu xác thực khi mở app hoặc quay lại sau 30 giây')}
+          right={
+            <View style={styles.proRight}>
+              {!isPro && <ProBadge />}
+              <Switch
+                value={isPro && appLock}
+                onValueChange={toggleAppLock}
+                trackColor={{ true: Colors.accent, false: Colors.border }}
+              />
+            </View>
+          }
+        />
+      </Section>
+
+      <Section title={t('GIAO DIỆN')}>
+        <View style={styles.accentHead}>
+          <Text style={styles.rowLabel}>{t('Màu nhấn')}</Text>
+          {!isPro && <ProBadge />}
+        </View>
+        <View style={styles.shardGrid}>
+          {ACCENTS.map((a) => (
+            <Pressable
+              key={a.id}
+              onPress={() => changeAccent(a.id)}
+              style={[styles.accentItem, accent === a.id && { borderColor: a.color }]}>
+              <View style={[styles.accentSwatch, { backgroundColor: a.color }]} />
+              <Text style={styles.rowDetail}>{t(a.name)}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {accent !== appliedAccent && (
+          <Pressable onPress={() => void reloadAppAsync('accent-color')}>
+            <Text style={styles.note}>{t('Màu mới sẽ áp dụng sau khi tải lại app — chạm để tải lại.')}</Text>
+          </Pressable>
+        )}
       </Section>
 
       <Section title={t('NGÔN NGỮ')}>
@@ -469,5 +534,17 @@ const styles = StyleSheet.create({
   shardCodeActive: { color: Colors.accent },
   footer: { gap: Spacing.xs, alignItems: 'center' },
   footerTitle: { color: Colors.textMuted, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
+  proRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  accentHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  accentItem: {
+    alignItems: 'center',
+    gap: 4,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    borderRadius: Radius.md,
+    padding: Spacing.sm,
+    minWidth: 64,
+  },
+  accentSwatch: { width: 28, height: 28, borderRadius: 14 },
   langBusy: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
 });

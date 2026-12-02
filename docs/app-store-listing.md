@@ -78,6 +78,9 @@ VALO SHOP TRACKER PRO (mua một lần 100.000 ₫, dùng trọn đời)
 • Nhắc nhở thông minh: bundle/Chợ Đêm sắp hết, nhiệm vụ tuần, Act sắp kết thúc
 • Mục tiêu mua skin: theo dõi VP còn thiếu, báo khi đủ tiền
 • Sao lưu & khôi phục dữ liệu khi đổi máy
+• Xem shop của mọi tài khoản trên một màn hình
+• Định giá kho skin (VP và tiền nạp), chia sẻ ảnh
+• Khóa app bằng Face ID / vân tay, đổi màu giao diện
 ```
 
 ## Từ khóa (≤100, cách nhau bằng dấu phẩy, không dấu cách)
@@ -127,7 +130,7 @@ Demo account (Riot ID / password):
 
 If Riot asks for a verification code, please contact: [EMAIL]
 
-The app has no backend server, no ads and no analytics. It offers one non-consumable in-app purchase, "Valo Shop Tracker Pro" (Settings › Upgrade to Pro), which unlocks extra accounts, Night Market/bundle alerts, full shop history, match details and the RR chart; "Restore purchases" is on the same screen. You can test it with a Sandbox account. Store data, wallet balance and collection come directly from Riot servers for the signed-in account. The app is not affiliated with or endorsed by Riot Games (disclaimer shown in Settings).
+The app has no backend server, no ads and no analytics. It offers one non-consumable in-app purchase, "Valo Shop Tracker Pro" (Settings › Upgrade to Pro), which unlocks extra accounts, Night Market/bundle alerts, full shop history, match details and the RR chart, an all-accounts shop view, collection value, app lock (Face ID, used only on-device to unlock the app) and accent colors; "Restore purchases" is on the same screen. You can test it with a Sandbox account. Store data, wallet balance and collection come directly from Riot servers for the signed-in account. The app is not affiliated with or endorsed by Riot Games (disclaimer shown in Settings).
 ```
 
 > Tạo **tài khoản Riot riêng** cho người duyệt, tắt xác minh 2 bước nếu có thể (người duyệt không nhận được mã email của bạn).

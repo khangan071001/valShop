@@ -1,5 +1,6 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CountdownTimer } from '@/components/CountdownTimer';
@@ -8,7 +9,15 @@ import { ItemTile } from '@/components/ItemTile';
 import { CURRENCY, ITEM_TYPE } from '@/constants/currencies';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useT } from '@/i18n';
-import { getBundle, resolveItemDisplay, useAssetIndex } from '@/services/assetMapper';
+import { valorantApi } from '@/api/valorantApi';
+import {
+  ASSET_QUERY_KEY,
+  getBundle,
+  getSkinByLevelUuid,
+  resolveItemDisplay,
+  syncAssets,
+  useAssetIndex,
+} from '@/services/assetMapper';
 import { useOwnedItems } from '@/services/ownedItems';
 import type { StoreBundle } from '@/types/riot';
 
@@ -19,11 +28,31 @@ interface Props {
   onExpire?: () => void;
 }
 
+/** Bundle đã được ép tải lại dữ liệu game trong phiên này (tránh tải lặp). */
+const resyncedBundles = new Set<string>();
+
 /** Banner gói Bundle đang mở bán: ảnh, giá trọn gói, đồng hồ và danh sách vật phẩm. */
 export function BundleBanner({ bundle, fetchedAt, onExpire }: Props) {
   const t = useT();
   const { data: index } = useAssetIndex();
-  const info = getBundle(bundle.DataAssetID, index);
+  const cachedInfo = getBundle(bundle.DataAssetID, index);
+  // Bundle mới ra có thể chưa nằm trong bộ dữ liệu đã lưu (chỉ tải lại khi có patch) → tra riêng bundle đó.
+  const { data: fetchedInfo } = useQuery({
+    queryKey: ['bundle-info', bundle.DataAssetID, index?.meta.language],
+    queryFn: () => valorantApi.getBundleById(bundle.DataAssetID),
+    enabled: !!index && !cachedInfo,
+    staleTime: 6 * 60 * 60 * 1000,
+  });
+  const info = cachedInfo ?? fetchedInfo ?? undefined;
+  const queryClient = useQueryClient();
+  // valorant-api đã có bundle nhưng dữ liệu đã lưu thì chưa → tải lại toàn bộ (skin trong gói cũng mới), mỗi bundle một lần.
+  useEffect(() => {
+    if (!fetchedInfo || cachedInfo || resyncedBundles.has(bundle.DataAssetID)) return;
+    resyncedBundles.add(bundle.DataAssetID);
+    syncAssets(true)
+      .then((fresh) => queryClient.setQueryData(ASSET_QUERY_KEY, fresh))
+      .catch(() => {});
+  }, [fetchedInfo, cachedInfo, bundle.DataAssetID, queryClient]);
   const { ready: ownedReady, ownedLevels } = useOwnedItems();
 
   const { total, base } = useMemo(() => {
@@ -46,17 +75,39 @@ export function BundleBanner({ bundle, fetchedAt, onExpire }: Props) {
     [bundle, index],
   );
 
+  // Dự phòng khi vẫn chưa có dữ liệu bundle: tên = phần chung của tên skin (bỏ tên súng), ảnh = skin đầu tiên.
+  const fallback = useMemo(() => {
+    const counts = new Map<string, number>();
+    let image: string | null = null;
+    for (const i of items) {
+      const uuid = i.display.skinLevelUuid;
+      if (!uuid) continue;
+      image ??= i.display.image;
+      const skin = getSkinByLevelUuid(uuid, index);
+      const theme = skin ? skin.displayName.replace(skin.weaponName, '').trim() : '';
+      if (theme) counts.set(theme, (counts.get(theme) ?? 0) + 1);
+    }
+    const name = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+    return { name, image };
+  }, [items, index]);
+
   return (
     <View style={styles.card}>
       <View style={styles.hero}>
         {info?.displayIcon ? (
           <Image source={info.displayIcon} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
-        ) : null}
+        ) : fallback.image ? (
+          <Image source={fallback.image} style={styles.fallbackImage} contentFit="contain" transition={200} />
+        ) : (
+          <View style={styles.placeholder}>
+            <Text style={styles.placeholderText}>{t('Gói mới ra mắt — ảnh và tên sẽ tự hiện khi dữ liệu game được cập nhật.')}</Text>
+          </View>
+        )}
         <View style={styles.overlay} />
         <View style={styles.heroContent}>
           <Text style={styles.label}>{t('GÓI NỔI BẬT')}</Text>
           <Text style={styles.name} numberOfLines={1}>
-            {info?.displayName ?? 'Bundle'}
+            {info?.displayName ?? fallback.name ?? t('GÓI MỚI')}
           </Text>
           <View style={styles.row}>
             <CurrencyAmount
@@ -102,6 +153,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   hero: { height: 170, justifyContent: 'flex-end' },
+  placeholder: { ...StyleSheet.absoluteFill, padding: Spacing.md, paddingTop: Spacing.lg },
+  placeholderText: { color: Colors.textMuted, fontSize: 13, fontWeight: '600', fontStyle: 'italic' },
+  fallbackImage: { position: 'absolute', top: Spacing.md, left: Spacing.lg, right: Spacing.lg, bottom: 70 },
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: '#0F192388' },
   heroContent: { padding: Spacing.md, gap: 4 },
   label: { color: Colors.accent, fontSize: 11, fontWeight: '900', letterSpacing: 2 },

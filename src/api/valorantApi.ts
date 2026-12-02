@@ -95,7 +95,16 @@ export const valorantApi = {
       verticalPromoImage: b.verticalPromoImage,
     })),
 
-  getContentTiers: () => get<ContentTier[]>('/contenttiers'),
+  /** Một bundle theo UUID — dùng khi bundle mới chưa có trong bộ dữ liệu đã lưu. Null nếu chưa có (404). */
+  getBundleById: async (uuid: string): Promise<Bundle | null> => {
+    try {
+      return await get<Bundle>(`/bundles/${uuid}`);
+    } catch {
+      return null;
+    }
+  },
+
+  getContentTiers: () =>get<ContentTier[]>('/contenttiers'),
 
   getBuddies: async () =>
     (await get<Buddy[]>('/buddies')).map<Buddy>((b) => ({

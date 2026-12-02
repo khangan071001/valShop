@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { describeRiotError } from '@/api/riotClient';
 import { AccountSwitcher } from '@/components/AccountSwitcher';
 import { CollectionCard } from '@/components/CollectionCard';
+import { CollectionValueCard } from '@/components/CollectionValueCard';
 import { LoadoutGrid } from '@/components/LoadoutGrid';
 import { LoginGate } from '@/components/LoginGate';
 import { ProfileHeader } from '@/components/ProfileHeader';
@@ -118,6 +119,8 @@ function ProfileContent() {
           <SectionHeader label={t('BỘ SƯU TẬP SKIN')} />
           <CollectionCard />
         </View>
+
+        <CollectionValueCard />
 
         <View style={styles.card}>
           <SectionHeader label={t('TRANG BỊ HIỆN TẠI')} />

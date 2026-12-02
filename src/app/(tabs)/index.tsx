@@ -10,6 +10,7 @@ import { AccountSwitcher } from '@/components/AccountSwitcher';
 import { BundleBanner } from '@/components/BundleBanner';
 import { CountdownPill } from '@/components/CountdownPill';
 import { LoginGate } from '@/components/LoginGate';
+import { ProBadge } from '@/components/ProUpsell';
 import { ShopSkinCard } from '@/components/ShopSkinCard';
 import { VpSummary } from '@/components/VpCalc';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -19,6 +20,7 @@ import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { WalletHeader } from '@/components/WalletHeader';
 import { useAssetIndex } from '@/services/assetMapper';
+import { useProStore } from '@/services/pro';
 import { useShopResetHandler, useStorefront, useWallet } from '@/services/riotQueries';
 import { useAuthStore } from '@/store/useAuthStore';
 
@@ -29,6 +31,7 @@ function ShopContent() {
   const wallet = useWallet();
   const onReset = useShopResetHandler();
   const accountCount = useAuthStore((s) => Object.keys(s.accounts).length);
+  const isPro = useProStore((s) => s.isPro);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [sharing, setSharing] = useState(false);
   // Đang chụp ảnh chia sẻ: ẩn số dư ví, tên tài khoản và các nút để ảnh không lộ thông tin cá nhân.
@@ -116,6 +119,14 @@ function ShopContent() {
           )}
         </View>
         {!capturing && accountCount > 1 && <AccountSwitcher />}
+        {!capturing && accountCount > 1 && (
+          <Pressable
+            style={({ pressed }) => [styles.allShops, pressed && styles.pressed]}
+            onPress={() => router.push('/all-shops')}>
+            <Text style={styles.allShopsText}>{t('👥 Xem shop của cả {n} tài khoản ›', { n: accountCount })}</Text>
+            {!isPro && <ProBadge />}
+          </Pressable>
+        )}
         {!capturing && <WalletHeader />}
         {/* Lối tắt: Lịch sử shop (đã gộp vào tab Cửa hàng) và Phụ kiện. */}
         {!capturing && (
@@ -235,6 +246,8 @@ const styles = StyleSheet.create({
   // Nền đặt trên content để ảnh "Chụp shop" có nền app thay vì nền đen.
   content: { padding: Spacing.lg, gap: Spacing.lg, paddingBottom: Spacing.xxl * 3, backgroundColor: Colors.background },
   quickRow: { flexDirection: 'row', gap: Spacing.md },
+  allShops: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, alignSelf: 'flex-start' },
+  allShopsText: { color: Colors.accent, fontWeight: '800', fontSize: 13 },
   quickButton: {
     flex: 1,
     backgroundColor: Colors.surface,

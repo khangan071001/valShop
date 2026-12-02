@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 
+import { AppLockOverlay } from '@/components/AppLock';
 import { Colors } from '@/constants/theme';
 import { onSessionExpired } from '@/api/riotAuth';
 import { translate, useT } from '@/i18n';
@@ -147,6 +148,7 @@ export default function RootLayout() {
           <Stack.Screen name="skin/[uuid]" options={{ title: '', headerBackTitle: t('Quay lại') }} />
           <Stack.Screen name="accessories" options={{ title: t('Cửa hàng phụ kiện') }} />
           <Stack.Screen name="esports" options={{ title: t('Cửa hàng E-sports'), headerBackTitle: t('Cửa hàng') }} />
+          <Stack.Screen name="all-shops" options={{ title: t('Shop mọi tài khoản'), headerBackTitle: t('Cửa hàng') }} />
           <Stack.Screen name="history" options={{ title: t('Lịch sử shop'), headerBackTitle: t('Cửa hàng') }} />
           <Stack.Screen name="matches" options={{ title: t('Lịch sử đấu'), headerBackTitle: t('Hồ sơ') }} />
           <Stack.Screen name="match/[id]" options={{ title: t('Chi tiết trận'), headerBackTitle: t('Lịch sử đấu') }} />
@@ -156,6 +158,7 @@ export default function RootLayout() {
           <Stack.Screen name="tools" options={{ title: t('Chuột & Tâm ngắm'), headerBackTitle: t('Hồ sơ') }} />
           <Stack.Screen name="pro" options={{ title: t('Gói Pro'), presentation: 'modal' }} />
         </Stack>
+        <AppLockOverlay />
       </ThemeProvider>
     </QueryClientProvider>
   );
