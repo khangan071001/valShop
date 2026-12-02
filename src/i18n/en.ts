@@ -292,6 +292,9 @@ export const EN: Record<string, string> = {
   'Vật phẩm': 'Item',
   'Vật phẩm không xác định': 'Unknown item',
   'Skin súng mới': 'New weapon skin',
+  'Tài khoản {account} đã bị đăng xuất. Lịch sử shop vẫn được giữ — đăng nhập lại để xem tiếp.':
+    '{account} was signed out. Your shop history is kept — sign in again to continue.',
+  'Đăng nhập lại': 'Sign in again',
   'Đổi shop {time}': 'Resets {time}',
   'Icon app': 'App icon',
   'Mặc định': 'Default',

@@ -82,7 +82,13 @@ function WishlistAlertBootstrap() {
       onSessionExpired((riotId) =>
         Alert.alert(
           translate('Phiên đăng nhập hết hạn'),
-          translate('Tài khoản {account} đã bị đăng xuất. Vui lòng đăng nhập lại.', { account: riotId }),
+          translate('Tài khoản {account} đã bị đăng xuất. Lịch sử shop vẫn được giữ — đăng nhập lại để xem tiếp.', {
+            account: riotId,
+          }),
+          [
+            { text: translate('Để sau'), style: 'cancel' },
+            { text: translate('Đăng nhập lại'), onPress: () => router.push('/login') },
+          ],
         ),
       ),
     [],

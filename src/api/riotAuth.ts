@@ -225,10 +225,19 @@ export function onSessionExpired(listener: ExpiredListener): () => void {
     expiredListeners.delete(listener);
   };
 }
-async function expireAccount(puuid: string): Promise<void> {
-  const account = getAuthSnapshot().accounts[puuid];
-  await logout(puuid, { purgeData: false });
-  if (account) expiredListeners.forEach((l) => l(formatRiotId(account)));
+/** Gỡ tài khoản hết phiên — gộp các lần gọi trùng lúc (nhiều request cùng hỏng) để chỉ báo MỘT lần. */
+const expiring = new Map<string, Promise<void>>();
+function expireAccount(puuid: string): Promise<void> {
+  const pending = expiring.get(puuid);
+  if (pending) return pending;
+  const task = (async () => {
+    const account = getAuthSnapshot().accounts[puuid];
+    if (!account) return; // đã gỡ bởi lần gọi trước
+    await logout(puuid, { purgeData: false });
+    expiredListeners.forEach((l) => l(formatRiotId(account)));
+  })().finally(() => expiring.delete(puuid));
+  expiring.set(puuid, task);
+  return task;
 }
 
 function resolvePuuid(puuid?: string): string {
