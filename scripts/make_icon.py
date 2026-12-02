@@ -154,5 +154,7 @@ prev.paste(a_full.convert('RGB'), (1040, 170), adm)
 mono_prev = Image.new('RGBA', (220, 220), (60, 70, 80, 255))
 mono_prev.alpha_composite(Image.open(os.path.join(OUT, 'android-icon-monochrome.png')).resize((220, 220), Image.LANCZOS))
 prev.paste(mono_prev.convert('RGB'), (1300, 170), adm)
-prev.save(os.path.join(OUT, '_preview.png'))
+# Chỉ lưu ảnh xem trước khi đặt ICON_PREVIEW=<đường dẫn.png> (tránh ghi file thừa vào assets).
+if os.environ.get('ICON_PREVIEW'):
+    prev.save(os.environ['ICON_PREVIEW'])
 print('ok')
