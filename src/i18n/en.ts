@@ -292,6 +292,12 @@ export const EN: Record<string, string> = {
   'Vật phẩm': 'Item',
   'Vật phẩm không xác định': 'Unknown item',
   'Skin súng mới': 'New weapon skin',
+  'Shop hằng ngày, Chợ Đêm và số tiền cần nạp': 'Daily shop, Night Market and how much to top up',
+  'Báo ngay khi skin bạn thích lên shop': 'Get alerted when a skin you love hits your shop',
+  'Lịch sử shop, trận đấu, rank và kho skin': 'Shop history, matches, rank and collection',
+  '🔒 Bạn đăng nhập trên trang chính thức của Riot. App không thấy và không lưu mật khẩu; phiên đăng nhập được mã hóa trên máy.':
+    '🔒 You sign in on the official Riot page. The app never sees or stores your password; your session is encrypted on this device.',
+  'Xem Kho skin trước, không cần đăng nhập ›': 'Browse skins first, no sign-in needed ›',
   '⚠ Không tải được dữ liệu mới — đang xem bản lưu lúc {time}': "⚠ Couldn't load fresh data — showing the copy saved at {time}",
   ' · Chạm để thử lại': ' · Tap to retry',
   'Tổng kết tháng': 'Monthly recap',
