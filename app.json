@@ -9,7 +9,7 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0F1923",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.valoshoptracker.app",
       "supportsTablet": false,
       "infoPlist": {
@@ -85,6 +85,7 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/images/android-icon-monochrome.png",
           "color": "#FF4655"
         }
       ],
@@ -94,7 +95,7 @@
         {
           "backgroundColor": "#0F1923",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 160
         }
       ],
       "@preeternal/react-native-cookie-manager",
