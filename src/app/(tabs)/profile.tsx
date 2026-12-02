@@ -116,6 +116,13 @@ function ProfileContent() {
             <Text style={styles.linkTitle}>{t('CHUỘT & TÂM NGẮM')}</Text>
             <Text style={styles.muted}>{t('Tính eDPI, cm/360, quy đổi độ nhạy, tạo mã crosshair ›')}</Text>
           </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.linkCard, pressed && styles.pressed]}
+            onPress={() => router.push('/recap')}>
+            <Text style={styles.linkIcon}>📅</Text>
+            <Text style={styles.linkTitle}>{t('TỔNG KẾT THÁNG')}</Text>
+            <Text style={styles.muted}>{t('Shop, trận đấu, chia sẻ ảnh ›')}</Text>
+          </Pressable>
         </View>
 
         <View style={styles.card}>

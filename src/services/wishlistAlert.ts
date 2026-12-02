@@ -318,7 +318,27 @@ export async function runWishlistCheck(force = false): Promise<CheckResult> {
       sent = true;
     }
   }
+  if (!force && notifyMonthlyRecap()) sent = true;
   return sent ? 'notified' : 'no-match';
+}
+
+/**
+ * Đầu tháng: báo "Tổng kết tháng trước đã sẵn sàng" — mỗi tháng một lần, chỉ khi tháng trước
+ * người dùng có mở app (có dữ liệu để tổng kết).
+ */
+function notifyMonthlyRecap(now = new Date()): boolean {
+  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const prevKey = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+  if (appStorage.getString('recap.notified') === prevKey) return false;
+  const opened = readJSON<string[]>(appStorage, 'streak.days') ?? [];
+  if (!opened.some((d) => d.startsWith(prevKey))) return false;
+  appStorage.set('recap.notified', prevKey);
+  void notify(
+    translate('📅 Tổng kết tháng {m} đã sẵn sàng', { m: `${prev.getMonth() + 1}/${prev.getFullYear()}` }),
+    translate('Xem bạn đã gặp bao nhiêu skin, skin đắt nhất và phong độ trận đấu tháng qua.'),
+    { url: '/recap' },
+  );
+  return true;
 }
 
 // Phải định nghĩa ở phạm vi module để iOS gọi được khi app bị đánh thức ở nền.
