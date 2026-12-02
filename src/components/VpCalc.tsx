@@ -85,7 +85,63 @@ export function VpSummary({ balance, total, count, savings }: SummaryProps) {
   );
 }
 
+/**
+ * Dòng tóm tắt đầu danh sách shop: với số dư hiện tại mua được mấy skin (mua rẻ trước),
+ * cần nạp thêm bao nhiêu để mua hết, và skin Yêu thích nào đang bán.
+ */
+export function TodayVerdict({ balance, prices, wished }: { balance: number; prices: number[]; wished: string[] }) {
+  const t = useT();
+  const valid = prices.filter((p) => p > 0);
+  if (valid.length === 0) return null;
+  const sorted = [...valid].sort((a, b) => a - b);
+  let spent = 0;
+  let affordable = 0;
+  for (const p of sorted) {
+    if (spent + p > balance) break;
+    spent += p;
+    affordable++;
+  }
+  const total = sorted.reduce((s, p) => s + p, 0);
+  const all = affordable === sorted.length;
+
+  let headline: string;
+  if (all) headline = t('✓ Ví đủ mua cả {n} skin hôm nay', { n: sorted.length });
+  else if (affordable === 0)
+    headline = t('Chưa đủ mua skin nào · skin rẻ nhất cần nạp {money}', {
+      money: vnd(cheapestTopUp(sorted[0] - balance)?.vnd ?? 0),
+    });
+  else
+    headline = t('Mua được {n}/{total} skin · nạp thêm {money} để mua cả {total}', {
+      n: affordable,
+      total: sorted.length,
+      money: vnd(cheapestTopUp(total - balance)?.vnd ?? 0),
+    });
+
+  return (
+    <View style={[styles.verdict, all && styles.verdictGood]}>
+      {wished.length > 0 && (
+        <Text style={styles.verdictWish} numberOfLines={2}>
+          {t('❤ Skin yêu thích đang bán: {names}', { names: wished.join(', ') })}
+        </Text>
+      )}
+      <Text style={[styles.verdictText, all && styles.good]}>{headline}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  verdict: {
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    gap: 4,
+  },
+  verdictGood: { borderColor: Colors.win + '88' },
+  verdictWish: { color: Colors.accent, fontWeight: '800', fontSize: 13 },
+  verdictText: { color: Colors.text, fontWeight: '700', fontSize: 13, lineHeight: 18 },
   need: { alignItems: 'flex-end' },
   line: { fontSize: 12, fontWeight: '700', textAlign: 'right', alignSelf: 'flex-end' },
   good: { color: Colors.win },

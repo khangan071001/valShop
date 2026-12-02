@@ -12,7 +12,7 @@ import { CountdownPill } from '@/components/CountdownPill';
 import { LoginGate } from '@/components/LoginGate';
 import { ProBadge } from '@/components/ProUpsell';
 import { ShopSkinCard } from '@/components/ShopSkinCard';
-import { VpSummary } from '@/components/VpCalc';
+import { TodayVerdict, VpSummary } from '@/components/VpCalc';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/StateView';
 import { CURRENCY } from '@/constants/currencies';
@@ -23,6 +23,7 @@ import { useAssetIndex } from '@/services/assetMapper';
 import { useProStore } from '@/services/pro';
 import { useShopResetHandler, useStorefront, useWallet } from '@/services/riotQueries';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useWishlistStore } from '@/store/useWishlistStore';
 
 function ShopContent() {
   const t = useT();
@@ -81,6 +82,12 @@ function ShopContent() {
   // Tính VP: số dư hiện có so với từng skin và cả 4 skin hôm nay. Ẩn khi chụp ảnh (lộ số dư).
   const balance = capturing ? undefined : wallet.data?.VP;
   const totalDaily = dailyOffers.reduce((sum, o) => sum + (o.price ?? 0), 0);
+  const wishlist = useWishlistStore((s) => s.skinLevelUuids);
+  const wishedToday = useMemo(
+    () => dailyOffers.filter((o) => o.skin && wishlist.includes(o.levelUuid)).map((o) => o.skin!.displayName),
+    [dailyOffers, wishlist],
+  );
+  const dailyPrices = useMemo(() => dailyOffers.map((o) => o.price ?? 0), [dailyOffers]);
 
   const esportsCount = (data?.PluginStores ?? []).reduce((n, p) => n + (p.PluginOffers?.StoreOffers?.length ?? 0), 0);
 
@@ -155,6 +162,10 @@ function ShopContent() {
                 endAt={fetchedAt + data.SkinsPanelLayout.SingleItemOffersRemainingDurationInSeconds * 1000}
                 onExpire={onReset}
               />
+            )}
+
+            {balance !== undefined && (
+              <TodayVerdict balance={balance} prices={dailyPrices} wished={wishedToday} />
             )}
 
             <View style={styles.dailyList}>

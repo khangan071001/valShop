@@ -292,6 +292,10 @@ export const EN: Record<string, string> = {
   'Vật phẩm': 'Item',
   'Vật phẩm không xác định': 'Unknown item',
   'Skin súng mới': 'New weapon skin',
+  '✓ Ví đủ mua cả {n} skin hôm nay': '✓ You can afford all {n} skins today',
+  'Chưa đủ mua skin nào · skin rẻ nhất cần nạp {money}': "Can't afford any skin yet · cheapest needs a {money} top-up",
+  'Mua được {n}/{total} skin · nạp thêm {money} để mua cả {total}': 'You can buy {n}/{total} skins · top up {money} to get all {total}',
+  '❤ Skin yêu thích đang bán: {names}': '❤ Favorites on sale: {names}',
   'Tài khoản {account} đã bị đăng xuất. Lịch sử shop vẫn được giữ — đăng nhập lại để xem tiếp.':
     '{account} was signed out. Your shop history is kept — sign in again to continue.',
   'Đăng nhập lại': 'Sign in again',
