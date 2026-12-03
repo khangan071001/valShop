@@ -104,7 +104,14 @@ export const valorantApi = {
     }
   },
 
-  getContentTiers: () =>get<ContentTier[]>('/contenttiers'),
+  /** Tên các chủ đề skin (Prime, Reaver...) — dùng cho màn Bộ sưu tập theo chủ đề. */
+  getThemes: async () =>
+    (await get<{ uuid: string; displayName: string }[]>('/themes')).map((t) => ({
+      uuid: t.uuid,
+      displayName: t.displayName,
+    })),
+
+  getContentTiers: () => get<ContentTier[]>('/contenttiers'),
 
   getBuddies: async () =>
     (await get<Buddy[]>('/buddies')).map<Buddy>((b) => ({

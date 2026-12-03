@@ -80,6 +80,7 @@ VALO SHOP TRACKER PRO (mua một lần 100.000 ₫, dùng trọn đời)
 • Sao lưu & khôi phục dữ liệu khi đổi máy
 • Xem shop của mọi tài khoản trên một màn hình
 • Định giá kho skin (VP và tiền nạp), chia sẻ ảnh
+• Bộ sưu tập theo chủ đề: còn thiếu skin nào của từng bộ
 • Khóa app bằng Face ID / vân tay, đổi màu giao diện và icon app
 ```
 

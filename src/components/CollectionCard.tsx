@@ -8,6 +8,8 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useLocale, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
 import { useOwnedItems } from '@/services/ownedItems';
+import { useProStore } from '@/services/pro';
+import { ProBadge } from '@/components/ProUpsell';
 
 const TIERS = Object.values(CONTENT_TIER).sort((a, b) => b.rank - a.rank);
 
@@ -17,6 +19,7 @@ export function CollectionCard() {
   const locale = useLocale();
   const { data: index } = useAssetIndex();
   const owned = useOwnedItems();
+  const isPro = useProStore((st) => st.isPro);
 
   const stats = useMemo(() => {
     if (!index || !owned.ready) return null;
@@ -76,11 +79,18 @@ export function CollectionCard() {
         style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}>
         <Text style={styles.buttonText}>{t('Xem bộ sưu tập trong Arsenal ›')}</Text>
       </Pressable>
+      <Pressable
+        onPress={() => router.push('/collections')}
+        style={({ pressed }) => [styles.button, styles.themeButton, pressed && { opacity: 0.7 }]}>
+        <Text style={styles.buttonText}>{t('Xem theo bộ (Prime, Reaver…) ›')}</Text>
+        {!isPro && <ProBadge />}
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  themeButton: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   container: { gap: Spacing.sm },
   summary: { flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' },
   big: { color: Colors.owned, fontSize: 28, fontWeight: '900' },
