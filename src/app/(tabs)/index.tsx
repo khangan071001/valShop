@@ -11,11 +11,12 @@ import { BundleBanner } from '@/components/BundleBanner';
 import { CountdownPill } from '@/components/CountdownPill';
 import { LoginGate } from '@/components/LoginGate';
 import { ProBadge } from '@/components/ProUpsell';
+import { ShopScoreCard } from '@/components/ShopScoreCard';
 import { ShopSkinCard } from '@/components/ShopSkinCard';
 import { TodayVerdict, VpSummary } from '@/components/VpCalc';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState, StaleBanner } from '@/components/ui/StateView';
-import { CURRENCY } from '@/constants/currencies';
+import { CURRENCY, getTierMeta } from '@/constants/currencies';
 import { tipOfTheDay } from '@/constants/tips';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
@@ -24,7 +25,8 @@ import { appearanceBadge, useAppearanceStats } from '@/services/appearanceStats'
 import { useAssetIndex } from '@/services/assetMapper';
 import { useProStore } from '@/services/pro';
 import { useShopResetHandler, useStorefront, useWallet } from '@/services/riotQueries';
-import { shopDateKey } from '@/services/shopHistory';
+import { shopDateKey, useShopHistory } from '@/services/shopHistory';
+import { computeShopScore } from '@/services/shopScore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
 
@@ -103,6 +105,21 @@ function ShopContent() {
     }
     return map;
   }, [appearance, dailyOffers, t]);
+
+  // Điểm shop hôm nay: so tổng giá với các ngày trước của chính tài khoản này.
+  const activePuuid = useAuthStore((s) => s.puuid);
+  const history = useShopHistory(activePuuid);
+  const shopScore = useMemo(() => {
+    if (dailyOffers.length === 0) return null;
+    const today = shopDateKey();
+    return computeShopScore({
+      prices: dailyOffers.map((o) => o.price ?? 0),
+      tierRanks: dailyOffers.map((o) => getTierMeta(o.skin?.contentTierUuid)?.rank ?? 0),
+      wished: wishedToday.length,
+      rare: badges.size,
+      pastTotals: history.filter((h) => h.date !== today).map((h) => h.offers.reduce((s, o) => s + o.price, 0)),
+    });
+  }, [dailyOffers, wishedToday, badges, history]);
 
   const esportsCount = (data?.PluginStores ?? []).reduce((n, p) => n + (p.PluginOffers?.StoreOffers?.length ?? 0), 0);
 
@@ -183,6 +200,7 @@ function ShopContent() {
             {balance !== undefined && (
               <TodayVerdict balance={balance} prices={dailyPrices} wished={wishedToday} />
             )}
+            {shopScore && !capturing && <ShopScoreCard result={shopScore} />}
 
             <View style={styles.dailyList}>
               {dailyOffers.map(({ levelUuid, skin, price }) =>
