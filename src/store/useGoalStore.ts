@@ -11,26 +11,42 @@ export interface SkinGoal {
   setAt: number;
 }
 
+export const MAX_GOALS = 10;
+
 interface GoalState {
-  goal: SkinGoal | null;
-  setGoal: (goal: SkinGoal) => void;
-  clearGoal: () => void;
+  goals: SkinGoal[];
+  /** Thêm (hoặc cập nhật giá nếu đã có). Trả về false khi đã đủ MAX_GOALS. */
+  addGoal: (goal: SkinGoal) => boolean;
+  removeGoal: (levelUuid: string) => void;
 }
 
 export const useGoalStore = create<GoalState>()(
   persist(
-    (set) => ({
-      goal: null,
-      setGoal: (goal) => set({ goal }),
-      clearGoal: () => set({ goal: null }),
+    (set, get) => ({
+      goals: [],
+      addGoal: (goal) => {
+        const others = get().goals.filter((g) => g.levelUuid !== goal.levelUuid);
+        if (others.length === get().goals.length && others.length >= MAX_GOALS) return false;
+        set({ goals: [...others, goal] });
+        return true;
+      },
+      removeGoal: (levelUuid) => set((s) => ({ goals: s.goals.filter((g) => g.levelUuid !== levelUuid) })),
     }),
     {
       name: 'goal',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => mmkvStateStorage),
-      partialize: (s) => ({ goal: s.goal }),
+      partialize: (s) => ({ goals: s.goals }),
+      // v1 chỉ có MỘT mục tiêu ({ goal }) → chuyển thành danh sách, giữ nguyên mục tiêu cũ.
+      migrate: (persisted, version) => {
+        if (version < 2) {
+          const old = persisted as { goal?: SkinGoal | null } | undefined;
+          return { goals: old?.goal ? [old.goal] : [] };
+        }
+        return persisted as { goals: SkinGoal[] };
+      },
     },
   ),
 );
 
-export const getGoalSnapshot = () => useGoalStore.getState().goal;
+export const getGoalsSnapshot = () => useGoalStore.getState().goals;

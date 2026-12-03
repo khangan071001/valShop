@@ -1,11 +1,11 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { CurrencyAmount } from '@/components/CurrencyAmount';
 import { ProBadge } from '@/components/ProUpsell';
-import { VpNeedLine } from '@/components/VpCalc';
+import { VpNeedLine, VpSummary } from '@/components/VpCalc';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
@@ -13,7 +13,7 @@ import { useProStore } from '@/services/pro';
 import { useWallet } from '@/services/riotQueries';
 import { useShopHistory } from '@/services/shopHistory';
 import { useAuthStore } from '@/store/useAuthStore';
-import { useGoalStore } from '@/store/useGoalStore';
+import { MAX_GOALS, useGoalStore } from '@/store/useGoalStore';
 
 /** Giá gần nhất skin xuất hiện trong shop / Chợ Đêm của bạn (null nếu chưa từng thấy). */
 function useLastSeenPrice(levelUuid: string): number | null {
@@ -30,29 +30,30 @@ function useLastSeenPrice(levelUuid: string): number | null {
 }
 
 /**
- * Nút "Đặt làm mục tiêu" ở trang chi tiết skin (Pro).
+ * Nút "Thêm vào mục tiêu" ở trang chi tiết skin (Pro).
  * Giá lấy từ lịch sử shop; nếu skin chưa từng xuất hiện thì người dùng nhập giá VP.
  */
 export function GoalButton({ levelUuid }: { levelUuid: string }) {
   const t = useT();
   const isPro = useProStore((s) => s.isPro);
-  const goal = useGoalStore((s) => s.goal);
-  const setGoal = useGoalStore((s) => s.setGoal);
-  const clearGoal = useGoalStore((s) => s.clearGoal);
+  const isGoal = useGoalStore((s) => s.goals.some((g) => g.levelUuid === levelUuid));
+  const addGoal = useGoalStore((s) => s.addGoal);
+  const removeGoal = useGoalStore((s) => s.removeGoal);
   const seenPrice = useLastSeenPrice(levelUuid);
   const [asking, setAsking] = useState(false);
   const [input, setInput] = useState('');
 
-  const isGoal = goal?.levelUuid === levelUuid;
-
   const save = (price: number) => {
-    setGoal({ levelUuid, price, setAt: Date.now() });
+    if (!addGoal({ levelUuid, price, setAt: Date.now() })) {
+      Alert.alert(t('Đã đủ mục tiêu'), t('Bạn có tối đa {n} mục tiêu. Bỏ bớt một mục tiêu ở Hồ sơ rồi thử lại.', { n: MAX_GOALS }));
+      return;
+    }
     setAsking(false);
   };
 
   const onPress = () => {
     if (!isPro) return router.push('/pro');
-    if (isGoal) return clearGoal();
+    if (isGoal) return removeGoal(levelUuid);
     if (seenPrice) return save(seenPrice);
     setAsking(true);
   };
@@ -63,7 +64,7 @@ export function GoalButton({ levelUuid }: { levelUuid: string }) {
     <View style={styles.goalBox}>
       <Pressable onPress={onPress} style={({ pressed }) => [styles.goalBtn, isGoal && styles.goalBtnActive, pressed && styles.pressed]}>
         <Text style={[styles.goalBtnText, isGoal && styles.goalBtnTextActive]}>
-          {isGoal ? t('🎯 Đang là mục tiêu · bỏ') : t('🎯 Đặt làm mục tiêu mua')}
+          {isGoal ? t('🎯 Đang là mục tiêu · bỏ') : t('🎯 Thêm vào mục tiêu mua')}
         </Text>
         {!isPro && <ProBadge />}
       </Pressable>
@@ -92,61 +93,77 @@ export function GoalButton({ levelUuid }: { levelUuid: string }) {
   );
 }
 
-/** Thẻ "MỤC TIÊU" ở Hồ sơ: tiến độ số dư VP so với giá skin mục tiêu. */
+/** Thẻ "MỤC TIÊU" ở Hồ sơ: các skin muốn mua, mua được mấy cái với số dư, và gói nạp rẻ nhất để mua hết. */
 export function GoalCard() {
   const t = useT();
-  const goal = useGoalStore((s) => s.goal);
-  const clearGoal = useGoalStore((s) => s.clearGoal);
+  const goals = useGoalStore((s) => s.goals);
+  const removeGoal = useGoalStore((s) => s.removeGoal);
   const isPro = useProStore((s) => s.isPro);
   const { data: index } = useAssetIndex();
   const wallet = useWallet();
-
-  if (!isPro || !goal) return null;
-  const skin = index?.skinsByLevel[goal.levelUuid];
   const balance = wallet.data?.VP;
-  const progress = balance === undefined ? 0 : Math.min(1, balance / goal.price);
+
+  // Rẻ trước: đúng thứ tự nên mua để có nhiều skin nhất với số dư hiện tại.
+  const sorted = useMemo(() => [...goals].sort((a, b) => a.price - b.price), [goals]);
+  const total = sorted.reduce((s, g) => s + g.price, 0);
+  const affordable = useMemo(() => {
+    if (balance === undefined) return 0;
+    let spent = 0;
+    let n = 0;
+    for (const g of sorted) {
+      if (spent + g.price > balance) break;
+      spent += g.price;
+      n++;
+    }
+    return n;
+  }, [sorted, balance]);
+
+  if (!isPro || goals.length === 0) return null;
+  const progress = balance === undefined ? 0 : Math.min(1, balance / total);
 
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text style={styles.label}>{t('🎯 MỤC TIÊU')}</Text>
-        <Pressable onPress={clearGoal} hitSlop={10}>
-          <Text style={styles.remove}>{t('Bỏ')}</Text>
-        </Pressable>
-      </View>
-      <Pressable
-        onPress={() => router.push({ pathname: '/skin/[uuid]', params: { uuid: goal.levelUuid } })}
-        style={({ pressed }) => [styles.body, pressed && styles.pressed]}>
-        {skin?.levels[0]?.displayIcon ?? skin?.displayIcon ? (
-          <Image
-            source={skin?.levels[0]?.displayIcon ?? skin?.displayIcon ?? undefined}
-            style={styles.image}
-            contentFit="contain"
-            cachePolicy="memory-disk"
-          />
-        ) : null}
-        <View style={styles.info}>
-          <Text style={styles.name} numberOfLines={1}>
-            {skin?.displayName ?? t('Skin')}
+        <Text style={styles.label}>{t('🎯 MỤC TIÊU ({n})', { n: goals.length })}</Text>
+        {balance !== undefined && (
+          <Text style={[styles.summary, affordable === goals.length && styles.good]}>
+            {t('Mua được {n}/{total}', { n: affordable, total: goals.length })}
           </Text>
-          <CurrencyAmount currency="VP" amount={goal.price} size={16} />
-        </View>
-        {balance !== undefined ? <VpNeedLine price={goal.price} balance={balance} /> : null}
-      </Pressable>
-      <View style={styles.bar}>
-        <View
-          style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: progress >= 1 ? Colors.win : Colors.accent }]}
-        />
+        )}
       </View>
-      <Text style={styles.caption}>
-        {balance === undefined
-          ? t('Đang tải số dư…')
-          : t('{have} / {need} VP ({pct}%)', {
-              have: balance.toLocaleString('vi-VN'),
-              need: goal.price.toLocaleString('vi-VN'),
-              pct: Math.floor(progress * 100),
-            })}
-      </Text>
+
+      {sorted.map((g) => {
+        const skin = index?.skinsByLevel[g.levelUuid];
+        const image = skin?.levels[0]?.displayIcon ?? skin?.displayIcon;
+        return (
+          <View key={g.levelUuid} style={styles.row}>
+            <Pressable
+              onPress={() => router.push({ pathname: '/skin/[uuid]', params: { uuid: g.levelUuid } })}
+              style={({ pressed }) => [styles.body, pressed && styles.pressed]}>
+              {image ? <Image source={image} style={styles.image} contentFit="contain" cachePolicy="memory-disk" /> : <View style={styles.image} />}
+              <View style={styles.info}>
+                <Text style={styles.name} numberOfLines={1}>
+                  {skin?.displayName ?? t('Skin')}
+                </Text>
+                <CurrencyAmount currency="VP" amount={g.price} size={14} />
+              </View>
+              {balance !== undefined ? <VpNeedLine price={g.price} balance={balance} /> : null}
+            </Pressable>
+            <Pressable onPress={() => removeGoal(g.levelUuid)} hitSlop={10} accessibilityLabel={t('Bỏ')}>
+              <Text style={styles.remove}>✕</Text>
+            </Pressable>
+          </View>
+        );
+      })}
+
+      <View style={styles.bar}>
+        <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: progress >= 1 ? Colors.win : Colors.accent }]} />
+      </View>
+
+      {goals.length > 1 && balance !== undefined && (
+        <VpSummary balance={balance} total={total} count={goals.length} />
+      )}
+      {balance === undefined && <Text style={styles.caption}>{t('Đang tải số dư…')}</Text>}
     </View>
   );
 }
@@ -195,11 +212,14 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   label: { ...Type.label },
-  remove: { color: Colors.textMuted, fontWeight: '700', textDecorationLine: 'underline' },
-  body: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  image: { width: 90, height: 40 },
-  info: { flex: 1, gap: 4 },
-  name: { ...Type.subtitle, fontSize: 15 },
+  summary: { color: Colors.textMuted, fontWeight: '800', fontSize: 12 },
+  good: { color: Colors.win },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  remove: { color: Colors.textMuted, fontSize: 16, fontWeight: '800', paddingHorizontal: 4 },
+  image: { width: 80, height: 36 },
+  info: { flex: 1, gap: 2 },
+  name: { ...Type.subtitle, fontSize: 14 },
   bar: { height: 8, borderRadius: 4, backgroundColor: Colors.surfaceAlt, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 4 },
   caption: { ...Type.caption, fontSize: 12 },

@@ -9,7 +9,7 @@ import { fetchAndRecordStorefront, shopDateKey, storeShopDate } from '@/services
 import { appStorage, readJSON, writeJSON } from '@/services/storage';
 import { formatRiotId, getAccounts, type RiotAccount } from '@/store/useAuthStore';
 import { isProNow } from '@/services/pro';
-import { getGoalSnapshot } from '@/store/useGoalStore';
+import { getGoalsSnapshot } from '@/store/useGoalStore';
 import { anyShopAlertEnabled, useWishlistStore } from '@/store/useWishlistStore';
 import type { StorefrontResponse } from '@/types/riot';
 
@@ -172,12 +172,13 @@ async function detectReminders(puuid: string, store: StorefrontResponse, now: nu
     }
   }
 
-  // Mục tiêu mua skin: ví đã đủ VP → báo một lần cho mỗi mục tiêu.
-  const goal = getGoalSnapshot();
-  if (goal) {
+  // Mục tiêu mua skin: ví đã đủ VP cho mục tiêu nào → báo một lần cho mỗi mục tiêu.
+  const goals = getGoalsSnapshot();
+  if (goals.length > 0) {
     try {
       const wallet = await riotEndpoints.getWallet(puuid);
-      if (wallet.VP >= goal.price) {
+      for (const goal of goals) {
+        if (wallet.VP < goal.price) continue;
         once(`goal:${goal.levelUuid}:${goal.price}`, {
           title: translate('💰 Ví đủ rồi — mua mục tiêu thôi!'),
           body: translate('{name} ({price} VP) — ví của bạn đang có {vp} VP.', {
