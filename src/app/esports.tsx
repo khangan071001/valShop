@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   hero: { height: 110, justifyContent: 'flex-end' },
-  shade: { ...StyleSheet.absoluteFill, backgroundColor: '#0F192388' },
+  shade: { ...StyleSheet.absoluteFill, backgroundColor: Colors.background + '88' },
   heroContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: Spacing.md, gap: Spacing.sm },
   name: { ...Type.title, flexShrink: 1, textTransform: 'uppercase' },
   badge: { backgroundColor: Colors.accent, borderRadius: Radius.sm, paddingHorizontal: 8, paddingVertical: 3 },

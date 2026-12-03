@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   placeholder: { ...StyleSheet.absoluteFill, padding: Spacing.md, paddingTop: Spacing.lg },
   placeholderText: { color: Colors.textMuted, fontSize: 13, fontWeight: '600', fontStyle: 'italic' },
   fallbackImage: { position: 'absolute', top: Spacing.md, left: Spacing.lg, right: Spacing.lg, bottom: 70 },
-  overlay: { ...StyleSheet.absoluteFill, backgroundColor: '#0F192388' },
+  overlay: { ...StyleSheet.absoluteFill, backgroundColor: Colors.background + '88' },
   heroContent: { padding: Spacing.md, gap: 4 },
   label: { color: Colors.accent, fontSize: 11, fontWeight: '900', letterSpacing: 2 },
   name: { color: Colors.white, fontSize: 22, fontWeight: '900', textTransform: 'uppercase' },

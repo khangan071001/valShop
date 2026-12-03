@@ -9,7 +9,7 @@ import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, S
 import { logout, logoutAll } from '@/api/riotAuth';
 import { describeRiotError } from '@/api/riotClient';
 import { SHARD_LABEL, SHARDS, type Shard } from '@/constants/riotHeaders';
-import { AccentId, ACCENTS, Colors, getAccentId, Radius, setAccentId, Spacing } from '@/constants/theme';
+import { AccentId, ACCENTS, Colors, getAccentId, getAmoled, Radius, setAccentId, setAmoled, Spacing } from '@/constants/theme';
 import { enableAppLock, useAppLockStore } from '@/components/AppLock';
 import { ProBadge } from '@/components/ProUpsell';
 import { LANG_LABEL, translate, useLanguageStore, useLocale, useT, type Lang } from '@/i18n';
@@ -115,6 +115,14 @@ export default function SettingsScreen() {
     } catch {
       Alert.alert(t('Không đổi được icon'), t('Vui lòng thử lại sau.'));
     }
+  };
+
+  const [appliedAmoled] = useState(getAmoled);
+  const [amoled, setAmoledState] = useState(appliedAmoled);
+  const toggleAmoled = (value: boolean) => {
+    if (!isPro) return router.push('/pro');
+    setAmoled(value);
+    setAmoledState(value);
   };
 
   const changeAccent = (id: AccentId) => {
@@ -337,7 +345,18 @@ export default function SettingsScreen() {
             </Pressable>
           ))}
         </View>
-        {accent !== appliedAccent && (
+        <View style={styles.divider} />
+        <Row
+          label={t('Nền đen tuyền (AMOLED)')}
+          detail={t('Đen hoàn toàn, tiết kiệm pin trên màn hình OLED')}
+          right={
+            <View style={styles.proRight}>
+              {!isPro && <ProBadge />}
+              <Switch value={isPro && amoled} onValueChange={toggleAmoled} trackColor={{ true: Colors.accent, false: Colors.border }} />
+            </View>
+          }
+        />
+        {(accent !== appliedAccent || amoled !== appliedAmoled) && (
           <Pressable onPress={() => void reloadAppAsync('accent-color')}>
             <Text style={styles.note}>{t('Màu mới sẽ áp dụng sau khi tải lại app — chạm để tải lại.')}</Text>
           </Pressable>

@@ -26,7 +26,7 @@ export default function ProScreen() {
     [t('Poster khoe skin'), '—', '✓'],
     [t('Bộ sưu tập theo chủ đề'), '—', '✓'],
     [t('Thống kê skin yêu thích xuất hiện'), '—', '✓'],
-    [t('Khóa app, đổi màu & icon app'), '—', '✓'],
+    [t('Khóa app, màu, nền AMOLED & icon app'), '—', '✓'],
     [t('Nhắc nhở thông minh'), '—', '✓'],
     [t('Mục tiêu mua skin'), '—', '✓'],
     [t('Sao lưu & khôi phục dữ liệu'), '—', '✓'],

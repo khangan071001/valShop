@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     borderRadius: 0,
     backgroundColor: Colors.surface,
   },
-  overlay: { ...StyleSheet.absoluteFill, backgroundColor: '#0F1923D9' },
+  overlay: { ...StyleSheet.absoluteFill, backgroundColor: Colors.background + 'D9' },
   rowContent: {
     flex: 1,
     flexDirection: 'row',

@@ -8,6 +8,11 @@ export const ACCENTS = [
   { id: 'purple', name: 'Tím', color: '#A77BFF' },
   { id: 'gold', name: 'Vàng', color: '#F5B83D' },
   { id: 'pink', name: 'Hồng', color: '#FF5FA2' },
+  // Bảng màu lấy cảm hứng từ các dòng skin (chỉ dùng màu — không dùng tên, hình ảnh hay logo của Riot).
+  { id: 'crimson', name: 'Đỏ thẫm', color: '#E0294A' },
+  { id: 'teal', name: 'Ngọc', color: '#3FE0C5' },
+  { id: 'lime', name: 'Neon', color: '#B6F23E' },
+  { id: 'ice', name: 'Băng', color: '#8FD3FF' },
 ] as const;
 export type AccentId = (typeof ACCENTS)[number]['id'];
 
@@ -26,7 +31,20 @@ export function setAccentId(id: AccentId): void {
   else prefs.set(ACCENT_KEY, id);
 }
 
-const BACKGROUND = '#0F1923';
+const AMOLED_KEY = 'amoled';
+export const getAmoled = () => prefs.getBoolean(AMOLED_KEY) === true;
+/** Bật nền đen tuyền (AMOLED). Áp dụng sau khi tải lại app. */
+export function setAmoled(on: boolean): void {
+  if (on) prefs.set(AMOLED_KEY, true);
+  else prefs.remove(AMOLED_KEY);
+}
+
+const AMOLED = getAmoled();
+/** Nền và các lớp bề mặt: mặc định xanh đen VALORANT, hoặc đen tuyền cho màn OLED (tiết kiệm pin). */
+const PALETTE = AMOLED
+  ? { background: '#000000', surface: '#0D1116', surfaceAlt: '#161C23', border: '#232D38' }
+  : { background: '#0F1923', surface: '#1A2733', surfaceAlt: '#223241', border: '#2C3D4C' };
+const BACKGROUND = PALETTE.background;
 const ACCENT = ACCENTS.find((a) => a.id === getAccentId())?.color ?? '#FF4655';
 
 /** Trộn màu nhấn 20% lên nền (không alpha). */
@@ -44,9 +62,9 @@ function mixOnBackground(hex: string, ratio: number): string {
 /** Bảng màu Dark Mode theo phong cách VALORANT. */
 export const Colors = {
   background: BACKGROUND,
-  surface: '#1A2733',
-  surfaceAlt: '#223241',
-  border: '#2C3D4C',
+  surface: PALETTE.surface,
+  surfaceAlt: PALETTE.surfaceAlt,
+  border: PALETTE.border,
   accent: ACCENT,
   accentMuted: ACCENT + '33',
   /** accentMuted đã trộn sẵn trên nền (không alpha) — dùng cho vùng cần chụp ảnh. */

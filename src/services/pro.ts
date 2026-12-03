@@ -15,7 +15,7 @@ import { create } from 'zustand';
 
 import { translate } from '@/i18n';
 import { appStorage } from '@/services/storage';
-import { setAccentId } from '@/constants/theme';
+import { setAccentId, setAmoled } from '@/constants/theme';
 import { resetAppIconQuietly } from '@/services/appIcon';
 
 /**
@@ -62,6 +62,7 @@ function setEntitled(value: boolean) {
   // Mất quyền Pro (hoàn tiền) → lần mở app sau trở về màu mặc định.
   if (!value) {
     setAccentId('red');
+    setAmoled(false);
     resetAppIconQuietly();
   }
   const dev = __DEV__ && appStorage.getBoolean(DEV_OVERRIDE_KEY) === true;

@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 6,
     backgroundColor: Colors.surface,
   },
-  heroShade: { ...StyleSheet.absoluteFill, backgroundColor: '#0F1923AA' },
+  heroShade: { ...StyleSheet.absoluteFill, backgroundColor: Colors.background + 'AA' },
   heroContent: { flex: 1, flexDirection: 'row', alignItems: 'center', padding: Spacing.lg, gap: Spacing.md },
   heroText: { flex: 1, gap: 4 },
   mapName: { ...Type.title, fontSize: 24, textTransform: 'uppercase', letterSpacing: 1 },
