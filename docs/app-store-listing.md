@@ -96,7 +96,16 @@ Phiên bản đầu tiên: cửa hàng hằng ngày, Chợ Đêm, kho skin, yêu
 
 ## Ảnh chụp màn hình
 
-Bắt buộc bộ **iPhone 6.9"** (1320 × 2868) hoặc **6.7"** (1290 × 2796), 3–10 ảnh, chụp trên iPhone thật hoặc Simulator cỡ tương ứng. Đề xuất thứ tự:
+**Đã có sẵn bộ 5 ảnh** trong `docs/store-screenshots/`:
+- `ios/` — 1290 × 2796 (iPhone 6.7", App Store chấp nhận cho mọi cỡ iPhone)
+- `play/` — 1080 × 2160 (Google Play, tỉ lệ tối đa 2:1)
+
+Thứ tự: Shop hôm nay & tiền nạp → Chi tiết skin → Bộ sưu tập theo chủ đề → Định giá kho skin → Tổng kết tháng.
+Ảnh không chứa Riot ID; chỉ có số dư VP của tài khoản thử. Muốn làm lại (ví dụ dùng tài khoản test, đổi chữ):
+chụp 5 màn từ máy ảo (1080 × 2400) đặt tên `1_shop … 5_recap.png` rồi chạy
+`python scripts/make_store_shots.py <thư mục ảnh gốc> docs/store-screenshots`.
+
+Yêu cầu gốc của Apple: bộ **iPhone 6.9"** (1320 × 2868) hoặc **6.7"** (1290 × 2796), 3–10 ảnh. Có thể bổ sung:
 
 1. Cửa hàng hằng ngày (4 skin + đếm ngược)
 2. Ô TÍNH VP (đủ tiền / còn thiếu + tiền nạp)
