@@ -77,7 +77,7 @@ export function RankCard() {
                 <View style={[styles.delta, { backgroundColor: (delta > 0 ? Colors.win : Colors.loss) + '26' }]}>
                   <Text style={[styles.deltaText, { color: delta > 0 ? Colors.win : Colors.loss }]}>
                     {delta > 0 ? '+' : ''}
-                    {t('{delta} trận gần nhất', { delta })}
+                    {t('{delta} RR trận vừa rồi', { delta })}
                   </Text>
                 </View>
               )}

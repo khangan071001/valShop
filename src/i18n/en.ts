@@ -578,7 +578,7 @@ export const EN: Record<string, string> = {
   'TRANG BỊ HIỆN TẠI': 'CURRENT LOADOUT',
   '＋ Thêm': '＋ Add',
   'Không rõ': 'Unknown',
-  '{delta} trận gần nhất': '{delta} last match',
+  '{delta} RR trận vừa rồi': '{delta} RR last match',
   'Act này: {wins} thắng / {games} trận': 'This Act: {wins} wins / {games} games',
   ' · Hạng #{rank}': ' · Rank #{rank}',
   '/ {total} skin ({percent}%)': '/ {total} skins ({percent}%)',
