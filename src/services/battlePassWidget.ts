@@ -7,7 +7,7 @@ import { useLanguageStore } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
 import { getBattlePassSnapshot } from '@/services/battlePass';
 import { useProStore } from '@/services/pro';
-import { buildBattlePassWidgetProps, hasBattlePassWidget, updateBattlePassWidget } from '@/services/widgetSync';
+import { buildBattlePassWidgetProps, hasAndroidWidget, updateBattlePassWidget } from '@/services/widgetSync';
 import { formatRiotId, useAuthStore } from '@/store/useAuthStore';
 
 /**
@@ -29,7 +29,7 @@ export function useBattlePassWidgetSync() {
     if (Platform.OS !== 'android' || !index || !isAuthenticated || !puuid || !account) return;
     let cancelled = false;
     const sync = async () => {
-      if (!(await hasBattlePassWidget()) || cancelled) return;
+      if (!(await hasAndroidWidget('BattlePassWidget')) || cancelled) return;
       if (!isPro) {
         updateBattlePassWidget(buildBattlePassWidgetProps(null, '', true));
         return;

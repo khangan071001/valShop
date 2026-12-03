@@ -163,15 +163,13 @@ export function updateBattlePassWidget(props: BattlePassWidgetProps): void {
   }
 }
 
-/** Android: có widget Battle Pass nào đang nằm trên màn hình chính không (để khỏi gọi API thừa). */
-export async function hasBattlePassWidget(): Promise<boolean> {
+/** Android: có widget tên `widgetName` nào đang nằm trên màn hình chính không (để khỏi gọi API thừa). */
+export async function hasAndroidWidget(widgetName: string): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
   try {
-    /* eslint-disable @typescript-eslint/no-require-imports */
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const lib = require('react-native-android-widget') as typeof import('react-native-android-widget');
-    const ui = require('@/widgets/AndroidBattlePassWidget') as typeof import('@/widgets/AndroidBattlePassWidget');
-    /* eslint-enable @typescript-eslint/no-require-imports */
-    return (await lib.getWidgetInfo(ui.BP_WIDGET_NAME)).length > 0;
+    return (await lib.getWidgetInfo(widgetName)).length > 0;
   } catch {
     return false;
   }

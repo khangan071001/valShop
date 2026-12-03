@@ -12,6 +12,7 @@ import { onSessionExpired } from '@/api/riotAuth';
 import { translate, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
 import { useBattlePassWidgetSync } from '@/services/battlePassWidget';
+import { useRankWidgetSync } from '@/services/rankWidget';
 import { startPro } from '@/services/pro';
 import { recordAppOpen } from '@/services/streak';
 // Import ở phạm vi module: đăng ký TaskManager.defineTask trước khi iOS đánh thức app ở nền.
@@ -38,6 +39,7 @@ const valorantTheme: Theme = {
 function AssetBootstrap() {
   useAssetIndex();
   useBattlePassWidgetSync();
+  useRankWidgetSync();
   // Kết nối App Store / Google Play để kiểm tra quyền Pro — trễ 2,5 giây, không làm chậm lúc mở app.
   useEffect(() => {
     const id = setTimeout(() => {

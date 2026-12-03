@@ -6,30 +6,12 @@ import { describeRiotError } from '@/api/riotClient';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
-import { getCurrentActUuid, getRankTier, useAssetIndex, type AssetIndex } from '@/services/assetMapper';
+import { getRankTier, useAssetIndex } from '@/services/assetMapper';
 import { useProStore } from '@/services/pro';
+import { buildRankWidgetProps, summarizeMMR } from '@/services/rankWidget';
 import { useMMR } from '@/services/riotQueries';
 import { updateRankWidget } from '@/services/widgetSync';
-import { formatRiotId, useAuthStore } from '@/store/useAuthStore';
-import type { MMRResponse } from '@/types/riot';
-
-function summarize(mmr: MMRResponse, index: AssetIndex | undefined) {
-  const actUuid = getCurrentActUuid(undefined, index);
-  const seasonal = actUuid ? mmr.QueueSkills.competitive?.SeasonalInfoBySeasonID?.[actUuid] : undefined;
-  const latest = mmr.LatestCompetitiveUpdate;
-
-  // Ưu tiên dữ liệu của Act hiện tại; nếu chưa đánh trận nào trong Act thì dùng lần cập nhật gần nhất.
-  const tier = seasonal?.CompetitiveTier ?? latest?.TierAfterUpdate ?? 0;
-  const rr = seasonal?.RankedRating ?? latest?.RankedRatingAfterUpdate ?? 0;
-  return {
-    tier,
-    rr,
-    wins: seasonal?.NumberOfWinsWithPlacements,
-    games: seasonal?.NumberOfGames,
-    leaderboard: seasonal?.LeaderboardRank,
-    lastDelta: latest?.RankedRatingEarned,
-  };
-}
+import { useAuthStore } from '@/store/useAuthStore';
 
 export function RankCard() {
   const t = useT();
@@ -41,18 +23,7 @@ export function RankCard() {
   // Widget Rank (Android, Pro): cập nhật mỗi khi có dữ liệu rank mới của tài khoản đang dùng.
   useEffect(() => {
     if (!mmr.data || !index || !account) return;
-    const s = summarize(mmr.data, index);
-    const tier = getRankTier(s.tier, index);
-    updateRankWidget({
-      account: formatRiotId(account),
-      tierName: tier?.tierName ?? t('Chưa xếp hạng'),
-      color: tier ? `#${tier.color.slice(0, 6)}` : '#ECE8E1',
-      icon: tier?.largeIcon ?? null,
-      rr: s.rr,
-      lastDelta: s.lastDelta ?? null,
-      locked: !isPro,
-      labels: { empty: t('Mở app để tải rank'), locked: t('Widget Rank có trong gói Pro'), last: t('trận vừa rồi') },
-    });
+    updateRankWidget(buildRankWidgetProps(mmr.data, index, account, isPro));
   }, [mmr.data, index, account, isPro, t]);
 
   if (mmr.isPending) {
@@ -69,7 +40,7 @@ export function RankCard() {
   }
   if (mmr.isError && !mmr.data) return <Text style={styles.error}>{describeRiotError(mmr.error)}</Text>;
 
-  const s = summarize(mmr.data, index);
+  const s = summarizeMMR(mmr.data, index);
   const tier = getRankTier(s.tier, index);
   const color = tier ? `#${tier.color.slice(0, 6)}` : Colors.text;
   const unranked = s.tier < 3;
