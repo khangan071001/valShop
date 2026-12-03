@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { describeRiotError } from '@/api/riotClient';
@@ -6,7 +7,10 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { getCurrentActUuid, getRankTier, useAssetIndex, type AssetIndex } from '@/services/assetMapper';
+import { useProStore } from '@/services/pro';
 import { useMMR } from '@/services/riotQueries';
+import { updateRankWidget } from '@/services/widgetSync';
+import { formatRiotId, useAuthStore } from '@/store/useAuthStore';
 import type { MMRResponse } from '@/types/riot';
 
 function summarize(mmr: MMRResponse, index: AssetIndex | undefined) {
@@ -31,6 +35,25 @@ export function RankCard() {
   const t = useT();
   const { data: index } = useAssetIndex();
   const mmr = useMMR();
+  const isPro = useProStore((s) => s.isPro);
+  const account = useAuthStore((s) => (s.activePuuid ? s.accounts[s.activePuuid] : undefined));
+
+  // Widget Rank (Android, Pro): cập nhật mỗi khi có dữ liệu rank mới của tài khoản đang dùng.
+  useEffect(() => {
+    if (!mmr.data || !index || !account) return;
+    const s = summarize(mmr.data, index);
+    const tier = getRankTier(s.tier, index);
+    updateRankWidget({
+      account: formatRiotId(account),
+      tierName: tier?.tierName ?? t('Chưa xếp hạng'),
+      color: tier ? `#${tier.color.slice(0, 6)}` : '#ECE8E1',
+      icon: tier?.largeIcon ?? null,
+      rr: s.rr,
+      lastDelta: s.lastDelta ?? null,
+      locked: !isPro,
+      labels: { empty: t('Mở app để tải rank'), locked: t('Widget Rank có trong gói Pro'), last: t('trận vừa rồi') },
+    });
+  }, [mmr.data, index, account, isPro, t]);
 
   if (mmr.isPending) {
     return (

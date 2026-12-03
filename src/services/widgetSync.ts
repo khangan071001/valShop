@@ -92,6 +92,23 @@ export function updateShopWidget(store: StorefrontResponse, account: RiotAccount
   }
 }
 
+/** Android: lưu dữ liệu widget Rank rồi vẽ lại ngay các widget Rank đang có. */
+export function updateRankWidget(props: import('@/widgets/AndroidRankWidget').RankWidgetProps): void {
+  if (Platform.OS !== 'android') return;
+  try {
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    const lib = require('react-native-android-widget') as typeof import('react-native-android-widget');
+    const ui = require('@/widgets/AndroidRankWidget') as typeof import('@/widgets/AndroidRankWidget');
+    /* eslint-enable @typescript-eslint/no-require-imports */
+    ui.saveRankWidgetProps(props);
+    lib
+      .requestWidgetUpdate({ widgetName: ui.RANK_WIDGET_NAME, renderWidget: () => createElement(ui.AndroidRankWidget, { props }) })
+      .catch(() => undefined);
+  } catch {
+    // Bản build chưa có module widget — bỏ qua.
+  }
+}
+
 /** Xóa nội dung widget khi đăng xuất hết tài khoản. */
 export function clearShopWidget(): void {
   const empty: ShopWidgetProps = { account: '', items: [], resetAt: 0, labels: widgetLabels() };

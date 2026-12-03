@@ -180,6 +180,17 @@
               "resizeMode": "horizontal|vertical",
               "previewImage": "./assets/images/widget-preview.png",
               "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "RankWidget",
+              "label": "Rank",
+              "description": "Rank, RR hiện tại và RR trận gần nhất (gói Pro).",
+              "minWidth": "180dp",
+              "minHeight": "70dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/images/widget-rank-preview.png"
             }
           ]
         }
