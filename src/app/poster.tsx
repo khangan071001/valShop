@@ -7,7 +7,7 @@ import { captureRef } from 'react-native-view-shot';
 import { CATEGORY_ORDER } from '@/components/ArsenalFilterSheet';
 import { LoginGate } from '@/components/LoginGate';
 import { ProUpsell } from '@/components/ProUpsell';
-import { CONTENT_TIER, getTierMeta } from '@/constants/currencies';
+import { CONTENT_TIER, getTierMeta, isDefaultSkin } from '@/constants/currencies';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
@@ -73,13 +73,13 @@ function PosterContent() {
     const tiles: (Tile & { order: number })[] = [];
     for (const g of loadout.data.Guns) {
       const weapon = weaponById.get(g.ID);
-      if (!weapon || weapon.defaultSkinUuid === g.SkinID) continue;
       const levelUuid = index.levelUuidBySkinUuid[g.SkinID];
       const skin = levelUuid ? index.skinsByLevel[levelUuid] : undefined;
+      if (!weapon || isDefaultSkin(g.SkinID, weapon.defaultSkinUuid, skin?.themeUuid)) continue;
       const chroma = skin?.chromas.find((c) => c.uuid === g.ChromaID);
       tiles.push({
         key: g.ID,
-        label: skin?.displayName ?? weapon.displayName,
+        label: skin?.displayName ?? t('Skin mới — chưa có dữ liệu'),
         image: chroma?.fullRender ?? chroma?.displayIcon ?? skin?.displayIcon ?? weapon.displayIcon,
         color: getTierMeta(skin?.contentTierUuid)?.color ?? '#5D6B74',
         order: CATEGORY_ORDER.indexOf(weapon.category) * 100 + weapon.displayName.charCodeAt(0),
@@ -89,7 +89,7 @@ function PosterContent() {
     const card = index.playerCards[loadout.data.Identity.PlayerCardID];
     const title = index.playerTitles[loadout.data.Identity.PlayerTitleID];
     return { tiles: tiles.slice(0, 12), card: card?.wideArt ?? null, title: title?.titleText ?? null };
-  }, [index, loadout.data]);
+  }, [index, loadout.data, t]);
 
   const collectionView = useMemo(() => {
     if (!index || !owned.ready) return null;

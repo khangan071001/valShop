@@ -91,7 +91,7 @@ function ContractCard({ title, view }: { title: string; view: ContractView }) {
           <Text style={styles.contractName}>{view.def.displayName}</Text>
           <Text style={styles.muted}>
             {t('Cấp {level}/{max} · tổng {xp} XP', {
-              level: view.level,
+              level: Math.min(view.level, view.maxLevel),
               max: view.maxLevel,
               xp: view.totalXp.toLocaleString(locale),
             })}
@@ -111,7 +111,13 @@ function ContractCard({ title, view }: { title: string; view: ContractView }) {
           <ProgressBar value={view.progress / view.needed} color={Colors.owned} />
         </>
       )}
-      {done && <Text style={[styles.muted, { color: Colors.owned }]}>{t('✓ Đã hoàn thành')}</Text>}
+      {done && (
+        <Text style={[styles.muted, { color: Colors.owned }]}>
+          {view.level > view.maxLevel
+            ? t('✓ Đã hoàn thành · thêm {n} cấp phần thưởng sau cấp {max}', { n: view.level - view.maxLevel, max: view.maxLevel })
+            : t('✓ Đã hoàn thành')}
+        </Text>
+      )}
     </View>
   );
 }

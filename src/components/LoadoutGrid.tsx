@@ -6,9 +6,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { describeRiotError } from '@/api/riotClient';
 import { CATEGORY_LABEL, CATEGORY_ORDER } from '@/components/ArsenalFilterSheet';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { getTierMeta } from '@/constants/currencies';
+import { getTierMeta, isDefaultSkin } from '@/constants/currencies';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
-import { useT } from '@/i18n';
+import { translate, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
 import { useLoadout } from '@/services/riotQueries';
 
@@ -33,9 +33,10 @@ export function LoadoutGrid() {
         id: g.ID,
         weaponName: weapon?.displayName ?? '?',
         category: weapon?.category ?? '',
-        isDefault: weapon?.defaultSkinUuid === g.SkinID,
+        isDefault: isDefaultSkin(g.SkinID, weapon?.defaultSkinUuid, skin?.themeUuid),
         levelUuid,
-        skinName: skin?.displayName ?? weapon?.displayName ?? '?',
+        // Skin không có trong dữ liệu valorant-api (Riot vừa phát hành) → ghi rõ, không lấy tên súng làm tên skin.
+        skinName: skin?.displayName ?? (levelUuid ? weapon?.displayName : translate('Skin mới — chưa có dữ liệu')) ?? '?',
         image: chroma?.fullRender ?? chroma?.displayIcon ?? skin?.displayIcon ?? weapon?.displayIcon ?? null,
         tierColor: getTierMeta(skin?.contentTierUuid)?.color,
         buddyIcon: buddy?.displayIcon ?? null,

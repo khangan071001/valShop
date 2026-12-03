@@ -37,6 +37,14 @@ export const CONTENT_TIER = {
   ULTRA: { uuid: '411e4a55-4e59-7757-41f0-86a53f101bb5', name: 'Ultra', rank: 4, color: '#FAD663' },
 } as const;
 
+/** Chủ đề "Standard" của valorant-api: mọi skin mặc định (kể cả dao) đều thuộc chủ đề này. */
+export const STANDARD_THEME_UUID = '5a629df4-4765-0214-bd40-fbb96542941f';
+
+/** Skin mặc định của súng (so mã không phân biệt hoa/thường, hoặc thuộc chủ đề Standard). */
+export function isDefaultSkin(skinId: string, defaultSkinUuid: string | undefined, themeUuid: string | null | undefined): boolean {
+  return skinId.toLowerCase() === defaultSkinUuid?.toLowerCase() || themeUuid === STANDARD_THEME_UUID;
+}
+
 export type ContentTierKey = keyof typeof CONTENT_TIER;
 
 const TIER_BY_UUID: Record<string, (typeof CONTENT_TIER)[ContentTierKey]> = Object.fromEntries(

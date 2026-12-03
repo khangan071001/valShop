@@ -292,6 +292,8 @@ export const EN: Record<string, string> = {
   'Vật phẩm': 'Item',
   'Vật phẩm không xác định': 'Unknown item',
   'Skin súng mới': 'New weapon skin',
+  'Skin mới — chưa có dữ liệu': 'New skin — no data yet',
+  '✓ Đã hoàn thành · thêm {n} cấp phần thưởng sau cấp {max}': '✓ Completed · {n} bonus levels past level {max}',
   'Phân tích map, đặc vụ, súng, clutch & RR cả mùa': 'Map, agent, weapon, clutch & full-Act RR analysis',
   'TẤN CÔNG / PHÒNG THỦ': 'ATTACK / DEFENSE',
   'Tấn công': 'Attack',
