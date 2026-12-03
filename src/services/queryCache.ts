@@ -1,4 +1,5 @@
 import { appStorage, readJSON, writeJSON } from '@/services/storage';
+import { getAuthSnapshot } from '@/store/useAuthStore';
 
 /**
  * Cache bền (MMKV, đã mã hóa) cho dữ liệu Riot để mở app là thấy ngay dữ liệu lần trước,
@@ -24,7 +25,8 @@ export function readQueryCache<T>(kind: string, puuid: string | null, shard: str
 }
 
 export function writeQueryCache<T>(kind: string, puuid: string | null, shard: string, data: T): void {
-  if (!puuid) return;
+  // Request trả về SAU khi tài khoản đã đăng xuất → không ghi lại dữ liệu vừa bị xóa.
+  if (!puuid || !getAuthSnapshot().accounts[puuid]) return;
   const k = key(kind, puuid, shard);
   const entry: Entry<T> = { t: Date.now(), data };
   memo.set(k, entry);

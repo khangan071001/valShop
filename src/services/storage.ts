@@ -36,7 +36,11 @@ function openAppStorage(): MMKV {
     key = SecureStore.getItem(APP_KEY_NAME, KEY_OPTIONS);
   } catch {
     // Keychain chưa sẵn sàng (máy chưa mở khóa lần nào sau khi bật): dùng store tạm, KHÔNG đụng file thật.
-    return createMMKV({ id: `${APP_STORE_ID}-volatile` });
+    // Store tạm được xóa mỗi lần mở và mã hóa bằng khóa ngẫu nhiên chỉ sống trong phiên chạy này → không để lại
+    // dữ liệu dạng chữ thường trên đĩa, và lần chạy sau cũng không đọc lại được.
+    const volatileId = `${APP_STORE_ID}-volatile`;
+    if (existsMMKV(volatileId)) deleteMMKV(volatileId);
+    return createMMKV({ id: volatileId, encryptionKey: newKey(), encryptionType: 'AES-256' });
   }
   if (key) return createMMKV({ id: APP_STORE_ID, encryptionKey: key, encryptionType: 'AES-256' });
 

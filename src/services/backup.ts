@@ -2,8 +2,11 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
 import { translate, useLanguageStore } from '@/i18n';
+import { useCrosshairLibrary } from '@/services/crosshair';
 import { appStorage } from '@/services/storage';
+import { useAccessoryWishlistStore } from '@/store/useAccessoryWishlistStore';
 import { useGoalStore } from '@/store/useGoalStore';
+import { useShopRulesStore } from '@/store/useShopRulesStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
 
 /**
@@ -36,6 +39,41 @@ interface BackupFile {
   version: number;
   exportedAt: string;
   data: Record<string, string>;
+}
+
+/** Các store zustand được sao lưu (tên khóa MMKV → store) — để kiểm tra kiểu dữ liệu và nạp lại sau khi khôi phục. */
+const STORES = {
+  wishlist: useWishlistStore,
+  language: useLanguageStore,
+  goal: useGoalStore,
+  shopRules: useShopRulesStore,
+  accessoryWishlist: useAccessoryWishlistStore,
+  crosshairs: useCrosshairLibrary,
+} as const;
+
+/**
+ * File sửa tay / hỏng (vd. `"skinLevelUuids": null`) sẽ làm app lỗi mỗi lần mở → chỉ nhận giá trị là JSON hợp lệ,
+ * và với store zustand thì mỗi trường phải cùng kiểu (mảng / chuỗi / số / true-false) với store hiện tại.
+ */
+function isValidValue(key: string, value: string): boolean {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return false;
+  }
+  const store = STORES[key as keyof typeof STORES];
+  if (!store) return parsed !== null && typeof parsed === 'object';
+  const state = (parsed as { state?: unknown } | null)?.state;
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return false;
+  const current = store.getState() as unknown as Record<string, unknown>;
+  return Object.entries(state).every(([field, v]) => {
+    if (!(field in current) || typeof current[field] === 'function') return true; // trường thừa: zustand bỏ qua khi dùng
+    const cur = current[field];
+    if (Array.isArray(cur)) return Array.isArray(v);
+    if (cur === null || typeof cur === 'object') return v === null || (typeof v === 'object' && !Array.isArray(v));
+    return typeof v === typeof cur;
+  });
 }
 
 /** Khóa kết thúc bằng ':' là tiền tố (theo tài khoản); các khóa còn lại phải trùng khớp đúng. */
@@ -88,15 +126,11 @@ export async function importBackup(): Promise<number | null> {
 
   let restored = 0;
   for (const [key, value] of Object.entries(backup.data)) {
-    if (!isAllowed(key) || typeof value !== 'string') continue;
+    if (!isAllowed(key) || typeof value !== 'string' || !isValidValue(key, value)) continue;
     appStorage.set(key, value);
     restored++;
   }
   // Nạp lại các store đang chạy từ dữ liệu vừa ghi (lịch sử shop tự cập nhật qua MMKV listener).
-  await Promise.all([
-    useWishlistStore.persist.rehydrate(),
-    useLanguageStore.persist.rehydrate(),
-    useGoalStore.persist.rehydrate(),
-  ]);
+  await Promise.all(Object.values(STORES).map((s) => s.persist.rehydrate()));
   return restored;
 }

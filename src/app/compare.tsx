@@ -92,7 +92,8 @@ function useSkinFacts(entry: Entry | undefined) {
     const { skin, levelUuid } = entry;
     let seenPrice: number | null = null;
     for (const snap of history) {
-      const o = snap.offers.find((x) => x.levelUuid === levelUuid) ?? snap.nightMarket?.find((x) => x.levelUuid === levelUuid);
+      // Chỉ giá shop hằng ngày — giá Chợ Đêm là giá đã giảm, không phải giá thật của skin.
+      const o = snap.offers.find((x) => x.levelUuid === levelUuid);
       if (o) {
         seenPrice = o.price;
         break;

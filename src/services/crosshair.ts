@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { translate } from '@/i18n';
 import { mmkvStateStorage } from '@/services/storage';
 
 /** Thông số tâm ngắm chính (phần "P" trong mã crosshair của VALORANT) mà app hỗ trợ. */
@@ -38,7 +39,7 @@ export const APP_DEFAULT: Crosshair = {
   outer: false,
 };
 
-const SUPPORTED_COLORS = new Set([0, 1, 4, 5, 6, 7]);
+const SUPPORTED_COLORS = new Set([0, 1, 2, 3, 4, 5, 6, 7]);
 
 /** Mã crosshair (Cài đặt › Tâm ngắm › Nhập hồ sơ). Ghi rõ mọi thông số để không phụ thuộc giá trị mặc định. */
 export function buildCrosshairCode(ch: Crosshair): string {
@@ -156,7 +157,7 @@ export const useCrosshairLibrary = create<LibraryState>()(
       save: (name, crosshair) => {
         const { items } = get();
         if (items.length >= MAX_SAVED) return false;
-        set({ items: [{ id: `${Date.now().toString(36)}${items.length}`, name: name.trim() || 'Tâm ngắm', crosshair }, ...items] });
+        set({ items: [{ id: `${Date.now().toString(36)}${items.length}`, name: name.trim() || translate('Tâm ngắm'), crosshair }, ...items] });
         return true;
       },
       remove: (id) => set((s) => ({ items: s.items.filter((x) => x.id !== id) })),

@@ -42,6 +42,7 @@ export function buildRankWidgetProps(
     color: tier ? `#${tier.color.slice(0, 6)}` : '#ECE8E1',
     icon: tier?.largeIcon ?? null,
     rr: s.rr,
+    uncapped: s.tier >= 24, // Bất Tử 1 trở lên
     lastDelta: s.lastDelta ?? null,
     locked: !isPro,
     labels: {
@@ -72,6 +73,20 @@ export function useRankWidgetSync() {
     const sync = async () => {
       // Widget Rank tên 'RankWidget' (xem app.json) — so sánh chuỗi để khỏi nạp module widget khi không cần.
       if (!(await hasAndroidWidget('RankWidget')) || cancelled) return;
+      if (!isPro) {
+        // Không phải Pro: chỉ vẽ trạng thái khóa, không gọi API Riot.
+        updateRankWidget({
+          account: formatRiotId(account),
+          tierName: '',
+          color: '#ECE8E1',
+          icon: null,
+          rr: 0,
+          lastDelta: null,
+          locked: true,
+          labels: { empty: translate('Mở app để tải rank'), locked: translate('Widget Rank có trong gói Pro'), last: '' },
+        });
+        return;
+      }
       const mmr = await queryClient.fetchQuery({
         queryKey: riotQueryKeys.mmr(puuid, shard),
         queryFn: async () => {

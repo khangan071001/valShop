@@ -17,6 +17,8 @@ export interface RankWidgetProps {
   color: string;
   icon: string | null;
   rr: number;
+  /** Bất Tử trở lên: RR không có mốc 100. */
+  uncapped?: boolean;
   lastDelta: number | null;
   /** Đã khóa vì không còn Pro. */
   locked: boolean;
@@ -78,7 +80,7 @@ export function AndroidRankWidget({ props }: { props: RankWidgetProps | null }) 
       ) : null}
       <FlexWidget style={{ flexDirection: 'column', flex: 1, flexGap: 2 }}>
         <TextWidget text={props.tierName} maxLines={1} truncate="END" style={{ color, fontSize: 18, fontWeight: '900' }} />
-        <TextWidget text={`${props.rr} / 100 RR`} style={{ color: TEXT, fontSize: 14, fontWeight: '700' }} />
+        <TextWidget text={props.uncapped ? `${props.rr} RR` : `${props.rr} / 100 RR`} style={{ color: TEXT, fontSize: 14, fontWeight: '700' }} />
         {delta !== null && delta !== 0 ? (
           <TextWidget
             text={`${delta > 0 ? '+' : ''}${delta} RR ${props.labels.last}`}

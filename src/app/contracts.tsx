@@ -9,7 +9,7 @@ import { BattlePassCalculator } from '@/components/BattlePassCalculator';
 import { CountdownTimer } from '@/components/CountdownTimer';
 import { LoginGate } from '@/components/LoginGate';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { translate, useLocale, useT } from '@/i18n';
+import { translate, useLanguageStore, useLocale, useT, type Lang } from '@/i18n';
 import { getCurrentActUuid, useAssetIndex, type AssetIndex } from '@/services/assetMapper';
 import { getBattlePassSnapshot } from '@/services/battlePass';
 import { useProStore } from '@/services/pro';
@@ -49,7 +49,7 @@ function buildContract(
   };
 }
 
-function buildMissions(index: AssetIndex, data: ContractsResponse) {
+function buildMissions(index: AssetIndex, data: ContractsResponse, lang: Lang) {
   const groups = new Map<string, { id: string; title: string; xp: number; progress: number; goal: number; done: boolean; expires: number }[]>();
   for (const m of data.Missions) {
     const def = index.missions[m.ID];
@@ -61,7 +61,7 @@ function buildMissions(index: AssetIndex, data: ContractsResponse) {
     const list = groups.get(label) ?? [];
     list.push({
       id: m.ID,
-      title: def?.title ?? translate('Nhiệm vụ'),
+      title: def?.title ?? translate('Nhiệm vụ', undefined, lang),
       xp: def?.xpGrant ?? 0,
       progress: m.Complete ? goal : progress,
       goal,
@@ -147,6 +147,7 @@ function ContractsContent() {
     );
   }, [index, query.data, account, isPro, t]);
 
+  const lang = useLanguageStore((s) => s.lang);
   const view = useMemo(() => {
     if (!index || !query.data) return null;
     const actUuid = getCurrentActUuid(undefined, index);
@@ -154,7 +155,7 @@ function ContractsContent() {
       (c) => c.relationType === 'Season' && c.relationUuid === actUuid,
     );
     const special = query.data.ActiveSpecialContract ? index.contracts[query.data.ActiveSpecialContract] : undefined;
-    const missions = buildMissions(index, query.data);
+    const missions = buildMissions(index, query.data, lang);
     const weekly = missions.find(([label]) => label === 'NHIỆM VỤ TUẦN')?.[1] ?? [];
     const act = index.seasons.find((s) => s.uuid === actUuid);
     return {
@@ -167,7 +168,7 @@ function ContractsContent() {
         ? Date.parse(query.data.MissionMetadata.WeeklyRefillTime)
         : null,
     };
-  }, [index, query.data]);
+  }, [index, query.data, lang]);
 
   if (query.isPending || !index) return <ActivityIndicator color={Colors.accent} size="large" style={styles.loader} />;
   if (query.isError && !query.data) {

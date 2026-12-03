@@ -13,6 +13,9 @@ import { useMMR } from '@/services/riotQueries';
 import { updateRankWidget } from '@/services/widgetSync';
 import { useAuthStore } from '@/store/useAuthStore';
 
+/** Bậc rank Bất Tử 1 trở lên (24 = Bất Tử 1 … 27 = Tỏa Sáng). */
+const IMMORTAL_TIER = 24;
+
 export function RankCard() {
   const t = useT();
   const { data: index } = useAssetIndex();
@@ -65,7 +68,8 @@ export function RankCard() {
             <View style={styles.rrRow}>
               <Text style={styles.rr}>
                 {s.rr}
-                <Text style={styles.rrMax}> / 100 RR</Text>
+                {/* Bất Tử / Tỏa Sáng không có mốc 100 RR (RR tích lũy, có thể > 100). */}
+                <Text style={styles.rrMax}>{s.tier >= IMMORTAL_TIER ? ' RR' : ' / 100 RR'}</Text>
               </Text>
               {delta !== 0 && (
                 <View style={[styles.delta, { backgroundColor: (delta > 0 ? Colors.win : Colors.loss) + '26' }]}>

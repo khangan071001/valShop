@@ -193,6 +193,14 @@ function CollectionsContent() {
       </View>
     );
   }
+  // Không tải được danh sách skin đã sở hữu (mất mạng, 429, hết phiên) mà chưa có cache → báo lỗi, không quay mãi.
+  if (owned.isError && !owned.data) {
+    return (
+      <View style={styles.center}>
+        <ErrorState message={describeRiotError(owned.error)} onRetry={() => owned.refetch()} />
+      </View>
+    );
+  }
 
   if (sets.length === 0) {
     return (

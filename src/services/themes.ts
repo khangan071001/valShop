@@ -14,6 +14,7 @@ async function fetchThemes(lang: string): Promise<ThemeNames> {
   const names: ThemeNames = {};
   for (const t of list) if (t.displayName) names[t.uuid] = t.displayName;
   writeJSON(assetStorage, key(lang), names);
+  assetStorage.set(`${key(lang)}:t`, String(Date.now()));
   return names;
 }
 
@@ -23,6 +24,8 @@ export function useThemeNames() {
     queryKey: ['themes', lang],
     queryFn: () => fetchThemes(lang),
     initialData: () => readJSON<ThemeNames>(assetStorage, key(lang)),
+    // Thời điểm tải cache thật (không có → coi như cũ) để dòng skin mới vẫn được cập nhật sau 24 giờ.
+    initialDataUpdatedAt: () => Number(assetStorage.getString(`${key(lang)}:t`) ?? 0),
     staleTime: 24 * 60 * 60 * 1000,
     gcTime: Infinity,
   });

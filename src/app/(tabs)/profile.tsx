@@ -21,6 +21,7 @@ import { useLocale, useT } from '@/i18n';
 import { useOwnedItems } from '@/services/ownedItems';
 import { useLoadout, useMMR, useRRHistory, useWallet } from '@/services/riotQueries';
 import { useAuthStore } from '@/store/useAuthStore';
+import { useProStore } from '@/services/pro';
 
 function ProfileContent() {
   const t = useT();
@@ -31,6 +32,7 @@ function ProfileContent() {
   const loadout = useLoadout();
   const owned = useOwnedItems();
   const rrHistory = useRRHistory();
+  const isPro = useProStore((s) => s.isPro);
 
   const refreshing = wallet.isRefetching || mmr.isRefetching || loadout.isRefetching || owned.isRefetching || rrHistory.isRefetching;
   const refresh = () => {
@@ -38,7 +40,8 @@ function ProfileContent() {
     mmr.refetch();
     loadout.refetch();
     owned.refetch();
-    rrHistory.refetch();
+    // refetch() bỏ qua `enabled` → tự chặn để bản miễn phí không gọi API tiến trình RR (tính năng Pro).
+    if (isPro) rrHistory.refetch();
   };
 
   return (

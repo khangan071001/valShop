@@ -18,7 +18,7 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useT } from '@/i18n';
 
 /** Domain được phép hiển thị ở trang chính của WebView đăng nhập. */
-const TRUSTED_LOGIN_HOSTS = [/(^|.)riotgames.com$/i, /(^|.)playvalorant.com$/i, /(^|.)riotcdn.net$/i];
+const TRUSTED_LOGIN_HOSTS = [/(^|\.)riotgames\.com$/i, /(^|\.)playvalorant\.com$/i, /(^|\.)riotcdn\.net$/i];
 
 function isTrustedLoginUrl(url: string): boolean {
   if (url === 'about:blank') return true;

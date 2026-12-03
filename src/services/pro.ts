@@ -69,17 +69,24 @@ function setEntitled(value: boolean) {
   useProStore.setState({ isPro: value || dev });
 }
 
-const isProPurchase = (p: Purchase) =>
-  (p.productId === PRO_PRODUCT_ID || (p as { ids?: string[] | null }).ids?.includes(PRO_PRODUCT_ID) === true) &&
-  p.purchaseState === 'purchased';
+const isProProduct = (p: Purchase) =>
+  p.productId === PRO_PRODUCT_ID || (p as { ids?: string[] | null }).ids?.includes(PRO_PRODUCT_ID) === true;
+const isProPurchase = (p: Purchase) => isProProduct(p) && p.purchaseState === 'purchased';
 
 /**
  * Đối chiếu với cửa hàng: StoreKit 2 / Play Billing chỉ trả về giao dịch đã được nền tảng xác minh chữ ký.
  * Không thấy giao dịch Pro → thu hồi quyền (vd. đã hoàn tiền).
  */
 async function refreshEntitlement(): Promise<void> {
-  const purchases = await getAvailablePurchases();
-  setEntitled((purchases ?? []).some(isProPurchase));
+  const purchases = (await getAvailablePurchases()) ?? [];
+  setEntitled(purchases.some(isProPurchase));
+  // Google tự HOÀN TIỀN giao dịch chưa được xác nhận sau 3 ngày (vd. app bị tắt ngay sau khi mua,
+  // trước khi kịp finishTransaction) → xác nhận bù ở đây.
+  for (const p of purchases) {
+    if (isProPurchase(p) && (p as { isAcknowledgedAndroid?: boolean | null }).isAcknowledgedAndroid === false) {
+      await finishTransaction({ purchase: p, isConsumable: false }).catch(() => undefined);
+    }
+  }
 }
 
 let started = false;
@@ -101,13 +108,16 @@ export async function startPro(): Promise<void> {
 
   subs = [
     purchaseUpdatedListener(async (purchase) => {
-      if (!isProPurchase(purchase)) return;
-      try {
-        await finishTransaction({ purchase, isConsumable: false });
-      } finally {
-        setEntitled(true);
-        useProStore.setState({ busy: null, error: null });
+      if (!isProProduct(purchase)) return;
+      if (purchase.purchaseState !== 'purchased') {
+        // Thanh toán đang chờ (vd. trả tiền mặt tại cửa hàng tiện lợi): mở lại nút mua, Pro tự mở khi Google xác nhận.
+        useProStore.setState({ busy: null, error: translate('Giao dịch đang chờ thanh toán — Pro sẽ tự mở khi hoàn tất.') });
+        return;
       }
+      setEntitled(true);
+      useProStore.setState({ busy: null, error: null });
+      // Lỗi xác nhận không làm mất Pro: lần mở app sau refreshEntitlement() sẽ xác nhận bù.
+      await finishTransaction({ purchase, isConsumable: false }).catch(() => undefined);
     }),
     purchaseErrorListener((error) => {
       useProStore.setState({

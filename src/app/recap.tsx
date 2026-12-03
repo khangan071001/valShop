@@ -6,7 +6,7 @@ import { captureRef } from 'react-native-view-shot';
 
 import { EmptyState } from '@/components/ui/StateView';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
-import { useT } from '@/i18n';
+import { formatNumber, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
 import { availableMonths, buildRecap } from '@/services/recap';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -116,7 +116,7 @@ export default function RecapScreen() {
                 <Text style={styles.strong} numberOfLines={1}>
                   {skin.displayName}
                 </Text>
-                <Text style={styles.muted}>{recap.priciest.price.toLocaleString('vi-VN')} VP</Text>
+                <Text style={styles.muted}>{formatNumber(recap.priciest.price)} VP</Text>
               </View>
             </View>
           </View>

@@ -90,7 +90,8 @@ function buildView(details: MatchDetailsResponse, puuid: string, index: AssetInd
   const isTeamGame = teams.length === 2 && !!me;
   const myTeam = isTeamGame ? teams.find((t) => t.teamId === me!.teamId) : undefined;
   const enemyTeam = isTeamGame ? teams.find((t) => t.teamId !== me!.teamId) : undefined;
-  const result = !myTeam || !enemyTeam ? null : myTeam.roundsWon === enemyTeam.roundsWon ? 'draw' : myTeam.won ? 'win' : 'loss';
+  // Xét cờ thắng trước: trận đầu hàng có thể kết thúc khi tỉ số đang hòa.
+  const result = !myTeam || !enemyTeam ? null : myTeam.won ? 'win' : enemyTeam.won ? 'loss' : 'draw';
 
   return {
     map: index?.mapsByUrl[details.matchInfo.mapId],

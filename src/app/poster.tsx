@@ -16,6 +16,8 @@ import { useOwnedItems } from '@/services/ownedItems';
 import { useProStore } from '@/services/pro';
 import { useLoadout } from '@/services/riotQueries';
 import { formatRiotId, useAuthStore } from '@/store/useAuthStore';
+import { describeRiotError } from '@/api/riotClient';
+import { ErrorState } from '@/components/ui/StateView';
 
 type Mode = 'loadout' | 'collection';
 
@@ -123,6 +125,9 @@ function PosterContent() {
   };
 
   const ready = mode === 'loadout' ? !!loadoutView : !!collectionView;
+  // Lỗi tải (mất mạng, 429, hết phiên) mà chưa có dữ liệu → hiện lỗi + thử lại thay vì quay mãi.
+  const source = mode === 'loadout' ? loadout : owned;
+  const failed = !ready && source.isError && !source.data;
   const empty = mode === 'loadout' ? loadoutView?.tiles.length === 0 : collectionView?.count === 0;
 
   return (
@@ -139,7 +144,9 @@ function PosterContent() {
 
       {/* Poster — phần được chụp thành ảnh */}
       <View ref={posterRef} collapsable={false} style={[styles.poster, { backgroundColor: tpl.bg, borderColor: tpl.accent + '55' }]}>
-        {!ready ? (
+        {failed ? (
+          <ErrorState message={describeRiotError(source.error)} onRetry={() => source.refetch()} />
+        ) : !ready ? (
           <ActivityIndicator color={tpl.accent} style={styles.loader} />
         ) : mode === 'loadout' && loadoutView ? (
           <>

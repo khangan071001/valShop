@@ -31,6 +31,23 @@ export interface WalletBalances {
  * Mọi endpoint nhận `puuid` và GHIM nó vào request (`_puuid`): token, shard và URL đều thuộc đúng
  * tài khoản đó, kể cả khi người dùng đổi tài khoản giữa lúc request/thử lại đang chạy.
  */
+const MATCH_CONCURRENCY = 4;
+const matchInflight = new Map<string, Promise<MatchDetailsResponse>>();
+let matchActive = 0;
+const matchQueue: (() => void)[] = [];
+
+/** Hàng đợi đơn giản: chạy `fn` khi còn chỗ trống trong MATCH_CONCURRENCY. */
+async function withMatchSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (matchActive >= MATCH_CONCURRENCY) await new Promise<void>((resolve) => matchQueue.push(resolve));
+  matchActive++;
+  try {
+    return await fn();
+  } finally {
+    matchActive--;
+    matchQueue.shift()?.();
+  }
+}
+
 export const riotEndpoints = {
   /** Shop hằng ngày, Bundle, Phụ kiện và Chợ Đêm (BonusStore). */
   async getStorefront(puuid?: string | null): Promise<StorefrontResponse> {
@@ -74,10 +91,18 @@ export const riotEndpoints = {
     return res.data;
   },
 
-  async getMatchDetails(matchId: string, puuid?: string | null): Promise<MatchDetailsResponse> {
+  getMatchDetails(matchId: string, puuid?: string | null): Promise<MatchDetailsResponse> {
     const id = requirePuuid(puuid);
-    const res = await riotClient.get<MatchDetailsResponse>(`/match-details/v1/matches/${matchId}`, { _puuid: id });
-    return res.data;
+    // Tóm tắt trận + phân tích sâu + màn chi tiết cùng cần một trận → gộp lần tải trùng đang chạy dở,
+    // và chỉ cho tối đa MATCH_CONCURRENCY request chi tiết trận chạy cùng lúc (tránh dồn ~30 request → 429).
+    const key = `${id}:${matchId}`;
+    const pending = matchInflight.get(key);
+    if (pending) return pending;
+    const task = withMatchSlot(() =>
+      riotClient.get<MatchDetailsResponse>(`/match-details/v1/matches/${matchId}`, { _puuid: id }).then((r) => r.data),
+    ).finally(() => matchInflight.delete(key));
+    matchInflight.set(key, task);
+    return task;
   },
 
   /** Tiến độ Battle Pass / hợp đồng đặc vụ và nhiệm vụ ngày/tuần. */

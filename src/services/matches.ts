@@ -54,8 +54,8 @@ function summarize(details: MatchDetailsResponse, puuid: string): MatchSummary |
 
   let result: MatchSummary['result'] = null;
   if (isTeamGame) {
-    if (myTeam.roundsWon === enemy.roundsWon) result = 'draw';
-    else result = myTeam.won ? 'win' : 'loss';
+    // Xét cờ thắng của Riot trước: trận đầu hàng có thể kết thúc khi tỉ số đang hòa.
+    result = myTeam.won ? 'win' : enemy.won ? 'loss' : 'draw';
   }
 
   const ranked = [...details.players].sort((a, b) => (b.stats?.score ?? 0) - (a.stats?.score ?? 0));
@@ -116,7 +116,6 @@ export function useRecentMatches(limit = 15) {
       queryFn: () => getMatchSummary(puuid!, id),
       enabled,
       staleTime: Infinity,
-      retry: 1,
     })),
   });
 

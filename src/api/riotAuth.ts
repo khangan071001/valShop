@@ -210,6 +210,8 @@ async function reauthWithSsid(puuid: string, current: RiotSession): Promise<Riot
     entitlementsToken,
     expiresAt: Date.now() + tokens.expiresIn * 1000,
   };
+  // Người dùng đăng xuất trong lúc đang làm mới phiên → KHÔNG ghi token trở lại Keychain.
+  if (!getAuthSnapshot().accounts[puuid]) throw new SessionExpiredError();
   await saveSession(puuid, next);
   return next;
 }
@@ -234,6 +236,11 @@ function expireAccount(puuid: string): Promise<void> {
     const account = getAuthSnapshot().accounts[puuid];
     if (!account) return; // đã gỡ bởi lần gọi trước
     await logout(puuid, { purgeData: false });
+    // Tài khoản cuối cùng hết phiên (kể cả lúc chạy nền) → xóa nội dung widget, không để lộ Riot ID/rank cũ.
+    if (Object.keys(getAuthSnapshot().accounts).length === 0) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports -- nạp lười, tránh vòng import
+      (require('@/services/widgetSync') as typeof import('@/services/widgetSync')).clearShopWidget();
+    }
     expiredListeners.forEach((l) => l(formatRiotId(account)));
   })().finally(() => expiring.delete(puuid));
   expiring.set(puuid, task);
@@ -301,10 +308,11 @@ function purgeAccountData(puuid: string): void {
 export async function logout(puuid?: string, options: { purgeData?: boolean } = {}): Promise<void> {
   const id = puuid ?? getAuthSnapshot().activePuuid;
   if (!id) return;
+  // Gỡ khỏi danh sách TRƯỚC: request / làm mới phiên đang chạy dở sẽ thấy tài khoản không còn và không ghi lại gì.
+  useAuthStore.getState().removeAccount(id);
   await clearSession(id);
   // Phiên hết hạn tự động thì GIỮ lịch sử (đăng nhập lại sẽ thấy tiếp); chỉ xóa khi người dùng tự đăng xuất.
   if (options.purgeData ?? true) purgeAccountData(id);
-  useAuthStore.getState().removeAccount(id);
   if (getAccounts().length === 0) await clearWebViewCookies();
 }
 

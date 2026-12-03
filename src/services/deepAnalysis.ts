@@ -131,7 +131,6 @@ export function useDeepMatches(matchIds: string[]) {
       queryFn: () => getDeepMatch(puuid!, id),
       enabled: !!puuid && isPro,
       staleTime: Infinity,
-      retry: 1,
     })),
   });
   const data = results.map((r) => r.data).filter((d): d is DeepMatch => !!d);

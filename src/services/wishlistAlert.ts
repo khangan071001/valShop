@@ -248,9 +248,18 @@ async function checkAccount(account: RiotAccount, opts: CheckOptions): Promise<A
   if (wishlistDue && storeShopDate(store, now) === shopDateKey()) {
     appStorage.set(lastCheckedKey(account.puuid), shopDateKey());
     result.daily = store.SkinsPanelLayout.SingleItemOffers.filter((id) => opts.wishlist.has(id));
-    result.night = (store.BonusStore?.BonusStoreOffers ?? [])
-      .map((o) => o.Offer.Rewards[0]?.ItemID)
-      .filter((id): id is string => !!id && opts.wishlist.has(id) && !result.daily.includes(id));
+    // Chợ Đêm kéo dài ~2 tuần: mỗi thẻ chỉ báo MỘT lần (trừ khi bấm "Kiểm tra ngay").
+    const nightKey = `alerts.nightWish.${account.puuid}`;
+    const nightSeen = new Set(readJSON<string[]>(appStorage, nightKey) ?? []);
+    const nightHits = (store.BonusStore?.BonusStoreOffers ?? []).filter((o) => {
+      const id = o.Offer.Rewards[0]?.ItemID;
+      return !!id && opts.wishlist.has(id) && !result.daily.includes(id) && (opts.force || !nightSeen.has(o.BonusOfferID));
+    });
+    result.night = nightHits.map((o) => o.Offer.Rewards[0]!.ItemID);
+    if (nightHits.length > 0) {
+      nightHits.forEach((o) => nightSeen.add(o.BonusOfferID));
+      writeJSON(appStorage, nightKey, [...nightSeen].slice(-60));
+    }
     if (opts.rules.length > 0) {
       const owned = readJSON<{ skinLevels: string[] }>(appStorage, `owned:${account.puuid}`);
       const ownedSet = owned ? new Set(owned.skinLevels) : null;
@@ -296,7 +305,16 @@ async function notify(title: string, body: string, data: Record<string, string>)
  * - Bundle mới.
  * `force` bỏ qua giới hạn thời gian (nút "Kiểm tra ngay").
  */
-export async function runWishlistCheck(force = false): Promise<CheckResult> {
+// Các lần kiểm tra (mở app, quay lại app, tác vụ nền, nút "Kiểm tra ngay") chạy NỐI TIẾP: lần sau thấy dấu
+// "đã kiểm tra" của lần trước → không bắn trùng thông báo khi hai lần kiểm tra chồng nhau.
+let queue: Promise<unknown> = Promise.resolve();
+export function runWishlistCheck(force = false): Promise<CheckResult> {
+  const run = queue.catch(() => undefined).then(() => runWishlistCheckOnce(force));
+  queue = run;
+  return run;
+}
+
+async function runWishlistCheckOnce(force: boolean): Promise<CheckResult> {
   const accounts = getAccounts();
   const settings = useWishlistStore.getState();
   if (accounts.length === 0 || (!force && !anyShopAlertEnabled(settings))) return 'skipped';
@@ -396,14 +414,15 @@ export async function runWishlistCheck(force = false): Promise<CheckResult> {
  * người dùng có mở app (có dữ liệu để tổng kết).
  */
 function notifyMonthlyRecap(now = new Date()): boolean {
-  const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const prevKey = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+  // Tính theo tháng UTC — cùng mốc với ngày shop / streak.days (shop Riot đổi lúc 00:00 UTC).
+  const prev = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  const prevKey = `${prev.getUTCFullYear()}-${String(prev.getUTCMonth() + 1).padStart(2, '0')}`;
   if (appStorage.getString('recap.notified') === prevKey) return false;
   const opened = readJSON<string[]>(appStorage, 'streak.days') ?? [];
   if (!opened.some((d) => d.startsWith(prevKey))) return false;
   appStorage.set('recap.notified', prevKey);
   void notify(
-    translate('📅 Tổng kết tháng {m} đã sẵn sàng', { m: `${prev.getMonth() + 1}/${prev.getFullYear()}` }),
+    translate('📅 Tổng kết tháng {m} đã sẵn sàng', { m: `${prev.getUTCMonth() + 1}/${prev.getUTCFullYear()}` }),
     translate('Xem bạn đã gặp bao nhiêu skin, skin đắt nhất và phong độ trận đấu tháng qua.'),
     { url: '/recap' },
   );

@@ -34,6 +34,29 @@ export function cheapestTopUp(needVp: number): TopUpPlan | null {
   const hit = cache.get(need);
   if (hit) return hit;
 
+  // Số VP rất lớn (định giá cả kho skin): phần lớn chắc chắn là gói to nhất (tỉ lệ VP/tiền tốt nhất) →
+  // lấy trước các gói to, chỉ chạy quy hoạch động cho phần dư < ~53k VP (tránh hàng triệu vòng lặp trên luồng JS).
+  const big = ZALOPAY_VP_PACKS[ZALOPAY_VP_PACKS.length - 1];
+  if (need > BULK_FROM) {
+    const k = Math.floor((need - BULK_FROM) / big.vp) + 1;
+    const rest = cheapestTopUpExact(need - k * big.vp);
+    if (!rest) return null;
+    const packs = rest.packs.map((p) => (p.vp === big.vp ? { ...p, count: p.count + k } : p));
+    if (!packs.some((p) => p.vp === big.vp)) packs.unshift({ ...big, count: k });
+    const plan: TopUpPlan = { vnd: rest.vnd + k * big.vnd, vp: rest.vp + k * big.vp, packs };
+    cache.set(need, plan);
+    return plan;
+  }
+  return cheapestTopUpExact(need);
+}
+
+/** Từ ngưỡng này trở lên thì lấy trước các gói to nhất (phần dư còn lại cho quy hoạch động: 26.750–40.000 VP). */
+const BULK_FROM = 40_000;
+
+function cheapestTopUpExact(need: number): TopUpPlan | null {
+  const hit = cache.get(need);
+  if (hit) return hit;
+
   // cost[v] = tiền rẻ nhất để có ĐÚNG v VP; chỉ cần xét tới need + gói lớn nhất.
   const limit = need + ZALOPAY_VP_PACKS[ZALOPAY_VP_PACKS.length - 1].vp;
   const cost = new Float64Array(limit + 1).fill(Infinity);

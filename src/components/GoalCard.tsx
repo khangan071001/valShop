@@ -15,14 +15,16 @@ import { useShopHistory } from '@/services/shopHistory';
 import { useAuthStore } from '@/store/useAuthStore';
 import { MAX_GOALS, useGoalStore } from '@/store/useGoalStore';
 
-/** Giá gần nhất skin xuất hiện trong shop / Chợ Đêm của bạn (null nếu chưa từng thấy). */
+/**
+ * Giá gần nhất skin xuất hiện trong shop hằng ngày của bạn (null nếu chưa từng thấy).
+ * KHÔNG lấy giá Chợ Đêm: đó là giá đã giảm, hết Chợ Đêm thì mục tiêu sẽ bị tính rẻ hơn thực tế.
+ */
 function useLastSeenPrice(levelUuid: string): number | null {
   const puuid = useAuthStore((s) => s.puuid);
   const snapshots = useShopHistory(puuid);
   return useMemo(() => {
     for (const snap of snapshots) {
-      const offer =
-        snap.offers.find((o) => o.levelUuid === levelUuid) ?? snap.nightMarket?.find((o) => o.levelUuid === levelUuid);
+      const offer = snap.offers.find((o) => o.levelUuid === levelUuid);
       if (offer) return offer.price;
     }
     return null;

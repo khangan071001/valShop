@@ -25,6 +25,8 @@ const GAME_LABEL: Record<Game, string> = { valorant: 'VALORANT', cs2: 'CS2', ape
 const CROSSHAIR_COLORS = [
   { index: 0, hex: '#FFFFFF', label: 'Trắng' },
   { index: 1, hex: '#00FF00', label: 'Xanh lá' },
+  { index: 2, hex: '#7FFF00', label: 'Xanh vàng' },
+  { index: 3, hex: '#DFFF00', label: 'Vàng xanh' },
   { index: 4, hex: '#FFFF00', label: 'Vàng' },
   { index: 5, hex: '#00FFFF', label: 'Xanh ngọc' },
   { index: 6, hex: '#FF00FF', label: 'Hồng' },

@@ -12,6 +12,8 @@ import { useAssetIndex } from '@/services/assetMapper';
 import { computeCollectionValue } from '@/services/collectionValue';
 import { useOwnedItems } from '@/services/ownedItems';
 import { useProStore } from '@/services/pro';
+import { ErrorState } from '@/components/ui/StateView';
+import { describeRiotError } from '@/api/riotClient';
 
 const TIERS = Object.values(CONTENT_TIER).sort((a, b) => b.rank - a.rank);
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
@@ -40,7 +42,10 @@ export function CollectionValueCard() {
       />
     );
   }
-  if (!value) return <ActivityIndicator color={Colors.accent} />;
+  if (!value) {
+    if (owned.isError && !owned.data) return <ErrorState message={describeRiotError(owned.error)} onRetry={() => owned.refetch()} />;
+    return <ActivityIndicator color={Colors.accent} />;
+  }
 
   const share = async () => {
     if (!cardRef.current) return;

@@ -60,6 +60,8 @@ export function toSnapshot(store: StorefrontResponse, fetchedAt: number): ShopSn
 }
 
 export function saveSnapshot(puuid: string, snapshot: ShopSnapshot): void {
+  // Tài khoản đã đăng xuất trong lúc đang tải shop → không ghi lại lịch sử vừa bị xóa.
+  if (!getAuthSnapshot().accounts[puuid]) return;
   const key = historyKey(puuid);
   const history = readJSON<ShopHistory>(appStorage, key) ?? {};
   history[snapshot.date] = snapshot;

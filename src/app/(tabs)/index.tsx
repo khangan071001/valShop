@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
-import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
@@ -9,6 +10,7 @@ import { describeRiotError } from '@/api/riotClient';
 import { AccountSwitcher } from '@/components/AccountSwitcher';
 import { BundleBanner } from '@/components/BundleBanner';
 import { CountdownPill } from '@/components/CountdownPill';
+import { CurrencyAmount } from '@/components/CurrencyAmount';
 import { LoginGate } from '@/components/LoginGate';
 import { ProBadge } from '@/components/ProUpsell';
 import { ShopScoreCard } from '@/components/ShopScoreCard';
@@ -22,7 +24,7 @@ import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { WalletHeader } from '@/components/WalletHeader';
 import { appearanceBadge, useAppearanceStats } from '@/services/appearanceStats';
-import { useAssetIndex } from '@/services/assetMapper';
+import { ASSET_QUERY_KEY, syncAssets, useAssetIndex } from '@/services/assetMapper';
 import { useProStore } from '@/services/pro';
 import { useShopResetHandler, useStorefront, useWallet } from '@/services/riotQueries';
 import { shopDateKey, useShopHistory } from '@/services/shopHistory';
@@ -30,9 +32,14 @@ import { computeShopScore } from '@/services/shopScore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
 
+/** Danh sách skin lạ đã thử tải lại dữ liệu trong phiên này (tránh tải lại liên tục). */
+const resyncedUnknown = new Set<string>();
+
 function ShopContent() {
   const t = useT();
-  const { data: index } = useAssetIndex();
+  const assets = useAssetIndex();
+  const index = assets.data;
+  const queryClient = useQueryClient();
   const storefront = useStorefront();
   const wallet = useWallet();
   const onReset = useShopResetHandler();
@@ -133,7 +140,18 @@ function ShopContent() {
   const refresh = () => {
     storefront.refetch();
     wallet.refetch();
+    if (!index) assets.refetch();
   };
+
+  // Skin vừa ra trong ngày patch chưa có trên valorant-api lúc app tải dữ liệu → tải lại dữ liệu skin MỘT lần.
+  const unknownIds = dailyOffers.filter((o) => !o.skin).map((o) => o.levelUuid).join(',');
+  useEffect(() => {
+    if (!unknownIds || resyncedUnknown.has(unknownIds)) return;
+    resyncedUnknown.add(unknownIds);
+    syncAssets(true)
+      .then((fresh) => queryClient.setQueryData(ASSET_QUERY_KEY, fresh))
+      .catch(() => undefined);
+  }, [unknownIds, queryClient]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -181,7 +199,9 @@ function ShopContent() {
           </View>
         )}
 
-        {storefront.isPending || !index ? (
+        {!index && assets.isError ? (
+          <ErrorState message={t('Không tải được dữ liệu. Kiểm tra kết nối mạng.')} onRetry={() => assets.refetch()} />
+        ) : storefront.isPending || !index ? (
           <ShopSkeleton />
         ) : storefront.isError && !data ? (
           <ErrorState message={describeRiotError(storefront.error)} onRetry={() => storefront.refetch()} />
@@ -217,6 +237,7 @@ function ShopContent() {
                 ) : (
                   <View key={levelUuid} style={styles.unknown}>
                     <Text style={styles.muted}>{t('Skin mới — đang chờ cập nhật dữ liệu')}</Text>
+                    {price ? <CurrencyAmount currency="VP" amount={price} size={18} /> : null}
                   </View>
                 ),
               )}
