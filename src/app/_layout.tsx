@@ -117,6 +117,7 @@ function WishlistAlertBootstrap() {
       if (data?.url === '/night-market') router.navigate('/night-market');
       else if (data?.url === '/contracts') router.navigate('/contracts');
       else if (data?.url === '/recap') router.navigate('/recap');
+      else if (data?.url === '/accessories') router.navigate('/accessories');
       else if (data?.url === '/') router.navigate('/');
     }, 0);
     Notifications.clearLastNotificationResponseAsync?.().catch(() => undefined);
@@ -171,6 +172,7 @@ export default function RootLayout() {
           <Stack.Screen name="analysis" options={{ title: t('Phân tích'), headerBackTitle: t('Lịch sử đấu') }} />
           <Stack.Screen name="contracts" options={{ title: t('Battle Pass & Nhiệm vụ'), headerBackTitle: t('Hồ sơ') }} />
           <Stack.Screen name="settings" options={{ title: t('Cài đặt'), headerBackTitle: t('Hồ sơ') }} />
+          <Stack.Screen name="accessory-wishlist" options={{ title: t('Phụ kiện yêu thích'), headerBackTitle: t('Phụ kiện') }} />
           <Stack.Screen name="shop-rules" options={{ title: t('Luật báo shop tùy chỉnh'), headerBackTitle: t('Cài đặt') }} />
           <Stack.Screen name="collections" options={{ title: t('Bộ sưu tập theo chủ đề'), headerBackTitle: t('Hồ sơ') }} />
           <Stack.Screen name="recap" options={{ title: t('Tổng kết tháng'), headerBackTitle: t('Hồ sơ') }} />

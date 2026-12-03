@@ -22,6 +22,7 @@ const ALLOWED = [
   'nightMarket.revealed',
   'streak.days', // Chuỗi ngày mở app
   'shopRules', // Luật báo shop tùy chỉnh
+  'accessoryWishlist', // Phụ kiện yêu thích
 ];
 
 const FORMAT = 'valo-shop-tracker-backup';

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { describeRiotError } from '@/api/riotClient';
@@ -5,11 +6,14 @@ import { CountdownTimer } from '@/components/CountdownTimer';
 import { CurrencyAmount } from '@/components/CurrencyAmount';
 import { ItemTile } from '@/components/ItemTile';
 import { LoginGate } from '@/components/LoginGate';
+import { ProBadge } from '@/components/ProUpsell';
 import { CURRENCY } from '@/constants/currencies';
 import { Colors, Spacing } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { resolveItemDisplay, useAssetIndex } from '@/services/assetMapper';
+import { useProStore } from '@/services/pro';
 import { useShopResetHandler, useStorefront, useWallet } from '@/services/riotQueries';
+import { useAccessoryWishlistStore } from '@/store/useAccessoryWishlistStore';
 
 function AccessoriesContent() {
   const t = useT();
@@ -17,6 +21,9 @@ function AccessoriesContent() {
   const storefront = useStorefront();
   const wallet = useWallet();
   const onReset = useShopResetHandler();
+  const isPro = useProStore((s) => s.isPro);
+  const favIds = useAccessoryWishlistStore((s) => s.itemIds);
+  const toggleFav = useAccessoryWishlistStore((s) => s.toggle);
 
   if (storefront.isPending) return <ActivityIndicator color={Colors.accent} size="large" style={styles.loader} />;
   if (storefront.isError && !storefront.data) {
@@ -66,6 +73,13 @@ function AccessoriesContent() {
         </View>
       </View>
 
+      <Pressable
+        onPress={() => router.push('/accessory-wishlist')}
+        style={({ pressed }) => [styles.favLink, pressed && { opacity: 0.7 }]}>
+        <Text style={styles.favText}>{t('❤ Phụ kiện yêu thích · báo khi lên cửa hàng ({n}) ›', { n: favIds.length })}</Text>
+        {!isPro && <ProBadge />}
+      </Pressable>
+
       <View style={styles.grid}>
         {store.AccessoryStoreOffers.map((o) => {
           const reward = o.Offer.Rewards[0];
@@ -77,6 +91,13 @@ function AccessoriesContent() {
                 price={o.Offer.Cost[CURRENCY.KC]}
                 currency="KC"
               />
+              {isPro && (
+                <Pressable onPress={() => toggleFav(reward.ItemID)} hitSlop={10} style={styles.heart}>
+                  <Text style={[styles.heartText, favIds.includes(reward.ItemID) && styles.heartActive]}>
+                    {favIds.includes(reward.ItemID) ? '♥' : '♡'}
+                  </Text>
+                </Pressable>
+              )}
             </View>
           );
         })}
@@ -107,4 +128,9 @@ const styles = StyleSheet.create({
   timer: { fontSize: 15, color: Colors.accent },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.md },
   cell: { width: '47.8%' },
+  favLink: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  favText: { color: Colors.accent, fontWeight: '800', fontSize: 13, flexShrink: 1 },
+  heart: { position: 'absolute', top: 6, right: 8 },
+  heartText: { fontSize: 20, color: Colors.textMuted },
+  heartActive: { color: Colors.accent },
 });

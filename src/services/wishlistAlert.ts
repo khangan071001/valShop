@@ -4,12 +4,13 @@ import * as TaskManager from 'expo-task-manager';
 
 import { translate } from '@/i18n';
 import { riotEndpoints } from '@/api/riotEndpoints';
-import { getBundle, getSkinByLevelUuid, requireIndex } from '@/services/assetMapper';
+import { getBundle, getSkinByLevelUuid, requireIndex, resolveItemDisplay } from '@/services/assetMapper';
 import { fetchAndRecordStorefront, shopDateKey, storeShopDate } from '@/services/shopHistory';
 import { appStorage, readJSON, writeJSON } from '@/services/storage';
 import { formatRiotId, getAccounts, type RiotAccount } from '@/store/useAuthStore';
 import { isProNow } from '@/services/pro';
 import { getGoalsSnapshot } from '@/store/useGoalStore';
+import { getAccessoryWishlistSnapshot } from '@/store/useAccessoryWishlistStore';
 import { getShopRulesSnapshot, ruleMatches, type ShopRule } from '@/store/useShopRulesStore';
 import { anyShopAlertEnabled, useWishlistStore } from '@/store/useWishlistStore';
 import type { StorefrontResponse } from '@/types/riot';
@@ -57,6 +58,8 @@ interface AccountAlerts {
   night: string[];
   /** Skin trong shop hằng ngày khớp luật báo tùy chỉnh (Pro), không trùng Wishlist. */
   ruled: string[];
+  /** Phụ kiện yêu thích (Pro) vừa lên cửa hàng Phụ kiện — tên hiển thị. */
+  accessories: string[];
   /** Chợ Đêm vừa mở (chưa báo đợt này): mức giảm cao nhất. */
   nightMarketOpened: { maxDiscount: number } | null;
   /** DataAssetID của các Bundle mới. */
@@ -210,6 +213,8 @@ interface CheckOptions {
   remindersOn: boolean;
   /** Luật báo shop tùy chỉnh đang áp dụng (rỗng nếu không phải Pro). */
   rules: ShopRule[];
+  /** Phụ kiện yêu thích (rỗng nếu không phải Pro). */
+  accessories: Set<string>;
 }
 
 /** Tải shop của một tài khoản (đồng thời lưu lịch sử) rồi xét từng loại thông báo đang bật. */
@@ -226,6 +231,7 @@ async function checkAccount(account: RiotAccount, opts: CheckOptions): Promise<A
     daily: [],
     night: [],
     ruled: [],
+    accessories: [],
     nightMarketOpened: null,
     newBundles: [],
     reminders: [],
@@ -255,7 +261,28 @@ async function checkAccount(account: RiotAccount, opts: CheckOptions): Promise<A
       });
     }
   }
+  if (opts.accessories.size > 0 && store.AccessoryStore) {
+    result.accessories = detectAccessories(account.puuid, store, opts.accessories);
+  }
   return result;
+}
+
+/** Phụ kiện yêu thích có trong cửa hàng Phụ kiện đợt này mà chưa báo → tên. Ghi nhớ để mỗi đợt chỉ báo một lần. */
+function detectAccessories(puuid: string, store: StorefrontResponse, wanted: Set<string>): string[] {
+  const acc = store.AccessoryStore!;
+  const key = `alerts.accessories.${puuid}`;
+  const seen = new Set(readJSON<string[]>(appStorage, key) ?? []);
+  const names: string[] = [];
+  for (const o of acc.AccessoryStoreOffers) {
+    const reward = o.Offer.Rewards[0];
+    if (!reward || !wanted.has(reward.ItemID)) continue;
+    const mark = `${acc.StorefrontID}:${reward.ItemID}`;
+    if (seen.has(mark)) continue;
+    seen.add(mark);
+    names.push(resolveItemDisplay(reward.ItemTypeID, reward.ItemID).name);
+  }
+  if (names.length > 0) writeJSON(appStorage, key, [...seen].slice(-100));
+  return names;
 }
 
 async function notify(title: string, body: string, data: Record<string, string>) {
@@ -284,6 +311,7 @@ export async function runWishlistCheck(force = false): Promise<CheckResult> {
     bundleOn: settings.bundleAlert && isProNow(),
     remindersOn: settings.smartReminders && isProNow(),
     rules: isProNow() ? getShopRulesSnapshot() : [],
+    accessories: new Set(isProNow() ? getAccessoryWishlistSnapshot() : []),
   };
   const results = await Promise.allSettled(accounts.map((a) => checkAccount(a, opts)));
   const checked = results
@@ -311,6 +339,14 @@ export async function runWishlistCheck(force = false): Promise<CheckResult> {
           : translate('🎯 Skin bạn thích đang chờ bạn!');
       await notify(prefix(m.account, title), `${names.join(', ')}${m.night.length > 0 ? translate(' (có trong Chợ Đêm)') : ''}`, {
         url: m.night.length > 0 && m.daily.length === 0 ? '/night-market' : '/',
+        puuid: m.account.puuid,
+      });
+      sent = true;
+    }
+
+    if (m.accessories.length > 0) {
+      await notify(prefix(m.account, translate('🧸 Phụ kiện bạn thích đang bán!')), m.accessories.join(', '), {
+        url: '/accessories',
         puuid: m.account.puuid,
       });
       sent = true;
