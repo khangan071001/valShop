@@ -1,4 +1,5 @@
 import * as LocalAuthentication from 'expo-local-authentication';
+import { router, usePathname } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { create } from 'zustand';
@@ -11,6 +12,12 @@ import { mmkvStateStorage } from '@/services/storage';
 
 /** Rời app lâu hơn mức này thì phải mở khóa lại. */
 const RELOCK_AFTER_MS = 30_000;
+
+/**
+ * Màn mở dạng modal (presentation: 'modal' trong _layout). Trên iOS, modal native được vẽ ĐÈ lên lớp khóa
+ * → khi khóa thì đóng các màn này trước.
+ */
+const MODAL_PATHS = new Set(['/login', '/pro']);
 
 interface LockState {
   enabled: boolean;
@@ -88,6 +95,11 @@ export function AppLockOverlay() {
   useEffect(() => {
     if (shown && AppState.currentState === 'active') void unlock();
   }, [shown, unlock]);
+
+  const pathname = usePathname();
+  useEffect(() => {
+    if (shown && MODAL_PATHS.has(pathname) && router.canGoBack()) router.back();
+  }, [shown, pathname]);
 
   if (!shown) return null;
   return (

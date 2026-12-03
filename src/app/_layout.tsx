@@ -12,6 +12,7 @@ import { onSessionExpired } from '@/api/riotAuth';
 import { translate, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
 import { useBattlePassWidgetSync } from '@/services/battlePassWidget';
+import { pruneMatchCache } from '@/services/matchCache';
 import { useRankWidgetSync } from '@/services/rankWidget';
 import { startPro } from '@/services/pro';
 import { recordAppOpen } from '@/services/streak';
@@ -45,7 +46,18 @@ function AssetBootstrap() {
     const id = setTimeout(() => {
       startPro().catch(() => undefined);
     }, 2_500);
-    return () => clearTimeout(id);
+    // Dọn cache trận cũ khi app đã rảnh (tối đa 1 lần/ngày).
+    const prune = setTimeout(() => {
+      try {
+        pruneMatchCache();
+      } catch {
+        // bỏ qua
+      }
+    }, 15_000);
+    return () => {
+      clearTimeout(id);
+      clearTimeout(prune);
+    };
   }, []);
   // Chuỗi ngày: ghi nhận mỗi lần người dùng mở app (tác vụ nền không đi qua đây).
   useEffect(() => {

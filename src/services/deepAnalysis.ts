@@ -34,7 +34,8 @@ export interface DeepMatch {
   weapons: Record<string, WeaponStat>;
 }
 
-const deepKey = (puuid: string, matchId: string) => `matchdeep:${puuid}:${matchId}`;
+// v2: cách đếm clutch mới (bỏ người AFK / mất kết nối, tính hồi sinh) → không dùng lại kết quả cũ.
+const deepKey = (puuid: string, matchId: string) => `matchdeep:v2:${puuid}:${matchId}`;
 
 export function computeDeepMatch(details: MatchDetailsResponse, puuid: string): DeepMatch | null {
   const me = details.players.find((p) => p.subject === puuid);
@@ -76,9 +77,13 @@ export function computeDeepMatch(details: MatchDetailsResponse, puuid: string): 
     if (kills[0]?.victim === puuid) out.firstDeaths++;
 
     // Clutch: lúc đồng đội đã chết hết, mình còn sống, địch còn ≥ 1 → tính một lần thử clutch 1vN.
-    const alive = new Set(details.players.map((p) => p.subject));
+    // Chỉ tính người thật sự có mặt trong round: bỏ người AFK / đã thoát (không có trong playerStats của round).
+    const present = stats.filter((p) => !p.wasAfk).map((p) => p.subject);
+    const alive = new Set(present.length > 0 ? present : details.players.map((p) => p.subject));
     let clutchSize = 0;
     for (const k of kills) {
+      // Người đã chết mà vẫn hạ được địch → đã được hồi sinh (Sage / Clove): đưa trở lại danh sách còn sống.
+      if (!alive.has(k.killer) && teamOf.has(k.killer)) alive.add(k.killer);
       alive.delete(k.victim);
       if (clutchSize || !alive.has(puuid)) continue;
       let allies = 0;

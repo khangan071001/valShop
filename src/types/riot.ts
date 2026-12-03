@@ -307,6 +307,8 @@ export interface MatchRound {
         kills?: MatchKill[] | null;
         /** Trang bị mua trong round: `weapon` là UUID súng chính (chữ HOA). */
         economy?: { weapon?: string | null; armor?: string | null; loadoutValue?: number; spent?: number } | null;
+        /** Người chơi AFK trong round này. */
+        wasAfk?: boolean;
       }[]
     | null;
   /** Vai trò của đội thắng round: "Attacker" | "Defender". */
