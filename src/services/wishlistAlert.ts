@@ -10,6 +10,7 @@ import { appStorage, readJSON, writeJSON } from '@/services/storage';
 import { formatRiotId, getAccounts, type RiotAccount } from '@/store/useAuthStore';
 import { isProNow } from '@/services/pro';
 import { getGoalsSnapshot } from '@/store/useGoalStore';
+import { getShopRulesSnapshot, ruleMatches, type ShopRule } from '@/store/useShopRulesStore';
 import { anyShopAlertEnabled, useWishlistStore } from '@/store/useWishlistStore';
 import type { StorefrontResponse } from '@/types/riot';
 
@@ -54,6 +55,8 @@ interface AccountAlerts {
   account: RiotAccount;
   daily: string[];
   night: string[];
+  /** Skin trong shop hằng ngày khớp luật báo tùy chỉnh (Pro), không trùng Wishlist. */
+  ruled: string[];
   /** Chợ Đêm vừa mở (chưa báo đợt này): mức giảm cao nhất. */
   nightMarketOpened: { maxDiscount: number } | null;
   /** DataAssetID của các Bundle mới. */
@@ -205,6 +208,8 @@ interface CheckOptions {
   nightMarketOn: boolean;
   bundleOn: boolean;
   remindersOn: boolean;
+  /** Luật báo shop tùy chỉnh đang áp dụng (rỗng nếu không phải Pro). */
+  rules: ShopRule[];
 }
 
 /** Tải shop của một tài khoản (đồng thời lưu lịch sử) rồi xét từng loại thông báo đang bật. */
@@ -216,7 +221,15 @@ async function checkAccount(account: RiotAccount, opts: CheckOptions): Promise<A
   if (!wishlistDue && !eventsDue) return null;
 
   const store = await fetchAndRecordStorefront(account.puuid);
-  const result: AccountAlerts = { account, daily: [], night: [], nightMarketOpened: null, newBundles: [], reminders: [] };
+  const result: AccountAlerts = {
+    account,
+    daily: [],
+    night: [],
+    ruled: [],
+    nightMarketOpened: null,
+    newBundles: [],
+    reminders: [],
+  };
 
   if (eventsDue) {
     appStorage.set(lastEventCheckKey(account.puuid), String(now));
@@ -232,6 +245,15 @@ async function checkAccount(account: RiotAccount, opts: CheckOptions): Promise<A
     result.night = (store.BonusStore?.BonusStoreOffers ?? [])
       .map((o) => o.Offer.Rewards[0]?.ItemID)
       .filter((id): id is string => !!id && opts.wishlist.has(id) && !result.daily.includes(id));
+    if (opts.rules.length > 0) {
+      const owned = readJSON<{ skinLevels: string[] }>(appStorage, `owned:${account.puuid}`);
+      const ownedSet = owned ? new Set(owned.skinLevels) : null;
+      result.ruled = store.SkinsPanelLayout.SingleItemOffers.filter((id) => {
+        if (opts.wishlist.has(id)) return false; // đã báo theo Yêu thích
+        const skin = getSkinByLevelUuid(id);
+        return !!skin && opts.rules.some((r) => ruleMatches(r, skin, id, ownedSet));
+      });
+    }
   }
   return result;
 }
@@ -261,6 +283,7 @@ export async function runWishlistCheck(force = false): Promise<CheckResult> {
     nightMarketOn: settings.nightMarketAlert && isProNow(),
     bundleOn: settings.bundleAlert && isProNow(),
     remindersOn: settings.smartReminders && isProNow(),
+    rules: isProNow() ? getShopRulesSnapshot() : [],
   };
   const results = await Promise.allSettled(accounts.map((a) => checkAccount(a, opts)));
   const checked = results
@@ -288,6 +311,15 @@ export async function runWishlistCheck(force = false): Promise<CheckResult> {
           : translate('🎯 Skin bạn thích đang chờ bạn!');
       await notify(prefix(m.account, title), `${names.join(', ')}${m.night.length > 0 ? translate(' (có trong Chợ Đêm)') : ''}`, {
         url: m.night.length > 0 && m.daily.length === 0 ? '/night-market' : '/',
+        puuid: m.account.puuid,
+      });
+      sent = true;
+    }
+
+    if (m.ruled.length > 0) {
+      const names = m.ruled.map((id) => getSkinByLevelUuid(id)?.displayName ?? translate('Skin mới'));
+      await notify(prefix(m.account, translate('📣 Shop có skin hợp luật báo của bạn')), names.join(', '), {
+        url: '/',
         puuid: m.account.puuid,
       });
       sent = true;

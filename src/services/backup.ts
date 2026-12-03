@@ -21,6 +21,7 @@ const ALLOWED = [
   'goal', // Mục tiêu mua skin
   'nightMarket.revealed',
   'streak.days', // Chuỗi ngày mở app
+  'shopRules', // Luật báo shop tùy chỉnh
 ];
 
 const FORMAT = 'valo-shop-tracker-backup';

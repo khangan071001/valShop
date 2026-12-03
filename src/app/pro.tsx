@@ -15,6 +15,7 @@ export default function ProScreen() {
     [t('Công cụ chuột & tâm ngắm'), '✓', '✓'],
     [t('Số tài khoản Riot'), String(FREE_ACCOUNT_LIMIT), t('Không giới hạn')],
     [t('Thông báo Chợ Đêm mở, Bundle mới'), '—', '✓'],
+    [t('Luật báo shop tùy chỉnh'), '—', '✓'],
     [t('Lịch sử shop'), t('{n} ngày', { n: FREE_HISTORY_DAYS }), t('Toàn bộ + thống kê')],
     [t('Chi tiết trận & biểu đồ RR'), '—', '✓'],
     [t('Phân tích theo map & đặc vụ'), '—', '✓'],

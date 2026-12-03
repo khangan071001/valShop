@@ -27,6 +27,7 @@ import { exportBackup, importBackup } from '@/services/backup';
 import { useProStore } from '@/services/pro';
 import { formatRiotId, useAuthStore, type RiotAccount } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
+import { useShopRulesStore } from '@/store/useShopRulesStore';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -91,6 +92,7 @@ export default function SettingsScreen() {
     else toggleAlert(value, apply);
   };
   const wishlistCount = useWishlistStore((s) => s.skinLevelUuids.length);
+  const rulesCount = useShopRulesStore((s) => s.rules.length);
   const appLock = useAppLockStore((s) => s.enabled);
   /** Màu đang áp dụng (lúc mở app) và màu đã chọn (áp dụng sau khi tải lại). */
   const [appliedAccent] = useState<AccentId>(getAccentId);
@@ -446,6 +448,18 @@ export default function SettingsScreen() {
               onValueChange={proToggle(setSmartReminders)}
               trackColor={{ true: Colors.accent, false: Colors.border }}
             />
+          }
+        />
+        <View style={styles.divider} />
+        <Row
+          label={t('Luật báo shop tùy chỉnh')}
+          detail={t('Ví dụ: mọi skin dao, Vandal từ Exclusive · {n} luật', { n: rulesCount })}
+          onPress={() => router.push('/shop-rules')}
+          right={
+            <View style={styles.proRight}>
+              {!isPro && <ProBadge />}
+              <Text style={styles.rowDetail}>›</Text>
+            </View>
           }
         />
         <View style={styles.divider} />
