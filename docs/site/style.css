@@ -1,0 +1,79 @@
+/* Giao diện tối giống app. Không tải font/script bên ngoài (không theo dõi người đọc). */
+:root {
+  --bg: #0f1923;
+  --surface: #1a2733;
+  --border: #2c3d4c;
+  --text: #ece8e1;
+  --muted: #8b978f;
+  --accent: #ff4655;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+a { color: var(--accent); }
+.top {
+  position: sticky;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background: rgba(15, 25, 35, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 800; text-decoration: none; }
+.brand img { border-radius: 9px; }
+.lang { font-size: 14px; color: var(--muted); }
+main { max-width: 820px; margin: 0 auto; padding: 24px 20px 40px; }
+article { scroll-margin-top: 70px; }
+h1 { font-size: 32px; line-height: 1.2; margin: 24px 0 4px; letter-spacing: 0.5px; }
+h2 { font-size: 20px; margin: 32px 0 8px; color: var(--text); }
+.muted { color: var(--muted); margin-top: 0; }
+.callout {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 20px 0;
+}
+.table { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 620px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 700; text-transform: uppercase; font-size: 12px; letter-spacing: 1px; }
+code { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 13px; overflow-wrap: anywhere; }
+li, p { overflow-wrap: anywhere; }
+ul { padding-left: 22px; }
+li { margin: 6px 0; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 48px 0; }
+footer { max-width: 820px; margin: 0 auto; padding: 0 20px 40px; color: var(--muted); font-size: 12px; }
+.hero { text-align: center; padding: 40px 0 8px; }
+.hero img { border-radius: 28px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 24px 0; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.card h3 { margin: 0 0 6px; font-size: 16px; }
+.card p { margin: 0; color: var(--muted); font-size: 14px; }
+details { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
+summary { cursor: pointer; font-weight: 700; }
+details p { margin: 10px 0 0; color: var(--muted); }
+/* Màn hình hẹp: bảng thành các thẻ xếp dọc, mỗi ô có nhãn cột. */
+@media (max-width: 640px) {
+  table { min-width: 0; }
+  thead { display: none; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  tr { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin: 10px 0; padding: 6px 0; }
+  td { border: 0; padding: 4px 14px; }
+  td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+  td:first-child { font-weight: 700; }
+}
+@media (max-width: 520px) {
+  h1 { font-size: 26px; }
+  .lang { font-size: 13px; }
+}

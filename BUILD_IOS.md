@@ -125,6 +125,7 @@ Bản dev có công tắc "Pro giả" trong màn Pro để thử giao diện —
 - [ ] App Privacy (App Store Connect): **Data Not Collected** (ứng dụng không có máy chủ, xem `docs/privacy-policy.md`).
 - [ ] Export compliance: ứng dụng chỉ dùng mã hóa của hệ điều hành/HTTPS và mã hóa dữ liệu cục bộ → `ITSAppUsesNonExemptEncryption = false` (đã đặt trong `app.json`).
 - [ ] Ảnh chụp màn hình, mô tả, từ khóa: xem `docs/app-store-listing.md`.
+- [ ] Đăng trang Hỗ trợ + Chính sách quyền riêng tư (`docs/site/`, hướng dẫn trong `docs/site/README.md`), điền email hỗ trợ, rồi điền 2 URL vào App Store Connect.
 - [ ] Đã ký Paid Apps Agreement; sản phẩm `com.valoshoptracker.app.pro` ở trạng thái *Ready to Submit* và được chọn kèm bản build.
 - [ ] Đã thử mua + **Khôi phục giao dịch** bằng tài khoản Sandbox trên TestFlight.
 - [ ] **Review notes** có tài khoản Riot dùng để duyệt (tạo tài khoản riêng, không dùng tài khoản cá nhân).
