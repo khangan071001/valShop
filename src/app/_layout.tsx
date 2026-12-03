@@ -172,6 +172,7 @@ export default function RootLayout() {
           <Stack.Screen name="analysis" options={{ title: t('Phân tích'), headerBackTitle: t('Lịch sử đấu') }} />
           <Stack.Screen name="contracts" options={{ title: t('Battle Pass & Nhiệm vụ'), headerBackTitle: t('Hồ sơ') }} />
           <Stack.Screen name="settings" options={{ title: t('Cài đặt'), headerBackTitle: t('Hồ sơ') }} />
+          <Stack.Screen name="compare" options={{ title: t('So sánh skin'), headerBackTitle: t('Quay lại') }} />
           <Stack.Screen name="poster" options={{ title: t('Poster khoe skin'), headerBackTitle: t('Hồ sơ') }} />
           <Stack.Screen name="accessory-wishlist" options={{ title: t('Phụ kiện yêu thích'), headerBackTitle: t('Phụ kiện') }} />
           <Stack.Screen name="shop-rules" options={{ title: t('Luật báo shop tùy chỉnh'), headerBackTitle: t('Cài đặt') }} />

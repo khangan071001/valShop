@@ -23,6 +23,12 @@ const MELEE_PRICE: Record<string, number> = {
   [CONTENT_TIER.ULTRA.uuid]: 4950,
 };
 
+/** Giá niêm yết ước tính theo bậc (VP); null nếu skin không bán bằng VP (mặc định / Battle Pass). */
+export function estimateSkinPrice(contentTierUuid: string | null | undefined, weaponCategory: string): number | null {
+  if (!contentTierUuid) return null;
+  return (weaponCategory === 'Melee' ? MELEE_PRICE : GUN_PRICE)[contentTierUuid] ?? null;
+}
+
 /** Giá thật đã thấy trong shop hằng ngày của mọi tài khoản trên máy (levelUuid → VP). */
 function seenPrices(): Map<string, number> {
   const map = new Map<string, number>();

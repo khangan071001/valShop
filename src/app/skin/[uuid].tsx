@@ -1,6 +1,6 @@
 import { useEventListener } from 'expo';
 import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, router } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -249,6 +249,11 @@ export default function SkinInspectorScreen() {
             </Text>
           )}
           <ShopAppearance levelUuid={levelUuid} />
+          <Pressable
+            onPress={() => router.push({ pathname: '/compare', params: { a: levelUuid } })}
+            style={({ pressed }) => [styles.compareBtn, pressed && { opacity: 0.7 }]}>
+            <Text style={styles.compareText}>{t('⇄ So sánh với skin khác')}</Text>
+          </Pressable>
           {!owned && <GoalButton levelUuid={levelUuid} />}
         </View>
 
@@ -312,6 +317,8 @@ export default function SkinInspectorScreen() {
 }
 
 const styles = StyleSheet.create({
+  compareBtn: { alignSelf: 'flex-start', paddingVertical: 4 },
+  compareText: { color: Colors.accent, fontWeight: '800', fontSize: 13 },
   screen: { flex: 1, backgroundColor: Colors.background },
   center: { alignItems: 'center', justifyContent: 'center' },
   content: { padding: Spacing.lg, gap: Spacing.xl, paddingBottom: Spacing.xxl * 2 },
