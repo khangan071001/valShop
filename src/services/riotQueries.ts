@@ -2,6 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
 
 import { riotEndpoints, riotQueryKeys, type WalletBalances } from '@/api/riotEndpoints';
+import { useLanguageStore } from '@/i18n';
+import { useAssetIndex } from '@/services/assetMapper';
 import { useProStore } from '@/services/pro';
 import { persistedInitial, writeQueryCache } from '@/services/queryCache';
 import { fetchAndRecordStorefront } from '@/services/shopHistory';
@@ -48,11 +50,14 @@ export function useStorefront() {
   });
 
   // Đổi tài khoản mà shop lấy từ cache (không gọi mạng) → vẫn cập nhật widget theo tài khoản đang xem.
+  // Vẽ lại cả khi dữ liệu skin vừa tải xong (lần đầu: shop về trước dữ liệu skin → tên "Skin mới") hoặc đổi ngôn ngữ.
   const { data, dataUpdatedAt } = query;
+  const { data: assetIndex } = useAssetIndex();
+  const lang = useLanguageStore((s) => s.lang);
   useEffect(() => {
     const account = puuid ? useAuthStore.getState().accounts[puuid] : undefined;
     if (data && account) updateShopWidget(data, account, dataUpdatedAt);
-  }, [data, dataUpdatedAt, puuid]);
+  }, [data, dataUpdatedAt, puuid, assetIndex, lang]);
 
   return query;
 }

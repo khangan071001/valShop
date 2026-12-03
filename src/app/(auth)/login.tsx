@@ -16,6 +16,7 @@ import { describeRiotError } from '@/api/riotClient';
 import { authorizeUrl, IOS_SAFARI_USER_AGENT, SHARDS, type Shard } from '@/constants/riotHeaders';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useT } from '@/i18n';
+import { AppLockCover } from '@/components/AppLock';
 
 /** Domain được phép hiển thị ở trang chính của WebView đăng nhập. */
 const TRUSTED_LOGIN_HOSTS = [/(^|\.)riotgames\.com$/i, /(^|\.)playvalorant\.com$/i, /(^|\.)riotcdn\.net$/i];
@@ -213,15 +214,20 @@ export default function LoginRoute() {
   const isPro = useProStore((s) => s.isPro);
   // Đọc một lần khi mở màn: số tài khoản đã lưu trên máy (không tính tài khoản đang đăng nhập dở).
   const [count] = useState(() => getAccounts().length);
-  if (!isPro && count >= FREE_ACCOUNT_LIMIT) {
-    return (
-      <View style={[styles.screen, styles.center]}>
-        <ProUpsell
-          title={t('Thêm tài khoản thứ {n}', { n: count + 1 })}
-          body={t('Bản miễn phí dùng tối đa {n} tài khoản Riot. Nâng cấp Pro để thêm không giới hạn.', { n: FREE_ACCOUNT_LIMIT })}
-        />
-      </View>
-    );
-  }
-  return <LoginScreen />;
+  return (
+    <View style={styles.screen}>
+      {!isPro && count >= FREE_ACCOUNT_LIMIT ? (
+        <View style={[styles.screen, styles.center]}>
+          <ProUpsell
+            title={t('Thêm tài khoản thứ {n}', { n: count + 1 })}
+            body={t('Bản miễn phí dùng tối đa {n} tài khoản Riot. Nâng cấp Pro để thêm không giới hạn.', { n: FREE_ACCOUNT_LIMIT })}
+          />
+        </View>
+      ) : (
+        <LoginScreen />
+      )}
+      {/* iOS: màn modal nằm đè lên lớp khóa ở root → che ngay trong màn này. */}
+      <AppLockCover />
+    </View>
+  );
 }

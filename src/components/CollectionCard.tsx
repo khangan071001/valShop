@@ -75,7 +75,7 @@ export function CollectionCard() {
       })}
 
       <Pressable
-        onPress={() => router.navigate({ pathname: '/arsenal', params: { owned: '1' } })}
+        onPress={() => router.navigate({ pathname: '/arsenal', params: { owned: '1', ts: String(Date.now()) } })}
         style={({ pressed }) => [styles.button, pressed && { opacity: 0.7 }]}>
         <Text style={styles.buttonText}>{t('Xem bộ sưu tập trong Arsenal ›')}</Text>
       </Pressable>

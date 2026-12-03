@@ -7,7 +7,7 @@ import { CONTENT_TIER } from '@/constants/currencies';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useLocale, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
-import type { ShopSnapshot } from '@/services/shopHistory';
+import { shopDateKey, type ShopSnapshot } from '@/services/shopHistory';
 import { useWishlistStore } from '@/store/useWishlistStore';
 
 const TIERS = Object.values(CONTENT_TIER).sort((a, b) => b.rank - a.rank);
@@ -59,6 +59,7 @@ export function ShopStats({ snapshots }: { snapshots: ShopSnapshot[] }) {
 
   const first = snapshots[snapshots.length - 1]!.date;
   const latest = snapshots[0]!.date;
+  const today = shopDateKey();
   const maxTier = Math.max(1, ...stats.tierCounts.values());
 
   return (
@@ -97,9 +98,10 @@ export function ShopStats({ snapshots }: { snapshots: ShopSnapshot[] }) {
                     ? t('{count} lần · {when}', {
                         count: seen.count,
                         when:
-                          daysBetween(seen.lastSeen, latest) === 0
+                          // So với HÔM NAY (không phải ngày shop gần nhất đã lưu — có thể đã nhiều ngày chưa mở app).
+                          daysBetween(seen.lastSeen, today) === 0
                             ? t('hôm nay')
-                            : t('{n} ngày trước', { n: daysBetween(seen.lastSeen, latest) }),
+                            : t('{n} ngày trước', { n: daysBetween(seen.lastSeen, today) }),
                       })
                     : t('Chưa thấy ({n} ngày)', { n: snapshots.length })}
                 </Text>

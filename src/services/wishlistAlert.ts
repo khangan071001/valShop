@@ -8,7 +8,7 @@ import { getBundle, getSkinByLevelUuid, requireIndex, resolveItemDisplay } from 
 import { fetchAndRecordStorefront, shopDateKey, storeShopDate } from '@/services/shopHistory';
 import { appStorage, readJSON, writeJSON } from '@/services/storage';
 import { formatRiotId, getAccounts, type RiotAccount } from '@/store/useAuthStore';
-import { isProNow } from '@/services/pro';
+import { FREE_ACCOUNT_LIMIT, isProNow } from '@/services/pro';
 import { getGoalsSnapshot } from '@/store/useGoalStore';
 import { getAccessoryWishlistSnapshot } from '@/store/useAccessoryWishlistStore';
 import { getShopRulesSnapshot, ruleMatches, type ShopRule } from '@/store/useShopRulesStore';
@@ -326,7 +326,10 @@ export function runWishlistCheck(force = false): Promise<CheckResult> {
 }
 
 async function runWishlistCheckOnce(force: boolean): Promise<CheckResult> {
-  const accounts = getAccounts();
+  // Bản miễn phí: chỉ các tài khoản thêm sớm nhất (hết Pro mà vẫn còn nhiều tài khoản đã lưu).
+  const accounts = isProNow()
+    ? getAccounts()
+    : [...getAccounts()].sort((a, b) => a.addedAt - b.addedAt).slice(0, FREE_ACCOUNT_LIMIT);
   const settings = useWishlistStore.getState();
   if (accounts.length === 0 || (!force && !anyShopAlertEnabled(settings))) return 'skipped';
 

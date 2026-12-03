@@ -81,10 +81,21 @@ export function computeDeepMatch(details: MatchDetailsResponse, puuid: string): 
     const present = stats.filter((p) => !p.wasAfk).map((p) => p.subject);
     const alive = new Set(present.length > 0 ? present : details.players.map((p) => p.subject));
     let clutchSize = 0;
+    const diedAt = new Map<string, number>();
     for (const k of kills) {
-      // Người đã chết mà vẫn hạ được địch → đã được hồi sinh (Sage / Clove): đưa trở lại danh sách còn sống.
-      if (!alive.has(k.killer) && teamOf.has(k.killer)) alive.add(k.killer);
+      // Người đã chết mà vẫn hạ được địch BẰNG SÚNG, SAU lúc chết → đã được hồi sinh (Sage / Clove).
+      // Không tính hạ gục bằng chiêu (molly, lựu đạn…) vì chiêu vẫn gây sát thương sau khi chủ nhân đã chết.
+      const death = diedAt.get(k.killer);
+      if (
+        death !== undefined &&
+        !alive.has(k.killer) &&
+        k.finishingDamage?.damageType === 'Weapon' &&
+        k.roundTime > death
+      ) {
+        alive.add(k.killer);
+      }
       alive.delete(k.victim);
+      diedAt.set(k.victim, k.roundTime);
       if (clutchSize || !alive.has(puuid)) continue;
       let allies = 0;
       let enemies = 0;

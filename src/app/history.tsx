@@ -177,6 +177,13 @@ function HistoryContent() {
           )}
           {selectedSnapshot ? (
             <DayCard snapshot={selectedSnapshot} index={index} wishlist={wishlist} isToday={selected === today} />
+          ) : !isPro && selected < cutoff && allSnapshots.some((s) => s.date === selected) ? (
+            // Ngày này CÓ dữ liệu nhưng nằm ngoài giới hạn bản miễn phí — không báo nhầm là "chưa lưu".
+            <ProUpsell
+              compact
+              title={formatDate(selected)}
+              body={t('Bản miễn phí xem {n} ngày gần nhất. Pro xem toàn bộ lịch sử đã lưu.', { n: FREE_HISTORY_DAYS })}
+            />
           ) : (
             <View style={styles.day}>
               <Text style={styles.date}>{formatDate(selected)}</Text>

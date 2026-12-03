@@ -4,7 +4,7 @@ import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { logout, logoutAll } from '@/api/riotAuth';
 import { describeRiotError } from '@/api/riotClient';
@@ -26,7 +26,7 @@ import { ALT_ICONS, getAppIcon, setAppIcon, supportsAppIcons } from '@/services/
 import { exportBackup, importBackup } from '@/services/backup';
 import { useProStore } from '@/services/pro';
 import { formatRiotId, useAuthStore, type RiotAccount } from '@/store/useAuthStore';
-import { useWishlistStore } from '@/store/useWishlistStore';
+import { anyShopAlertEnabled, useWishlistStore } from '@/store/useWishlistStore';
 import { useShopRulesStore } from '@/store/useShopRulesStore';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -99,15 +99,17 @@ export default function SettingsScreen() {
   const [accent, setAccent] = useState<AccentId>(appliedAccent);
 
   const toggleAppLock = async (value: boolean) => {
-    if (!isPro) return router.push('/pro');
+    // Tắt khóa luôn được (kể cả khi không còn Pro); bật mới cần Pro.
     if (!value) return useAppLockStore.getState().setEnabled(false);
+    if (!isPro) return router.push('/pro');
     const error = await enableAppLock();
     if (error) Alert.alert(t('Không bật được khóa app'), error);
   };
 
   const [appIcon, setAppIconState] = useState<string | null>(getAppIcon);
   const changeAppIcon = async (id: string | null) => {
-    if (!isPro) return router.push('/pro');
+    // Không còn Pro vẫn được đưa về icon mặc định.
+    if (!isPro && id !== null) return router.push('/pro');
     if (id === appIcon) return;
     try {
       await setAppIcon(id);
@@ -120,13 +122,13 @@ export default function SettingsScreen() {
   const [appliedAmoled] = useState(getAmoled);
   const [amoled, setAmoledState] = useState(appliedAmoled);
   const toggleAmoled = (value: boolean) => {
-    if (!isPro) return router.push('/pro');
+    if (!isPro && value) return router.push('/pro');
     setAmoled(value);
     setAmoledState(value);
   };
 
   const changeAccent = (id: AccentId) => {
-    if (!isPro) return router.push('/pro');
+    if (!isPro && id !== 'red') return router.push('/pro');
     if (id === accent) return;
     setAccentId(id);
     setAccent(id);
@@ -173,10 +175,16 @@ export default function SettingsScreen() {
     if (value) {
       const granted = await ensureNotificationPermission();
       if (!granted) {
-        Alert.alert(t('Chưa có quyền thông báo'), t('Hãy bật thông báo cho ứng dụng trong Cài đặt iOS.'), [
+        Alert.alert(
+          t('Chưa có quyền thông báo'),
+          Platform.OS === 'ios'
+            ? t('Hãy bật thông báo cho ứng dụng trong Cài đặt iOS.')
+            : t('Hãy bật thông báo cho ứng dụng trong Cài đặt của máy.'),
+          [
           { text: t('Để sau'), style: 'cancel' },
-          { text: t('Mở Cài đặt'), onPress: () => Linking.openSettings() },
-        ]);
+            { text: t('Mở Cài đặt'), onPress: () => Linking.openSettings() },
+          ],
+        );
         return;
       }
     }
@@ -209,8 +217,20 @@ export default function SettingsScreen() {
           onPress: async () => {
             setBusy('restore');
             try {
+              const langBefore = useLanguageStore.getState().lang;
               const n = await importBackup();
-              if (n !== null) Alert.alert(t('Đã khôi phục'), t('Đã khôi phục {n} mục dữ liệu.', { n }));
+              if (n !== null) {
+                // Ngôn ngữ trong file khác → tải lại tên skin / súng / đặc vụ theo ngôn ngữ mới (như khi đổi ngôn ngữ).
+                if (useLanguageStore.getState().lang !== langBefore) {
+                  await syncAssets(true)
+                    .then((data) => queryClient.setQueryData(ASSET_QUERY_KEY, data))
+                    .catch(() => undefined);
+                }
+                // Thông báo được bật trong file → xin quyền + đăng ký tác vụ nền ngay (không đợi lần mở app sau).
+                if (anyShopAlertEnabled(useWishlistStore.getState())) await ensureNotificationPermission().catch(() => false);
+                await syncBackgroundTask().catch(() => undefined);
+                Alert.alert(t('Đã khôi phục'), t('Đã khôi phục {n} mục dữ liệu.', { n }));
+              }
             } catch (err) {
               Alert.alert(t('Không khôi phục được'), err instanceof Error ? err.message : t('Vui lòng thử lại sau.'));
             } finally {
@@ -320,7 +340,7 @@ export default function SettingsScreen() {
             <View style={styles.proRight}>
               {!isPro && <ProBadge />}
               <Switch
-                value={isPro && appLock}
+                value={appLock}
                 onValueChange={toggleAppLock}
                 trackColor={{ true: Colors.accent, false: Colors.border }}
               />
@@ -352,7 +372,7 @@ export default function SettingsScreen() {
           right={
             <View style={styles.proRight}>
               {!isPro && <ProBadge />}
-              <Switch value={isPro && amoled} onValueChange={toggleAmoled} trackColor={{ true: Colors.accent, false: Colors.border }} />
+              <Switch value={amoled} onValueChange={toggleAmoled} trackColor={{ true: Colors.accent, false: Colors.border }} />
             </View>
           }
         />
@@ -490,15 +510,19 @@ export default function SettingsScreen() {
         />
         {bgAvailable === false && (
           <Text style={styles.warning}>
-            {t(
-              'Làm mới ứng dụng trong nền đang bị tắt (Cài đặt › Cài đặt chung › Làm mới ứng dụng trong nền). App vẫn kiểm tra mỗi khi bạn mở.',
-            )}
+            {Platform.OS === 'ios'
+              ? t(
+                  'Làm mới ứng dụng trong nền đang bị tắt (Cài đặt › Cài đặt chung › Làm mới ứng dụng trong nền). App vẫn kiểm tra mỗi khi bạn mở.',
+                )
+              : t('Tác vụ nền đang bị hạn chế (Cài đặt › Ứng dụng › Valo Shop Tracker › Pin). App vẫn kiểm tra mỗi khi bạn mở.')}
           </Text>
         )}
         <Text style={styles.note}>
-          {t(
-            'iOS tự quyết định thời điểm chạy tác vụ nền nên thông báo có thể đến muộn hơn 07:05. App cũng tự kiểm tra mỗi lần bạn mở.',
-          )}
+          {Platform.OS === 'ios'
+            ? t(
+                'iOS tự quyết định thời điểm chạy tác vụ nền nên thông báo có thể đến muộn hơn 07:05. App cũng tự kiểm tra mỗi lần bạn mở.',
+              )
+            : t('Android có thể hoãn tác vụ nền khi tiết kiệm pin nên thông báo có thể đến muộn hơn 07:05. App cũng tự kiểm tra mỗi lần bạn mở.')}
         </Text>
       </Section>
 

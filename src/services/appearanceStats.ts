@@ -38,7 +38,8 @@ export function appearanceBadge(
   const s = stats.bySkin.get(levelUuid);
   // Cần đủ lịch sử để "lần đầu" có ý nghĩa (người mới cài thì skin nào cũng là lần đầu).
   if (!s) return null;
-  if (!s.prev) return stats.trackedDays >= 7 && s.last === today ? { kind: 'new' } : null;
+  // Đã từng gặp ở Chợ Đêm thì không còn là "lần đầu thấy".
+  if (!s.prev) return stats.trackedDays >= 7 && s.last === today && s.night === 0 ? { kind: 'new' } : null;
   const days = Math.round((Date.parse(today) - Date.parse(s.prev)) / DAY_MS);
   return days >= 60 ? { kind: 'return', days } : null;
 }
@@ -76,17 +77,40 @@ export function buildAppearanceStats(histories: Record<string, ShopSnapshot[]>):
 
   const bySkin = new Map<string, AppearanceStat>();
   for (const [levelUuid, s] of raw) {
-    // "Bao lâu ra lại" / huy hiệu "lâu mới ra lại" chỉ xét shop hằng ngày; skin chỉ từng gặp ở Chợ Đêm thì dùng ngày Chợ Đêm.
+    // Lần đầu / gần nhất: tính cả Chợ Đêm (vd. "đang bán hôm nay" khi skin đang ở Chợ Đêm).
+    const seen = [...new Set([...s.days, ...s.nightDays])].sort();
+    const first = seen[0];
+    const last = seen[seen.length - 1];
+    // "Bao lâu ra lại" / huy hiệu "lâu mới ra lại" chỉ xét shop hằng ngày (Chợ Đêm kéo dài nhiều ngày làm sai nhịp);
+    // skin chỉ từng gặp ở Chợ Đêm thì dùng ngày Chợ Đêm.
     const days = [...(s.days.size > 0 ? s.days : s.nightDays)].sort();
-    const first = days[0];
-    const last = days[days.length - 1];
     const everyDays =
-      days.length >= 2 ? Math.round((Date.parse(last) - Date.parse(first)) / DAY_MS / (days.length - 1)) : null;
+      days.length >= 2
+        ? Math.round((Date.parse(days[days.length - 1]) - Date.parse(days[0])) / DAY_MS / (days.length - 1))
+        : null;
     const prev = days.length >= 2 ? days[days.length - 2] : null;
     bySkin.set(levelUuid, { daily: s.daily, night: s.night, first, last, prev, accounts: s.accounts.size, everyDays });
   }
   const sorted = [...allDays].sort();
   return { bySkin, trackedDays: allDays.size, since: sorted[0] ?? null };
+}
+
+let lastStats: { lists: (readonly [string, ShopSnapshot[]])[]; result: AppearanceStats } | null = null;
+
+/** Các tab đang mở cùng tính thống kê này: dữ liệu không đổi (cùng mảng đã parse) → dùng lại kết quả trước. */
+function statsForAccounts(ids: string[]): AppearanceStats {
+  const lists = ids.map((id) => [id, readHistory(id)] as const);
+  const last = lastStats;
+  if (
+    last &&
+    last.lists.length === lists.length &&
+    lists.every(([id, list], i) => last.lists[i][0] === id && last.lists[i][1] === list)
+  ) {
+    return last.result;
+  }
+  const result = buildAppearanceStats(Object.fromEntries(lists));
+  lastStats = { lists, result };
+  return result;
 }
 
 /**
@@ -101,6 +125,6 @@ export function useAppearanceStats(): AppearanceStats {
 
   return useMemo(() => {
     void active;
-    return buildAppearanceStats(Object.fromEntries(Object.keys(accounts).map((id) => [id, readHistory(id)])));
+    return statsForAccounts(Object.keys(accounts));
   }, [accounts, active]);
 }

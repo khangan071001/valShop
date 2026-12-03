@@ -81,6 +81,7 @@ export interface AssetIndex {
 
 let memoryIndex: AssetIndex | null = null;
 let inflight: Promise<AssetIndex> | null = null;
+let inflightLang: string | null = null;
 
 function byUuid<T extends { uuid: string }>(list: T[]): Record<string, T> {
   const out: Record<string, T> = {};
@@ -154,6 +155,9 @@ export function loadCachedIndex(): AssetIndex | null {
 }
 
 async function downloadAndIndex(): Promise<AssetIndex> {
+  // Ngôn ngữ của CHÍNH lần tải này (mọi request bên dưới gửi đi ngay với ngôn ngữ này) — không đọc lại sau `await`,
+  // vì người dùng có thể đổi ngôn ngữ giữa chừng → dữ liệu tiếng Việt bị gắn nhãn tiếng Anh và không bao giờ tải lại.
+  const language = API_LANGUAGE[getLang()];
   const [version, weapons, bundles, tiers, buddies, cards, sprays, titles, ranks, seasons, maps, agents, contracts, missions] =
     await Promise.all([
     valorantApi.getVersion(),
@@ -207,7 +211,7 @@ async function downloadAndIndex(): Promise<AssetIndex> {
     schema: SCHEMA_VERSION,
     gameVersion: version.version,
     riotClientVersion: version.riotClientVersion,
-    language: API_LANGUAGE[getLang()],
+    language,
     syncedAt: Date.now(),
   };
 
@@ -256,7 +260,13 @@ async function downloadAndIndex(): Promise<AssetIndex> {
  * hoặc `force = true`. Nếu mất mạng mà đã có cache thì dùng cache.
  */
 export function syncAssets(force = false): Promise<AssetIndex> {
-  if (inflight) return inflight;
+  const lang = API_LANGUAGE[getLang()];
+  if (inflight) {
+    if (inflightLang === lang) return inflight;
+    // Đổi ngôn ngữ trong lúc đang tải: đợi lần tải cũ xong rồi tải lại theo ngôn ngữ mới.
+    return inflight.catch(() => undefined).then(() => syncAssets(force));
+  }
+  inflightLang = lang;
   inflight = (async () => {
     const cached = loadCachedIndex();
     // Đổi ngôn ngữ → tải lại dữ liệu (vẫn hiển thị cache cũ trong lúc tải).

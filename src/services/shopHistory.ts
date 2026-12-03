@@ -64,6 +64,9 @@ export function saveSnapshot(puuid: string, snapshot: ShopSnapshot): void {
   if (!getAuthSnapshot().accounts[puuid]) return;
   const key = historyKey(puuid);
   const history = readJSON<ShopHistory>(appStorage, key) ?? {};
+  // Shop hôm nay đã lưu y hệt (mở app nhiều lần trong ngày) → không ghi lại, khỏi đánh thức mọi màn đang nghe lịch sử.
+  const prev = history[snapshot.date];
+  if (prev && JSON.stringify({ ...prev, fetchedAt: 0 }) === JSON.stringify({ ...snapshot, fetchedAt: 0 })) return;
   history[snapshot.date] = snapshot;
   const dates = Object.keys(history).sort();
   for (const old of dates.slice(0, Math.max(0, dates.length - MAX_DAYS))) delete history[old];
@@ -104,22 +107,37 @@ async function loadStorefront(id: string | undefined): Promise<StorefrontRespons
   return store;
 }
 
+/**
+ * Bản đã parse gần nhất của mỗi khóa lịch sử. Lịch sử tới ~366 ngày được nhiều màn đọc cùng lúc
+ * (Shop, Chợ Đêm, Yêu thích, thống kê…) → parse MỘT lần cho mỗi nội dung, các nơi khác dùng chung.
+ * Mảng trả về dùng chung — KHÔNG sửa trực tiếp (copy trước khi sort/reverse).
+ */
+const parsed = new Map<string, { raw: string; list: ShopSnapshot[] }>();
+const EMPTY: ShopSnapshot[] = [];
+
+function parseHistory(key: string, raw: string | undefined): ShopSnapshot[] {
+  if (!raw) return EMPTY;
+  const hit = parsed.get(key);
+  if (hit && hit.raw === raw) return hit.list;
+  let list: ShopSnapshot[];
+  try {
+    list = Object.values(JSON.parse(raw) as ShopHistory).sort((a, b) => b.date.localeCompare(a.date));
+  } catch {
+    list = EMPTY;
+  }
+  parsed.set(key, { raw, list });
+  return list;
+}
+
 /** Đọc lịch sử (ngoài React) — dùng cho thống kê và widget. */
 export function readHistory(puuid: string): ShopSnapshot[] {
-  const history = readJSON<ShopHistory>(appStorage, historyKey(puuid)) ?? {};
-  return Object.values(history).sort((a, b) => b.date.localeCompare(a.date));
+  const key = historyKey(puuid);
+  return parseHistory(key, appStorage.getString(key));
 }
 
 /** Danh sách snapshot (mới nhất trước), tự cập nhật khi MMKV thay đổi. */
 export function useShopHistory(puuid: string | null): ShopSnapshot[] {
-  const [raw] = useMMKVString(historyKey(puuid ?? '_'), appStorage);
-  return useMemo(() => {
-    if (!raw) return [];
-    try {
-      const history = JSON.parse(raw) as ShopHistory;
-      return Object.values(history).sort((a, b) => b.date.localeCompare(a.date));
-    } catch {
-      return [];
-    }
-  }, [raw]);
+  const key = historyKey(puuid ?? '_');
+  const [raw] = useMMKVString(key, appStorage);
+  return useMemo(() => parseHistory(key, raw), [key, raw]);
 }

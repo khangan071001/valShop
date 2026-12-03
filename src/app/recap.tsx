@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/StateView';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { formatNumber, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
+import { useProStore } from '@/services/pro';
 import { availableMonths, buildRecap } from '@/services/recap';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
@@ -34,7 +35,15 @@ export default function RecapScreen() {
   const puuid = useAuthStore((s) => s.puuid);
   const wishlist = useWishlistStore((s) => s.skinLevelUuids);
   const accounts = useMemo(() => Object.values(accountsMap), [accountsMap]);
-  const months = useMemo(() => availableMonths(accounts, puuid), [accounts, puuid]);
+  const isPro = useProStore((s) => s.isPro);
+  // Bản miễn phí chỉ có lịch sử FREE_HISTORY_DAYS ngày → chỉ tổng kết tháng này và tháng trước.
+  const months = useMemo(() => {
+    const all = availableMonths(accounts, puuid);
+    if (isPro) return all;
+    const now = new Date();
+    const prev = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
+    return all.filter((m) => m >= prev);
+  }, [accounts, puuid, isPro]);
   const [picked, setPicked] = useState<string | null>(null);
   const month = picked ?? months[0] ?? null;
   const recap = useMemo(

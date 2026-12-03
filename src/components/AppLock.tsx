@@ -1,23 +1,16 @@
 import * as LocalAuthentication from 'expo-local-authentication';
-import { router, usePathname } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { translate, useT } from '@/i18n';
-import { useProStore } from '@/services/pro';
 import { mmkvStateStorage } from '@/services/storage';
 
 /** Rời app lâu hơn mức này thì phải mở khóa lại. */
 const RELOCK_AFTER_MS = 30_000;
 
-/**
- * Màn mở dạng modal (presentation: 'modal' trong _layout). Trên iOS, modal native được vẽ ĐÈ lên lớp khóa
- * → khi khóa thì đóng các màn này trước.
- */
-const MODAL_PATHS = new Set(['/login', '/pro']);
 
 interface LockState {
   enabled: boolean;
@@ -53,30 +46,54 @@ export async function enableAppLock(): Promise<string | null> {
   return null;
 }
 
+/** Trạng thái "đang khóa" dùng chung cho lớp khóa ở root và lớp che trong các màn modal. */
+const useLockedStore = create<{ locked: boolean }>(() => ({
+  // Khóa ngay khi mở app (nếu đã bật) — đọc trạng thái lưu trước khi vẽ để không lộ nội dung khung hình đầu.
+  locked: useAppLockStore.getState().enabled,
+}));
+
+let prompting = false;
+/** Hiện Face ID / vân tay; thành công thì mở khóa. */
+async function unlockApp(): Promise<void> {
+  if (prompting) return;
+  prompting = true;
+  try {
+    const res = await LocalAuthentication.authenticateAsync({
+      promptMessage: translate('Mở khóa Valo Shop Tracker'),
+      cancelLabel: translate('Hủy'),
+    });
+    if (res.success) useLockedStore.setState({ locked: false });
+  } finally {
+    prompting = false;
+  }
+}
+
+function useLockShown() {
+  // Đã bật thì luôn khóa, KHÔNG phụ thuộc trạng thái Pro lúc này (cửa hàng trả về rỗng tạm thời không được làm mất khóa).
+  // Bật khóa mới cần Pro; tắt thì lúc nào cũng được.
+  const enabled = useAppLockStore((s) => s.enabled);
+  const locked = useLockedStore((s) => s.locked);
+  return { active: enabled, shown: enabled && locked };
+}
+
+function LockScreen() {
+  const t = useT();
+  return (
+    <View style={styles.overlay}>
+      <Text style={styles.icon}>🔒</Text>
+      <Text style={styles.title}>{t('VALO SHOP TRACKER')}</Text>
+      <Text style={styles.caption}>{t('App đang khóa')}</Text>
+      <Pressable onPress={() => void unlockApp()} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+        <Text style={styles.buttonText}>{t('MỞ KHÓA')}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /** Màn che toàn app khi đang khóa. Đặt ở root layout, trên cùng mọi màn hình. */
 export function AppLockOverlay() {
-  const t = useT();
-  const enabled = useAppLockStore((s) => s.enabled);
-  const isPro = useProStore((s) => s.isPro);
-  const active = enabled && isPro;
-  // Khóa ngay khi mở app (nếu đã bật) — đọc trạng thái lưu trước khi vẽ để không lộ nội dung khung hình đầu.
-  const [locked, setLocked] = useState(() => useAppLockStore.getState().enabled);
+  const { active, shown } = useLockShown();
   const leftAt = useRef<number | null>(null);
-  const prompting = useRef(false);
-
-  const unlock = useCallback(async () => {
-    if (prompting.current) return;
-    prompting.current = true;
-    try {
-      const res = await LocalAuthentication.authenticateAsync({
-        promptMessage: translate('Mở khóa Valo Shop Tracker'),
-        cancelLabel: translate('Hủy'),
-      });
-      if (res.success) setLocked(false);
-    } finally {
-      prompting.current = false;
-    }
-  }, []);
 
   // Rời app (nền) quá 30 giây → khóa lại khi quay về.
   useEffect(() => {
@@ -84,34 +101,27 @@ export function AppLockOverlay() {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'background') leftAt.current = Date.now();
       if (state === 'active' && leftAt.current !== null) {
-        if (Date.now() - leftAt.current > RELOCK_AFTER_MS) setLocked(true);
+        if (Date.now() - leftAt.current > RELOCK_AFTER_MS) useLockedStore.setState({ locked: true });
         leftAt.current = null;
       }
     });
     return () => sub.remove();
   }, [active]);
 
-  const shown = active && locked;
   useEffect(() => {
-    if (shown && AppState.currentState === 'active') void unlock();
-  }, [shown, unlock]);
+    if (shown && AppState.currentState === 'active') void unlockApp();
+  }, [shown]);
 
-  const pathname = usePathname();
-  useEffect(() => {
-    if (shown && MODAL_PATHS.has(pathname) && router.canGoBack()) router.back();
-  }, [shown, pathname]);
+  return shown ? <LockScreen /> : null;
+}
 
-  if (!shown) return null;
-  return (
-    <View style={styles.overlay}>
-      <Text style={styles.icon}>🔒</Text>
-      <Text style={styles.title}>{t('VALO SHOP TRACKER')}</Text>
-      <Text style={styles.caption}>{t('App đang khóa')}</Text>
-      <Pressable onPress={unlock} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-        <Text style={styles.buttonText}>{t('MỞ KHÓA')}</Text>
-      </Pressable>
-    </View>
-  );
+/**
+ * Lớp che đặt TRONG các màn mở dạng modal (Đăng nhập, Gói Pro): trên iOS modal native được vẽ đè lên lớp khóa ở root.
+ * Chỉ che (không đóng màn) để không mất bước đăng nhập / thanh toán đang làm dở.
+ */
+export function AppLockCover() {
+  const { shown } = useLockShown();
+  return shown ? <LockScreen /> : null;
 }
 
 const styles = StyleSheet.create({

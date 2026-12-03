@@ -42,6 +42,8 @@ export function CountdownTimer({ endAt, onExpire, style }: Props) {
       setNow(t);
       if (!fired.current && t >= endAt) {
         fired.current = true;
+        // Đã về 0: dừng đồng hồ (khỏi vẽ lại "00:00:00" mỗi giây) cho tới khi có giờ kết thúc mới.
+        clearInterval(id);
         onExpireRef.current?.();
       }
     }, 1000);

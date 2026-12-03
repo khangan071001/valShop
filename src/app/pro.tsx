@@ -1,13 +1,27 @@
+import { useEffect } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { PRO_GOLD } from '@/components/ProUpsell';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
-import { buyPro, FREE_ACCOUNT_LIMIT, FREE_HISTORY_DAYS, restorePro, setDevPro, useProStore } from '@/services/pro';
+import {
+  buyPro,
+  ensureStoreReady,
+  FREE_ACCOUNT_LIMIT,
+  FREE_HISTORY_DAYS,
+  restorePro,
+  setDevPro,
+  useProStore,
+} from '@/services/pro';
+import { AppLockCover } from '@/components/AppLock';
 
 export default function ProScreen() {
   const t = useT();
   const { isPro, status, price, busy, error } = useProStore();
+  // Lần kết nối cửa hàng lúc mở app thất bại / chưa có giá → thử lại khi mở màn này.
+  useEffect(() => {
+    void ensureStoreReady();
+  }, []);
 
   const rows: [string, string, string][] = [
     [t('Shop, ví, Chợ Đêm, Kho skin, E-sports'), '✓', '✓'],
@@ -45,7 +59,8 @@ export default function ProScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <View style={styles.flex}>
+      <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <Text style={styles.heroTitle}>VALO SHOP TRACKER</Text>
         <Text style={styles.pro}>PRO</Text>
@@ -125,11 +140,15 @@ export default function ProScreen() {
           <Switch value={isPro} onValueChange={setDevPro} trackColor={{ true: PRO_GOLD, false: Colors.border }} />
         </View>
       )}
-    </ScrollView>
+      </ScrollView>
+      {/* iOS: màn modal nằm đè lên lớp khóa ở root → che ngay trong màn này. */}
+      <AppLockCover />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   content: { padding: Spacing.lg, gap: Spacing.lg, paddingBottom: Spacing.xxl * 2 },
   hero: {
     alignItems: 'center',

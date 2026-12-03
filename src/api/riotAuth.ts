@@ -172,9 +172,13 @@ async function reauthWithSsid(puuid: string, current: RiotSession): Promise<Riot
   let body: AuthorizationResponse;
   let rotatedSsid: string | null = null;
   const nonce = createNonce();
+  // Không để request treo mãi (các lần kiểm tra thông báo chạy nối tiếp sẽ bị kẹt theo).
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20_000);
   try {
     const res = await fetch(RIOT_AUTH.AUTHORIZATION_API_URL, {
       method: 'POST',
+      signal: controller.signal,
       credentials: 'omit',
       headers: {
         'Content-Type': 'application/json',
@@ -189,8 +193,10 @@ async function reauthWithSsid(puuid: string, current: RiotSession): Promise<Riot
     body = (await res.json()) as AuthorizationResponse;
   } catch (err) {
     if (err instanceof SessionExpiredError) throw err;
-    // Lỗi mạng / máy chủ: không phải lỗi phiên, giữ nguyên token để thử lại sau.
+    // Lỗi mạng / máy chủ / quá thời gian: không phải lỗi phiên, giữ nguyên token để thử lại sau.
     throw new Error(translate('Không kết nối được tới máy chủ Riot.'));
+  } finally {
+    clearTimeout(timer);
   }
 
   // "auth" = Riot yêu cầu đăng nhập lại → ssid đã hết hạn / bị thu hồi.
@@ -310,17 +316,25 @@ export async function logout(puuid?: string, options: { purgeData?: boolean } = 
   if (!id) return;
   // Gỡ khỏi danh sách TRƯỚC: request / làm mới phiên đang chạy dở sẽ thấy tài khoản không còn và không ghi lại gì.
   useAuthStore.getState().removeAccount(id);
-  await clearSession(id);
-  // Phiên hết hạn tự động thì GIỮ lịch sử (đăng nhập lại sẽ thấy tiếp); chỉ xóa khi người dùng tự đăng xuất.
-  if (options.purgeData ?? true) purgeAccountData(id);
+  try {
+    await clearSession(id);
+  } finally {
+    // Xóa token lỗi thì vẫn phải xóa dữ liệu cục bộ (tài khoản đã biến khỏi danh sách, người dùng không thử lại được).
+    // Phiên hết hạn tự động thì GIỮ lịch sử (đăng nhập lại sẽ thấy tiếp); chỉ xóa khi người dùng tự đăng xuất.
+    if (options.purgeData ?? true) purgeAccountData(id);
+  }
   if (getAccounts().length === 0) await clearWebViewCookies();
 }
 
 /** Đăng xuất tất cả: xóa mọi token Keychain, cookie WebView và danh sách tài khoản. */
 export async function logoutAll(): Promise<void> {
   const puuids = getAccounts().map((a) => a.puuid);
-  await clearAllSessions(puuids);
-  puuids.forEach(purgeAccountData);
-  await clearWebViewCookies();
+  // Gỡ danh sách TRƯỚC: request đang chạy dở sẽ không ghi lại dữ liệu sau khi đã xóa.
   useAuthStore.getState().reset();
+  try {
+    await clearAllSessions(puuids);
+  } finally {
+    puuids.forEach(purgeAccountData);
+    await clearWebViewCookies();
+  }
 }

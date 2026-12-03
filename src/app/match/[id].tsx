@@ -126,7 +126,7 @@ function MatchDetailContent() {
   // Trận đã kết thúc không đổi → không tải lại; dữ liệu gốc rất nặng nên chỉ giữ trong RAM vài phút.
   const query = useQuery({
     queryKey: ['riot', 'matchDetails', puuid, id],
-    queryFn: () => riotEndpoints.getMatchDetails(id, puuid),
+    queryFn: () => riotEndpoints.getMatchDetails(id, puuid, true),
     enabled: !!puuid && !!id,
     staleTime: Infinity,
     gcTime: 5 * 60 * 1000,

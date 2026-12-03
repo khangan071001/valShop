@@ -13,7 +13,7 @@ import { ProUpsell } from '@/components/ProUpsell';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { CURRENCY, getTierMeta } from '@/constants/currencies';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
-import { useT } from '@/i18n';
+import { formatNumber, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
 import { useProStore } from '@/services/pro';
 import { persistedInitial, writeQueryCache } from '@/services/queryCache';
@@ -127,7 +127,7 @@ function AccountShop({ account, active }: { account: RiotAccount; active: boolea
           </View>
           <View style={styles.footer}>
             <Text style={styles.caption}>
-              {t('Cả 4 skin: {vp} VP', { vp: total.toLocaleString('vi-VN') })}
+              {t('Cả 4 skin: {vp} VP', { vp: formatNumber(total) })}
               {nightCount > 0 ? t(' · 🌙 Chợ Đêm đang mở') : ''}
             </Text>
             {!active && (

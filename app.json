@@ -8,6 +8,10 @@
     "scheme": "valoshoptracker",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0F1923",
+    "locales": {
+      "vi": "./locales/vi.json",
+      "en": "./locales/en.json"
+    },
     "ios": {
       "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.valoshoptracker.app",
@@ -52,6 +56,11 @@
     },
     "android": {
       "package": "com.valoshoptracker.app",
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#0F1923",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

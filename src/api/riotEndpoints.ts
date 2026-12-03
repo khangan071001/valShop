@@ -37,14 +37,17 @@ let matchActive = 0;
 const matchQueue: (() => void)[] = [];
 
 /** Hàng đợi đơn giản: chạy `fn` khi còn chỗ trống trong MATCH_CONCURRENCY. */
-async function withMatchSlot<T>(fn: () => Promise<T>): Promise<T> {
-  if (matchActive >= MATCH_CONCURRENCY) await new Promise<void>((resolve) => matchQueue.push(resolve));
-  matchActive++;
+async function withMatchSlot<T>(fn: () => Promise<T>, urgent = false): Promise<T> {
+  // Còn chỗ → chiếm ngay; hết chỗ → đợi người đang chạy TRAO chỗ trực tiếp (không ai chen vào giữa).
+  // `urgent` (màn chi tiết trận người dùng vừa mở) → xếp lên đầu hàng đợi, không phải chờ phân tích nền.
+  if (matchActive < MATCH_CONCURRENCY) matchActive++;
+  else await new Promise<void>((resolve) => (urgent ? matchQueue.unshift(resolve) : matchQueue.push(resolve)));
   try {
     return await fn();
   } finally {
-    matchActive--;
-    matchQueue.shift()?.();
+    const next = matchQueue.shift();
+    if (next) next();
+    else matchActive--;
   }
 }
 
@@ -91,15 +94,17 @@ export const riotEndpoints = {
     return res.data;
   },
 
-  getMatchDetails(matchId: string, puuid?: string | null): Promise<MatchDetailsResponse> {
+  getMatchDetails(matchId: string, puuid?: string | null, urgent = false): Promise<MatchDetailsResponse> {
     const id = requirePuuid(puuid);
     // Tóm tắt trận + phân tích sâu + màn chi tiết cùng cần một trận → gộp lần tải trùng đang chạy dở,
     // và chỉ cho tối đa MATCH_CONCURRENCY request chi tiết trận chạy cùng lúc (tránh dồn ~30 request → 429).
     const key = `${id}:${matchId}`;
     const pending = matchInflight.get(key);
     if (pending) return pending;
-    const task = withMatchSlot(() =>
-      riotClient.get<MatchDetailsResponse>(`/match-details/v1/matches/${matchId}`, { _puuid: id }).then((r) => r.data),
+    const task = withMatchSlot(
+      () =>
+        riotClient.get<MatchDetailsResponse>(`/match-details/v1/matches/${matchId}`, { _puuid: id }).then((r) => r.data),
+      urgent,
     ).finally(() => matchInflight.delete(key));
     matchInflight.set(key, task);
     return task;

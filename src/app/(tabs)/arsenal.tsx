@@ -71,7 +71,7 @@ export default function ArsenalScreen() {
   const locale = useLocale();
   const { data: index, isLoading, isError, refetch, isFetching } = useAssetIndex();
   const { ready: ownedReady, ownedLevels } = useOwnedItems();
-  const params = useLocalSearchParams<{ owned?: string }>();
+  const params = useLocalSearchParams<{ owned?: string; ts?: string }>();
 
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<ArsenalFilters>(
@@ -80,11 +80,13 @@ export default function ArsenalScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const deferredQuery = useDeferredValue(query);
 
-  // Mở từ Profile › Bộ sưu tập: /arsenal?owned=1 (cập nhật ngay khi param đổi, không cần effect).
-  const [lastOwnedParam, setLastOwnedParam] = useState(params.owned);
-  if (params.owned !== lastOwnedParam) {
-    setLastOwnedParam(params.owned);
-    if (params.owned === '1') setFilters((f) => ({ ...f, owned: 'owned' }));
+  // Mở từ Profile › Bộ sưu tập: /arsenal?owned=1&ts=… — `ts` đổi mỗi lần bấm nên bấm lại sau khi đã bỏ bộ lọc
+  // vẫn bật lại "Đã có" (cập nhật ngay khi param đổi, không cần effect).
+  const ownedRequest = params.owned === '1' ? (params.ts ?? '1') : undefined;
+  const [lastOwnedRequest, setLastOwnedRequest] = useState(ownedRequest);
+  if (ownedRequest !== lastOwnedRequest) {
+    setLastOwnedRequest(ownedRequest);
+    if (ownedRequest) setFilters((f) => ({ ...f, owned: 'owned' }));
   }
 
   const weapons = useMemo(() => {

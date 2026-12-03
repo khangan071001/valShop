@@ -32,6 +32,8 @@ export const FREE_HISTORY_DAYS = 30;
 const CACHE_KEY = 'pro.entitled';
 /** Chỉ bản dev: bật Pro giả để thử giao diện khi không có cửa hàng (máy ảo). Không có tác dụng ở bản phát hành. */
 const DEV_OVERRIDE_KEY = 'pro.devOverride';
+/** Số lần kiểm tra liên tiếp cửa hàng không trả về giao dịch Pro. */
+const MISS_KEY = 'pro.missCount';
 
 type StoreStatus = 'idle' | 'connecting' | 'ready' | 'unavailable';
 
@@ -79,7 +81,16 @@ const isProPurchase = (p: Purchase) => isProProduct(p) && p.purchaseState === 'p
  */
 async function refreshEntitlement(): Promise<void> {
   const purchases = (await getAvailablePurchases()) ?? [];
-  setEntitled(purchases.some(isProPurchase));
+  if (purchases.some(isProPurchase)) {
+    appStorage.set(MISS_KEY, 0);
+    setEntitled(true);
+  } else {
+    // Danh sách rỗng có thể chỉ là tạm thời (đổi tài khoản Google Play, cửa hàng chưa đồng bộ xong) →
+    // chỉ thu hồi Pro đã lưu sau 2 lần kiểm tra liên tiếp đều không thấy giao dịch (vd. đã hoàn tiền).
+    const misses = (appStorage.getNumber(MISS_KEY) ?? 0) + 1;
+    appStorage.set(MISS_KEY, misses);
+    if (misses >= 2 || appStorage.getBoolean(CACHE_KEY) !== true) setEntitled(false);
+  }
   // Google tự HOÀN TIỀN giao dịch chưa được xác nhận sau 3 ngày (vd. app bị tắt ngay sau khi mua,
   // trước khi kịp finishTransaction) → xác nhận bù ở đây.
   for (const p of purchases) {
@@ -138,6 +149,28 @@ export async function startPro(): Promise<void> {
   await refreshEntitlement().catch(() => undefined);
 }
 
+/**
+ * Mở màn Pro / bấm Khôi phục: nếu lần kết nối cửa hàng lúc mở app thất bại (offline, Play chưa sẵn sàng)
+ * hoặc chưa lấy được giá thì thử lại — không bắt người dùng phải tắt app mở lại.
+ */
+export async function ensureStoreReady(): Promise<void> {
+  const { status, price } = useProStore.getState();
+  if (status === 'connecting') return;
+  if (!started) {
+    await startPro();
+    return;
+  }
+  if (status === 'ready' && !price) {
+    try {
+      const products = await fetchProducts({ skus: [PRO_PRODUCT_ID], type: 'in-app' });
+      const product = (products ?? []).find((p) => p.id === PRO_PRODUCT_ID);
+      if (product) useProStore.setState({ price: product.displayPrice ?? null });
+    } catch {
+      // vẫn chưa có mạng — giữ nguyên
+    }
+  }
+}
+
 /** Mở bảng thanh toán của Apple / Google. Kết quả đến qua purchaseUpdatedListener. */
 export async function buyPro(): Promise<void> {
   if (useProStore.getState().busy) return;
@@ -159,6 +192,7 @@ export async function buyPro(): Promise<void> {
 export async function restorePro(): Promise<boolean> {
   useProStore.setState({ busy: 'restore', error: null });
   try {
+    await ensureStoreReady();
     await restorePurchases();
     await refreshEntitlement();
     return useProStore.getState().isPro;
