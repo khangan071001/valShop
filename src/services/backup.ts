@@ -25,6 +25,7 @@ const ALLOWED = [
   'streak.days', // Chuỗi ngày mở app
   'shopRules', // Luật báo shop tùy chỉnh
   'accessoryWishlist', // Phụ kiện yêu thích
+  'crosshairs', // Thư viện tâm ngắm
 ];
 
 const FORMAT = 'valo-shop-tracker-backup';

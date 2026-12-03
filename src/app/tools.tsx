@@ -1,9 +1,20 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
+import { ProBadge } from '@/components/ProUpsell';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useLocale, useT } from '@/i18n';
+import {
+  APP_DEFAULT,
+  buildCrosshairCode,
+  MAX_SAVED,
+  parseCrosshairCode,
+  useCrosshairLibrary,
+  type Crosshair,
+} from '@/services/crosshair';
+import { useProStore } from '@/services/pro';
 
 /** Góc quay mỗi "count" chuột (độ) — hằng số của từng game, dùng để quy đổi độ nhạy chính xác. */
 const YAW = { valorant: 0.07, cs2: 0.022, apex: 0.022, overwatch: 0.0066 } as const;
@@ -142,46 +153,9 @@ function SensitivityCard() {
   );
 }
 
-function CrosshairCard() {
-  const t = useT();
-  const [color, setColor] = useState(1);
-  const [outline, setOutline] = useState(true);
-  const [dot, setDot] = useState(false);
-  const [innerLength, setInnerLength] = useState(4);
-  const [innerThickness, setInnerThickness] = useState(2);
-  const [innerOffset, setInnerOffset] = useState(2);
-  const [outer, setOuter] = useState(false);
-
-  const hex = CROSSHAIR_COLORS.find((c) => c.index === color)?.hex ?? '#FFFFFF';
-
-  // Mã crosshair của VALORANT (Cài đặt › Tâm ngắm › Nhập hồ sơ). Ghi rõ mọi thông số để không phụ thuộc giá trị mặc định.
-  const code = [
-    '0;P',
-    `c;${color}`,
-    `h;${outline ? 1 : 0}`,
-    't;1',
-    'o;0.5',
-    `d;${dot ? 1 : 0}`,
-    'z;2',
-    'a;1',
-    'f;0',
-    `0t;${innerThickness}`,
-    `0l;${innerLength}`,
-    `0o;${innerOffset}`,
-    '0a;1',
-    '0m;0',
-    '0f;0',
-    `1b;${outer ? 1 : 0}`,
-    '1t;2',
-    '1l;2',
-    '1o;10',
-    '1a;0.35',
-    '1m;0',
-    '1f;0',
-  ].join(';');
-
-  // Xem trước: mỗi đơn vị trong game ≈ 1 điểm ảnh ở 1080p → phóng to ×3 cho dễ nhìn.
-  const k = 3;
+/** Xem trước tâm ngắm: mỗi đơn vị trong game ≈ 1 điểm ảnh ở 1080p, phóng to theo `k`. */
+function CrosshairPreview({ ch, k = 3, height = 150 }: { ch: Crosshair; k?: number; height?: number }) {
+  const hex = CROSSHAIR_COLORS.find((c) => c.index === ch.color)?.hex ?? '#FFFFFF';
   const lineStyle = (horizontal: boolean, length: number, thickness: number, offset: number, side: 1 | -1, opacity = 1) => {
     const len = length * k;
     const th = thickness * k;
@@ -190,76 +164,182 @@ function CrosshairCard() {
       position: 'absolute' as const,
       backgroundColor: hex,
       opacity,
-      borderWidth: outline ? 1 : 0,
+      borderWidth: ch.outline ? Math.max(0.5, k / 3) : 0,
       borderColor: '#000',
     };
     return horizontal
       ? { ...base, width: len, height: th, top: -th / 2, left: side === 1 ? off : -off - len }
       : { ...base, width: th, height: len, left: -th / 2, top: side === 1 ? off : -off - len };
   };
+  return (
+    <View style={[styles.preview, { height }]}>
+      <View style={styles.origin}>
+        {ch.innerLength > 0 &&
+          ([true, false] as const).flatMap((h) =>
+            ([1, -1] as const).map((side) => (
+              <View key={`i${h}${side}`} style={lineStyle(h, ch.innerLength, ch.innerThickness, ch.innerOffset, side)} />
+            )),
+          )}
+        {ch.outer &&
+          ([true, false] as const).flatMap((h) =>
+            ([1, -1] as const).map((side) => <View key={`o${h}${side}`} style={lineStyle(h, 2, 2, 10, side, 0.35)} />),
+          )}
+        {ch.dot && <View style={[lineStyle(true, 2, 2, -1, 1), { left: -k, top: -k }]} />}
+      </View>
+    </View>
+  );
+}
+
+/** Thư viện tâm ngắm (Pro): nhập mã có sẵn, lưu nhiều mẫu, mở lại để sửa hoặc chia sẻ. */
+function CrosshairLibrary({ current, onLoad }: { current: Crosshair; onLoad: (ch: Crosshair) => void }) {
+  const t = useT();
+  const isPro = useProStore((s) => s.isPro);
+  const items = useCrosshairLibrary((s) => s.items);
+  const save = useCrosshairLibrary((s) => s.save);
+  const remove = useCrosshairLibrary((s) => s.remove);
+  const [importText, setImportText] = useState('');
+  const [name, setName] = useState('');
+
+  const doImport = () => {
+    const r = parseCrosshairCode(importText);
+    if (!r.ok) {
+      Alert.alert(t('Mã không hợp lệ'), t('Hãy dán mã tâm ngắm của VALORANT, bắt đầu bằng "0;P;…".'));
+      return;
+    }
+    onLoad(r.crosshair);
+    setImportText('');
+    if (r.customColor) Alert.alert(t('Màu tùy chỉnh'), t('Mã dùng màu tùy chỉnh — app hiển thị tạm bằng màu trắng.'));
+  };
+
+  const doSave = () => {
+    if (!isPro) return router.push('/pro');
+    if (!save(name || t('Tâm ngắm {n}', { n: items.length + 1 }), current)) {
+      Alert.alert(t('Thư viện đã đầy'), t('Tối đa {n} tâm ngắm. Xóa bớt rồi thử lại.', { n: MAX_SAVED }));
+      return;
+    }
+    setName('');
+  };
 
   return (
     <View style={styles.card}>
-      <SectionHeader label={t('TÂM NGẮM')} />
-      <View style={styles.preview}>
-        <View style={styles.origin}>
-          {innerLength > 0 &&
-            ([true, false] as const).flatMap((h) =>
-              ([1, -1] as const).map((side) => (
-                <View key={`i${h}${side}`} style={lineStyle(h, innerLength, innerThickness, innerOffset, side)} />
-              )),
-            )}
-          {outer &&
-            ([true, false] as const).flatMap((h) =>
-              ([1, -1] as const).map((side) => (
-                <View key={`o${h}${side}`} style={lineStyle(h, 2, 2, 10, side, 0.35)} />
-              )),
-            )}
-          {dot && <View style={[lineStyle(true, 2, 2, -1, 1), { left: -k, top: -k }]} />}
-        </View>
+      <SectionHeader label={t('NHẬP MÃ TÂM NGẮM')} />
+      <View style={styles.row}>
+        <TextInput
+          value={importText}
+          onChangeText={setImportText}
+          placeholder="0;P;c;1;h;0;0l;4;0o;2…"
+          placeholderTextColor={Colors.textDim}
+          autoCapitalize="none"
+          autoCorrect={false}
+          style={[styles.inputSmall, styles.flex]}
+        />
+        <Pressable
+          onPress={doImport}
+          disabled={!importText.trim()}
+          style={({ pressed }) => [styles.smallBtn, !importText.trim() && styles.disabled, pressed && styles.pressed]}>
+          <Text style={styles.smallBtnText}>{t('Nhập')}</Text>
+        </Pressable>
       </View>
+      <Text style={styles.muted}>{t('Dán mã từ game, của bạn bè hoặc tuyển thủ — tâm ngắm sẽ hiện ở trình chỉnh phía trên.')}</Text>
 
-      <View style={styles.chips}>
-        {CROSSHAIR_COLORS.map((c) => (
-          <Pressable
-            key={c.index}
-            onPress={() => setColor(c.index)}
-            accessibilityLabel={t(c.label)}
-            style={[styles.swatch, { backgroundColor: c.hex }, color === c.index && styles.swatchActive]}
-          />
+      <View style={styles.libHead}>
+        <SectionHeader label={t('THƯ VIỆN ({n}/{max})', { n: items.length, max: MAX_SAVED })} />
+        {!isPro && <ProBadge />}
+      </View>
+      <View style={styles.row}>
+        <TextInput
+          value={name}
+          onChangeText={setName}
+          placeholder={t('Tên (ví dụ: Tâm Vandal)')}
+          placeholderTextColor={Colors.textDim}
+          style={[styles.inputSmall, styles.flex]}
+        />
+        <Pressable onPress={doSave} style={({ pressed }) => [styles.smallBtn, pressed && styles.pressed]}>
+          <Text style={styles.smallBtnText}>{t('Lưu tâm hiện tại')}</Text>
+        </Pressable>
+      </View>
+      {isPro && items.length === 0 && <Text style={styles.muted}>{t('Chưa lưu tâm ngắm nào.')}</Text>}
+      {isPro &&
+        items.map((it) => (
+          <View key={it.id} style={styles.libItem}>
+            <Pressable onPress={() => onLoad(it.crosshair)} style={({ pressed }) => [styles.libMain, pressed && styles.pressed]}>
+              <View style={styles.libThumb}>
+                <CrosshairPreview ch={it.crosshair} k={1.5} height={56} />
+              </View>
+              <Text style={[styles.libName, styles.flex]} numberOfLines={1}>
+                {it.name}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => Share.share({ message: buildCrosshairCode(it.crosshair) }).catch(() => undefined)}
+              hitSlop={8}
+              accessibilityLabel={t('Chia sẻ')}>
+              <Text style={styles.libAction}>⇪</Text>
+            </Pressable>
+            <Pressable onPress={() => remove(it.id)} hitSlop={8} accessibilityLabel={t('Xóa')}>
+              <Text style={styles.libAction}>✕</Text>
+            </Pressable>
+          </View>
         ))}
-      </View>
+    </View>
+  );
+}
 
-      <View style={styles.toggleRow}>
-        <Text style={styles.stepLabel}>{t('Viền đen')}</Text>
-        <Switch value={outline} onValueChange={setOutline} trackColor={{ true: Colors.accent, false: Colors.border }} />
-      </View>
-      <View style={styles.toggleRow}>
-        <Text style={styles.stepLabel}>{t('Chấm giữa')}</Text>
-        <Switch value={dot} onValueChange={setDot} trackColor={{ true: Colors.accent, false: Colors.border }} />
-      </View>
-      <Stepper label={t('Độ dài vạch')} value={innerLength} min={0} max={20} onChange={setInnerLength} />
-      <Stepper label={t('Độ dày vạch')} value={innerThickness} min={1} max={10} onChange={setInnerThickness} />
-      <Stepper label={t('Khoảng cách tâm')} value={innerOffset} min={0} max={20} onChange={setInnerOffset} />
-      <View style={styles.toggleRow}>
-        <Text style={styles.stepLabel}>{t('Vạch ngoài')}</Text>
-        <Switch value={outer} onValueChange={setOuter} trackColor={{ true: Colors.accent, false: Colors.border }} />
-      </View>
+function CrosshairCard() {
+  const t = useT();
+  const [ch, setCh] = useState<Crosshair>(APP_DEFAULT);
+  const set = <K extends keyof Crosshair>(key: K) => (value: Crosshair[K]) => setCh((c) => ({ ...c, [key]: value }));
+  const code = useMemo(() => buildCrosshairCode(ch), [ch]);
 
-      <View style={styles.codeBox}>
-        <Text style={styles.code} selectable>
-          {code}
+  return (
+    <>
+      <View style={styles.card}>
+        <SectionHeader label={t('TÂM NGẮM')} />
+        <CrosshairPreview ch={ch} />
+
+        <View style={styles.chips}>
+          {CROSSHAIR_COLORS.map((c) => (
+            <Pressable
+              key={c.index}
+              onPress={() => set('color')(c.index)}
+              accessibilityLabel={t(c.label)}
+              style={[styles.swatch, { backgroundColor: c.hex }, ch.color === c.index && styles.swatchActive]}
+            />
+          ))}
+        </View>
+
+        <View style={styles.toggleRow}>
+          <Text style={styles.stepLabel}>{t('Viền đen')}</Text>
+          <Switch value={ch.outline} onValueChange={set('outline')} trackColor={{ true: Colors.accent, false: Colors.border }} />
+        </View>
+        <View style={styles.toggleRow}>
+          <Text style={styles.stepLabel}>{t('Chấm giữa')}</Text>
+          <Switch value={ch.dot} onValueChange={set('dot')} trackColor={{ true: Colors.accent, false: Colors.border }} />
+        </View>
+        <Stepper label={t('Độ dài vạch')} value={ch.innerLength} min={0} max={20} onChange={set('innerLength')} />
+        <Stepper label={t('Độ dày vạch')} value={ch.innerThickness} min={1} max={10} onChange={set('innerThickness')} />
+        <Stepper label={t('Khoảng cách tâm')} value={ch.innerOffset} min={0} max={20} onChange={set('innerOffset')} />
+        <View style={styles.toggleRow}>
+          <Text style={styles.stepLabel}>{t('Vạch ngoài')}</Text>
+          <Switch value={ch.outer} onValueChange={set('outer')} trackColor={{ true: Colors.accent, false: Colors.border }} />
+        </View>
+
+        <View style={styles.codeBox}>
+          <Text style={styles.code} selectable>
+            {code}
+          </Text>
+        </View>
+        <Pressable
+          onPress={() => Share.share({ message: code }).catch(() => undefined)}
+          style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
+          <Text style={styles.buttonText}>{t('CHIA SẺ / SAO CHÉP MÃ')}</Text>
+        </Pressable>
+        <Text style={styles.muted}>
+          {t('Trong game: Cài đặt › Tâm ngắm › biểu tượng Nhập hồ sơ, rồi dán mã. Hãy kiểm tra lại trong game vì Riot có thể đổi định dạng mã.')}
         </Text>
       </View>
-      <Pressable
-        onPress={() => Share.share({ message: code }).catch(() => undefined)}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
-        <Text style={styles.buttonText}>{t('CHIA SẺ / SAO CHÉP MÃ')}</Text>
-      </Pressable>
-      <Text style={styles.muted}>
-        {t('Trong game: Cài đặt › Tâm ngắm › biểu tượng Nhập hồ sơ, rồi dán mã. Hãy kiểm tra lại trong game vì Riot có thể đổi định dạng mã.')}
-      </Text>
-    </View>
+      <CrosshairLibrary current={ch} onLoad={setCh} />
+    </>
   );
 }
 
@@ -314,7 +394,6 @@ const styles = StyleSheet.create({
   accent: { color: Colors.accent },
   muted: { ...Type.caption, fontSize: 12, lineHeight: 18 },
   preview: {
-    height: 150,
     borderRadius: Radius.sm,
     backgroundColor: '#5B6E7A',
     alignItems: 'center',
@@ -344,4 +423,25 @@ const styles = StyleSheet.create({
   code: { color: Colors.text, fontFamily: 'monospace', fontSize: 12 },
   button: { backgroundColor: Colors.accent, alignItems: 'center', paddingVertical: Spacing.md, borderRadius: Radius.sm },
   buttonText: { color: Colors.white, fontWeight: '900', letterSpacing: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  flex: { flex: 1 },
+  inputSmall: {
+    backgroundColor: Colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: Radius.sm,
+    color: Colors.text,
+    fontSize: 13,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+  },
+  smallBtn: { backgroundColor: Colors.accent, borderRadius: Radius.sm, paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm },
+  smallBtnText: { color: Colors.white, fontWeight: '800', fontSize: 13 },
+  disabled: { opacity: 0.4 },
+  libHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginTop: Spacing.sm },
+  libItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  libMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  libThumb: { width: 72, borderRadius: Radius.sm, overflow: 'hidden' },
+  libName: { color: Colors.text, fontWeight: '700', fontSize: 14 },
+  libAction: { color: Colors.textMuted, fontSize: 18, fontWeight: '800', paddingHorizontal: 4 },
 });

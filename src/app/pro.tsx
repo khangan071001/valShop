@@ -21,6 +21,7 @@ export default function ProScreen() {
     [t('Chi tiết trận & biểu đồ RR'), '—', '✓'],
     [t('Phân tích map, đặc vụ, súng, clutch & RR cả mùa'), '—', '✓'],
     [t('Máy tính Battle Pass'), '—', '✓'],
+    [t('Thư viện tâm ngắm'), '—', '✓'],
     [t('Shop mọi tài khoản'), '—', '✓'],
     [t('Định giá kho skin'), '—', '✓'],
     [t('Poster khoe skin'), '—', '✓'],
