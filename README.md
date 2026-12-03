@@ -20,9 +20,11 @@ npx tsc --noEmit && npx expo lint
 
 | File | Nội dung |
 |---|---|
+| [HANDOFF.md](HANDOFF.md) | **Bàn giao cho người build/đăng app** (iOS + Android, tài khoản, checklist) |
 | [BUILD_IOS.md](BUILD_IOS.md) | Build & nộp App Store (EAS hoặc Mac + Xcode) |
 | [docs/app-store-listing.md](docs/app-store-listing.md) | Tên, mô tả, từ khóa, ảnh chụp, ghi chú cho người duyệt |
-| [docs/privacy-policy.md](docs/privacy-policy.md) | Chính sách quyền riêng tư (đăng công khai lấy URL) |
+| [docs/site/](docs/site/) | Trang Hỗ trợ + Chính sách quyền riêng tư (đăng công khai lấy URL) |
+| [docs/store-screenshots/](docs/store-screenshots/) | Ảnh chụp màn hình App Store / Google Play |
 | [SECURITY_AUDIT.md](SECURITY_AUDIT.md) | Kiểm tra bảo mật và trạng thái sửa |
 
 Valo Shop Tracker không được Riot Games xác nhận và không phản ánh quan điểm của Riot Games hay bất kỳ ai tham gia sản xuất, quản lý các sản phẩm của Riot Games. Riot Games và mọi tài sản liên quan là thương hiệu hoặc thương hiệu đã đăng ký của Riot Games, Inc.
