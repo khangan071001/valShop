@@ -81,6 +81,9 @@ VALO SHOP TRACKER PRO (mua một lần 100.000 ₫, dùng trọn đời)
 • Xem shop của mọi tài khoản trên một màn hình
 • Định giá kho skin (VP và tiền nạp), chia sẻ ảnh
 • Bộ sưu tập theo chủ đề: còn thiếu skin nào của từng bộ
+• Luật báo shop tùy chỉnh, phụ kiện yêu thích, nhiều mục tiêu mua skin
+• Máy tính Battle Pass, poster khoe trang bị / kho skin
+• Phân tích sâu: tấn công/phòng thủ, First Blood, clutch, HS% theo súng, RR cả mùa
 • Khóa app bằng Face ID / vân tay, đổi màu giao diện và icon app
 ```
 

@@ -97,6 +97,16 @@ export const riotEndpoints = {
     return res.data;
   },
 
+  /** Một trang lịch sử RR (startIndex..endIndex, Riot giới hạn tối đa 20 trận mỗi trang). */
+  async getCompetitiveUpdatesPage(startIndex: number, endIndex: number, puuid?: string | null): Promise<CompetitiveUpdatesResponse> {
+    const id = requirePuuid(puuid);
+    const res = await riotClient.get<CompetitiveUpdatesResponse>(`/mmr/v1/players/${id}/competitiveupdates`, {
+      params: { startIndex, endIndex, queue: 'competitive' },
+      _puuid: id,
+    });
+    return res.data;
+  },
+
   async getMMR(puuid?: string | null): Promise<MMRResponse> {
     const id = requirePuuid(puuid);
     const res = await riotClient.get<MMRResponse>(`/mmr/v1/players/${id}`, { _puuid: id });

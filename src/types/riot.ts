@@ -304,8 +304,23 @@ export interface MatchRound {
         subject: string;
         score: number;
         damage: { receiver: string; damage: number; legshots: number; bodyshots: number; headshots: number }[] | null;
+        kills?: MatchKill[] | null;
+        /** Trang bị mua trong round: `weapon` là UUID súng chính (chữ HOA). */
+        economy?: { weapon?: string | null; armor?: string | null; loadoutValue?: number; spent?: number } | null;
       }[]
     | null;
+  /** Vai trò của đội thắng round: "Attacker" | "Defender". */
+  winningTeamRole?: string | null;
+  /** PUUID người hạ gục đầu tiên trong round. */
+  firstBloodPlayer?: string | null;
+}
+
+export interface MatchKill {
+  /** ms tính từ đầu round. */
+  roundTime: number;
+  killer: string;
+  victim: string;
+  finishingDamage?: { damageType: string; damageItem: string; isSecondaryFireMode?: boolean } | null;
 }
 
 // ---------- Contracts (Battle Pass & nhiệm vụ) ----------

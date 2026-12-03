@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { DeepAnalysis, SeasonRRCard } from '@/components/DeepAnalysis';
 import { LoginGate } from '@/components/LoginGate';
 import { ProUpsell } from '@/components/ProUpsell';
 import { SectionHeader } from '@/components/ui/SectionHeader';
@@ -101,6 +102,7 @@ function AnalysisContent() {
 
   const queues = useMemo(() => [...new Set(matches.map((m) => m.queueId))], [matches]);
   const filtered = useMemo(() => (queue === null ? matches : matches.filter((m) => m.queueId === queue)), [matches, queue]);
+  const filteredIds = useMemo(() => filtered.map((m) => m.matchId), [filtered]);
 
   const view = useMemo(() => {
     if (filtered.length === 0) return null;
@@ -233,6 +235,9 @@ function AnalysisContent() {
           <GroupRow key={g.key} g={g} />
         ))}
       </View>
+
+      <DeepAnalysis matchIds={filteredIds} />
+      <SeasonRRCard />
     </ScrollView>
   );
 }

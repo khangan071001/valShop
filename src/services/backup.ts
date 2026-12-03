@@ -18,6 +18,8 @@ const ALLOWED = [
   'language', // Ngôn ngữ (zustand)
   'history:', // Lịch sử shop theo tài khoản
   'match:', // Tóm tắt trận đã lưu
+  'matchdeep:', // Tóm tắt phân tích sâu
+  'rrseason:', // RR cả mùa
   'goal', // Mục tiêu mua skin
   'nightMarket.revealed',
   'streak.days', // Chuỗi ngày mở app
