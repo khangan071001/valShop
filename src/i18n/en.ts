@@ -291,6 +291,7 @@ export const EN: Record<string, string> = {
   'Vật phẩm': 'Item',
   'Vật phẩm không xác định': 'Unknown item',
   'Skin súng mới': 'New weapon skin',
+  'Hôm nay': 'Today',
   'Đã sở hữu': 'Owned',
   'Đòn kết liễu': 'Finisher',
   'So sánh skin': 'Compare skins',
