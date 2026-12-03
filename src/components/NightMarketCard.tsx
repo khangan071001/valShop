@@ -20,6 +20,8 @@ interface Props {
   /** Số VP đang có → hiện dòng đủ tiền / còn thiếu. */
   balance?: number;
   revealed: boolean;
+  /** Dòng nhỏ dưới giá, ví dụ "Shop thường: 3 lần". */
+  note?: string;
   onReveal: () => void;
   onOpen: () => void;
 }
@@ -35,6 +37,7 @@ export function NightMarketCard({
   discountPercent,
   balance,
   revealed,
+  note,
   onReveal,
   onOpen,
 }: Props) {
@@ -82,13 +85,19 @@ export function NightMarketCard({
         </Text>
         <CurrencyAmount currency="VP" amount={discountedPrice} strikeAmount={basePrice} size={14} />
         {balance !== undefined && <VpNeedLine price={discountedPrice} balance={balance} />}
+        {note ? (
+          <Text style={styles.note} numberOfLines={1}>
+            {note}
+          </Text>
+        ) : null}
       </Animated.View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: { flex: 1, height: 236 },
+  wrapper: { flex: 1, height: 272 },
+  note: { color: Colors.textMuted, fontSize: 10, fontWeight: '700' },
   face: {
     ...StyleSheet.absoluteFill,
     borderRadius: Radius.md,

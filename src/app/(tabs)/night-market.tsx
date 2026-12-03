@@ -13,6 +13,7 @@ import { VpSummary } from '@/components/VpCalc';
 import { CURRENCY } from '@/constants/currencies';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
+import { useAppearanceStats } from '@/services/appearanceStats';
 import { getSkinByLevelUuid, useAssetIndex } from '@/services/assetMapper';
 import { useShopResetHandler, useStorefront, useWallet } from '@/services/riotQueries';
 import { appStorage, readJSON, writeJSON } from '@/services/storage';
@@ -39,6 +40,13 @@ function NightMarketContent() {
   const wallet = useWallet();
   const onReset = useShopResetHandler();
   const { revealed, reveal } = useRevealed();
+  // Skin này từng ra ở shop THƯỜNG mấy lần (lịch sử mọi tài khoản) — giúp quyết định có nên mua giá giảm.
+  const appearance = useAppearanceStats();
+  const dailyNote = (levelUuid: string) => {
+    const s = appearance.bySkin.get(levelUuid);
+    if (s && s.daily > 0) return t('Shop thường: đã ra {n} lần', { n: s.daily });
+    return appearance.trackedDays >= 7 ? t('🆕 Chưa từng ra shop thường') : undefined;
+  };
 
   if (storefront.isPending) return <NightMarketSkeleton />;
   if (storefront.isError && !storefront.data) {
@@ -125,6 +133,7 @@ function NightMarketContent() {
                 discountPercent={o.DiscountPercent}
                 balance={balance}
                 revealed={revealed.includes(o.BonusOfferID)}
+                note={dailyNote(levelUuid)}
                 onReveal={() => reveal([o.BonusOfferID])}
                 onOpen={() => router.push({ pathname: '/skin/[uuid]', params: { uuid: levelUuid } })}
               />

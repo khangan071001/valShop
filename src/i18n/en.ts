@@ -292,6 +292,8 @@ export const EN: Record<string, string> = {
   'Vật phẩm': 'Item',
   'Vật phẩm không xác định': 'Unknown item',
   'Skin súng mới': 'New weapon skin',
+  'Shop thường: đã ra {n} lần': 'Daily shop: seen {n} times',
+  '🆕 Chưa từng ra shop thường': '🆕 Never in your daily shop',
   'Bộ sưu tập theo chủ đề': 'Collections by theme',
   'Xem theo bộ (Prime, Reaver…) ›': 'View by set (Prime, Reaver…) ›',
   'Đang sưu tầm': 'In progress',
