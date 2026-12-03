@@ -2,8 +2,8 @@
 
 Trang tĩnh, không script, không tải tài nguyên bên ngoài: `index.html` (Hỗ trợ + FAQ), `privacy.html` (Chính sách), `style.css`, `icon.png`.
 
-## 1. Điền email hỗ trợ
-Thay **tất cả** chữ `SUPPORT_EMAIL` trong `index.html` và `privacy.html` bằng email thật (có trong cả `href="mailto:..."` lẫn chữ hiển thị).
+## 1. Email hỗ trợ
+Đã điền: `annn071001@gmail.com` (trong `index.html` và `privacy.html`). Đổi email thì sửa ở cả hai file và trong `docs/app-store-listing.md`.
 
 ## 2. Đăng lên mạng (miễn phí)
 Repo `valShop` đang **private** → GitHub Pages miễn phí chỉ chạy với repo **public**. Cách đơn giản:

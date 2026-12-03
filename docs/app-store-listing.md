@@ -12,8 +12,8 @@ Dán vào App Store Connect → phiên bản → các mục tương ứng. Giớ
 | Danh mục phụ | Entertainment (Giải trí) |
 | Giá | Miễn phí (có In-App Purchase: **Valo Shop Tracker Pro** — mua một lần) |
 | Bản quyền | © 2026 [TÊN CỦA BẠN] |
-| URL hỗ trợ | [URL trang hỗ trợ / trang có email liên hệ] |
-| URL chính sách quyền riêng tư | [URL đăng `docs/privacy-policy.md`] |
+| URL hỗ trợ | [URL trang `docs/site/index.html` sau khi đăng] — email hỗ trợ: annn071001@gmail.com |
+| URL chính sách quyền riêng tư | [URL trang `docs/site/privacy.html` sau khi đăng] |
 
 > Tên có chữ "Valo" gợi tới thương hiệu của Riot. Nếu Apple từ chối vì tên, đổi sang tên trung tính (ví dụ "Skin Shop Tracker") và chỉ nhắc VALORANT trong mô tả.
 
@@ -138,7 +138,7 @@ Demo account (Riot ID / password):
   Password: [MẬT KHẨU]
   Region: Asia Pacific
 
-If Riot asks for a verification code, please contact: [EMAIL]
+If Riot asks for a verification code, please contact: annn071001@gmail.com
 
 The app has no backend server, no ads and no analytics. It offers one non-consumable in-app purchase, "Valo Shop Tracker Pro" (Settings › Upgrade to Pro), which unlocks extra accounts, Night Market/bundle alerts, full shop history, match details and the RR chart, an all-accounts shop view, collection value, app lock (Face ID, used only on-device to unlock the app), accent colors and alternate app icons; "Restore purchases" is on the same screen. You can test it with a Sandbox account. Store data, wallet balance and collection come directly from Riot servers for the signed-in account. The app is not affiliated with or endorsed by Riot Games (disclaimer shown in Settings).
 ```

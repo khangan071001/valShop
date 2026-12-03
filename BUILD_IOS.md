@@ -24,7 +24,7 @@ Thông tin app:
    - Platform: iOS · Name: `Valo Shop Tracker` (tên phải chưa ai dùng) · Primary language: Vietnamese
    - Bundle ID: `com.valoshoptracker.app` (tạo ở bước 3 nếu chưa có trong danh sách) · SKU: `valoshoptracker`
 3. Nếu chưa có Bundle ID: Certificates, Identifiers & Profiles → Identifiers → **+** → App IDs → `com.valoshoptracker.app`, bật **App Groups**. (Dùng EAS thì bước này có thể để EAS tự làm.)
-4. **Chính sách quyền riêng tư** phải có URL công khai: đăng nội dung `docs/privacy-policy.md` (điền email hỗ trợ trước) lên một trang công khai bất kỳ, ví dụ GitHub Pages (repo công khai), Notion, Google Sites.
+4. **Chính sách quyền riêng tư** phải có URL công khai: đăng thư mục `docs/site/` (trang Hỗ trợ + Chính sách, đã điền email) lên một trang công khai, ví dụ GitHub Pages với repo công khai — xem `docs/site/README.md`.
 5. Cài **Node.js LTS** và **Git**.
 
 ```bash
@@ -121,11 +121,11 @@ Bản dev có công tắc "Pro giả" trong màn Pro để thử giao diện —
 
 - [ ] `npx tsc --noEmit` và `npx expo lint` sạch.
 - [ ] Đã thử trên TestFlight: đăng nhập Riot, Shop, Chợ Đêm, Kho skin, Hồ sơ, thông báo, widget.
-- [ ] URL chính sách quyền riêng tư đã công khai và đã điền email hỗ trợ.
+- [ ] URL chính sách quyền riêng tư đã công khai (email hỗ trợ đã điền sẵn).
 - [ ] App Privacy (App Store Connect): **Data Not Collected** (ứng dụng không có máy chủ, xem `docs/privacy-policy.md`).
 - [ ] Export compliance: ứng dụng chỉ dùng mã hóa của hệ điều hành/HTTPS và mã hóa dữ liệu cục bộ → `ITSAppUsesNonExemptEncryption = false` (đã đặt trong `app.json`).
 - [ ] Ảnh chụp màn hình, mô tả, từ khóa: xem `docs/app-store-listing.md`.
-- [ ] Đăng trang Hỗ trợ + Chính sách quyền riêng tư (`docs/site/`, hướng dẫn trong `docs/site/README.md`), điền email hỗ trợ, rồi điền 2 URL vào App Store Connect.
+- [ ] Đăng trang Hỗ trợ + Chính sách quyền riêng tư (`docs/site/`, hướng dẫn trong `docs/site/README.md`), rồi điền 2 URL vào App Store Connect.
 - [ ] Đã ký Paid Apps Agreement; sản phẩm `com.valoshoptracker.app.pro` ở trạng thái *Ready to Submit* và được chọn kèm bản build.
 - [ ] Đã thử mua + **Khôi phục giao dịch** bằng tài khoản Sandbox trên TestFlight.
 - [ ] **Review notes** có tài khoản Riot dùng để duyệt (tạo tài khoản riêng, không dùng tài khoản cá nhân).
