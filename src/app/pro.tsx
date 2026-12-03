@@ -20,6 +20,7 @@ export default function ProScreen() {
     [t('Lịch sử shop'), t('{n} ngày', { n: FREE_HISTORY_DAYS }), t('Toàn bộ + thống kê')],
     [t('Chi tiết trận & biểu đồ RR'), '—', '✓'],
     [t('Phân tích theo map & đặc vụ'), '—', '✓'],
+    [t('Máy tính Battle Pass'), '—', '✓'],
     [t('Shop mọi tài khoản'), '—', '✓'],
     [t('Định giá kho skin'), '—', '✓'],
     [t('Bộ sưu tập theo chủ đề'), '—', '✓'],

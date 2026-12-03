@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 
 import { describeRiotError } from '@/api/riotClient';
 import { riotEndpoints, riotQueryKeys } from '@/api/riotEndpoints';
+import { BattlePassCalculator } from '@/components/BattlePassCalculator';
 import { CountdownTimer } from '@/components/CountdownTimer';
 import { LoginGate } from '@/components/LoginGate';
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -134,10 +135,15 @@ function ContractsContent() {
       (c) => c.relationType === 'Season' && c.relationUuid === actUuid,
     );
     const special = query.data.ActiveSpecialContract ? index.contracts[query.data.ActiveSpecialContract] : undefined;
+    const missions = buildMissions(index, query.data);
+    const weekly = missions.find(([label]) => label === 'NHIỆM VỤ TUẦN')?.[1] ?? [];
+    const act = index.seasons.find((s) => s.uuid === actUuid);
     return {
+      actEndsAt: act ? Date.parse(act.endTime) : null,
+      pendingWeeklyXp: weekly.filter((m) => !m.done).reduce((s, m) => s + m.xp, 0),
       battlePass: buildContract(seasonDef, query.data),
       special: special && special.uuid !== seasonDef?.uuid ? buildContract(special, query.data) : null,
-      missions: buildMissions(index, query.data),
+      missions,
       weeklyRefill: query.data.MissionMetadata?.WeeklyRefillTime
         ? Date.parse(query.data.MissionMetadata.WeeklyRefillTime)
         : null,
@@ -170,7 +176,16 @@ function ContractsContent() {
         />
       }>
       {view.battlePass ? (
-        <ContractCard title="BATTLE PASS" view={view.battlePass} />
+        <>
+          <ContractCard title="BATTLE PASS" view={view.battlePass} />
+          <BattlePassCalculator
+            levelXp={view.battlePass.def.levelXp}
+            level={view.battlePass.level}
+            progress={view.battlePass.progress}
+            endsAt={view.actEndsAt}
+            pendingWeeklyXp={view.pendingWeeklyXp}
+          />
+        </>
       ) : (
         <Text style={styles.muted}>{t('Không tìm thấy Battle Pass của Act hiện tại.')}</Text>
       )}
