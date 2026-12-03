@@ -11,6 +11,7 @@ import { useOwnedItems } from '@/services/ownedItems';
 import { useProStore } from '@/services/pro';
 import { MAX_RULES, ruleMatches, useShopRulesStore, type ShopRule } from '@/store/useShopRulesStore';
 import type { AssetIndex } from '@/services/assetMapper';
+import { shopResetLocalTime } from '@/services/shopHistory';
 
 const TIERS = Object.values(CONTENT_TIER).sort((a, b) => a.rank - b.rank);
 
@@ -78,7 +79,7 @@ function RulesContent() {
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.intro}>
-        {t('Báo lúc 7h sáng khi shop có skin khớp luật — không cần thêm từng skin vào Yêu thích. Dùng chung công tắc "Báo khi shop có skin yêu thích" trong Cài đặt.')}
+        {t('Báo lúc {time} khi shop có skin khớp luật — không cần thêm từng skin vào Yêu thích. Dùng chung công tắc "Báo khi shop có skin yêu thích" trong Cài đặt.', { time: shopResetLocalTime(5) })}
       </Text>
 
       <Text style={styles.section}>{t('LUẬT CỦA BẠN ({n}/{max})', { n: rules.length, max: MAX_RULES })}</Text>

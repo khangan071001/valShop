@@ -8,7 +8,9 @@ import { EmptyState } from '@/components/ui/StateView';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { formatNumber, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
-import { useProStore } from '@/services/pro';
+import { ProUpsell } from '@/components/ProUpsell';
+import { FREE_HISTORY_DAYS, useProStore } from '@/services/pro';
+import { shopDateKey } from '@/services/shopHistory';
 import { availableMonths, buildRecap } from '@/services/recap';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
@@ -36,20 +38,31 @@ export default function RecapScreen() {
   const wishlist = useWishlistStore((s) => s.skinLevelUuids);
   const accounts = useMemo(() => Object.values(accountsMap), [accountsMap]);
   const isPro = useProStore((s) => s.isPro);
-  // Bản miễn phí chỉ có lịch sử FREE_HISTORY_DAYS ngày → chỉ tổng kết tháng này và tháng trước.
-  const months = useMemo(() => {
-    const all = availableMonths(accounts, puuid);
-    if (isPro) return all;
-    const now = new Date();
-    const prev = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
-    return all.filter((m) => m >= prev);
-  }, [accounts, puuid, isPro]);
-  const [picked, setPicked] = useState<string | null>(null);
-  const month = picked ?? months[0] ?? null;
-  const recap = useMemo(
-    () => (month ? buildRecap(month, accounts, puuid, wishlist) : null),
-    [month, accounts, puuid, wishlist],
+  // Bản miễn phí chỉ xem FREE_HISTORY_DAYS ngày gần nhất → chỉ tính dữ liệu từ mốc đó (kể cả trong tháng trước).
+  const today = shopDateKey();
+  const since = isPro
+    ? undefined
+    : shopDateKey(Date.parse(`${today}T00:00:00Z`) - (FREE_HISTORY_DAYS - 1) * 86_400_000);
+  const allMonths = useMemo(() => availableMonths(accounts, puuid), [accounts, puuid]);
+  const months = useMemo(
+    () => (since ? allMonths.filter((m) => m >= since.slice(0, 7)) : allMonths),
+    [allMonths, since],
   );
+  const hiddenMonths = allMonths.length - months.length;
+  const [picked, setPicked] = useState<string | null>(null);
+  const month = picked && months.includes(picked) ? picked : (months[0] ?? null);
+  const recap = useMemo(
+    () => (month ? buildRecap(month, accounts, puuid, wishlist, since) : null),
+    [month, accounts, puuid, wishlist, since],
+  );
+  const upsell =
+    hiddenMonths > 0 ? (
+      <ProUpsell
+        compact
+        title={t('Còn {n} tháng cũ hơn', { n: hiddenMonths })}
+        body={t('Bản miễn phí xem {n} ngày gần nhất. Pro xem toàn bộ lịch sử đã lưu.', { n: FREE_HISTORY_DAYS })}
+      />
+    ) : null;
 
   const cardRef = useRef<ComponentRef<typeof View>>(null);
   const [capturing, setCapturing] = useState(false);
@@ -77,6 +90,7 @@ export default function RecapScreen() {
     return (
       <View style={styles.center}>
         <EmptyState icon="📅" title={t('CHƯA CÓ DỮ LIỆU')} body={t('Mở app mỗi ngày để có tổng kết tháng.')} />
+        {upsell}
       </View>
     );
   }
@@ -90,6 +104,7 @@ export default function RecapScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      {upsell}
       {months.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           {months.map((m) => (

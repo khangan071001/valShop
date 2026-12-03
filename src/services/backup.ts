@@ -76,6 +76,31 @@ function isValidValue(key: string, value: string): boolean {
   });
 }
 
+/**
+ * Lịch sử shop và chuỗi ngày: GỘP với dữ liệu đang có trên máy thay vì ghi đè — không mất những ngày máy này đã lưu
+ * sau thời điểm sao lưu (kể cả hôm nay). Trùng ngày thì giữ bản trên máy (mới hơn).
+ */
+function mergeWithExisting(key: string, value: string): string {
+  const current = appStorage.getString(key);
+  if (!current) return value;
+  try {
+    if (key.startsWith('history:')) {
+      return JSON.stringify({ ...(JSON.parse(value) as object), ...(JSON.parse(current) as object) });
+    }
+    if (key === 'streak.days' || key === 'nightMarket.revealed') {
+      const a = JSON.parse(value) as unknown[];
+      const b = JSON.parse(current) as unknown[];
+      if (Array.isArray(a) && Array.isArray(b)) {
+        const merged = [...new Set([...a, ...b])];
+        return JSON.stringify(key === 'streak.days' ? merged.sort() : merged);
+      }
+    }
+  } catch {
+    // dữ liệu trên máy hỏng → dùng bản trong file
+  }
+  return value;
+}
+
 /** Khóa kết thúc bằng ':' là tiền tố (theo tài khoản); các khóa còn lại phải trùng khớp đúng. */
 const isAllowed = (key: string) => ALLOWED.some((p) => (p.endsWith(':') ? key.startsWith(p) : key === p));
 
@@ -127,7 +152,7 @@ export async function importBackup(): Promise<number | null> {
   let restored = 0;
   for (const [key, value] of Object.entries(backup.data)) {
     if (!isAllowed(key) || typeof value !== 'string' || !isValidValue(key, value)) continue;
-    appStorage.set(key, value);
+    appStorage.set(key, mergeWithExisting(key, value));
     restored++;
   }
   // Nạp lại các store đang chạy từ dữ liệu vừa ghi (lịch sử shop tự cập nhật qua MMKV listener).

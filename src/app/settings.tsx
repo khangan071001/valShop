@@ -4,7 +4,8 @@ import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import * as Notifications from 'expo-notifications';
+import { ActivityIndicator, Alert, AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { logout, logoutAll } from '@/api/riotAuth';
 import { describeRiotError } from '@/api/riotClient';
@@ -14,7 +15,7 @@ import { enableAppLock, useAppLockStore } from '@/components/AppLock';
 import { ProBadge } from '@/components/ProUpsell';
 import { LANG_LABEL, translate, useLanguageStore, useLocale, useT, type Lang } from '@/i18n';
 import { ASSET_QUERY_KEY, syncAssets, useAssetIndex } from '@/services/assetMapper';
-import { clearHistory } from '@/services/shopHistory';
+import { clearHistory, shopResetLocalTime } from '@/services/shopHistory';
 import {
   ensureNotificationPermission,
   isBackgroundTaskAvailable,
@@ -145,6 +146,23 @@ export default function SettingsScreen() {
     isBackgroundTaskAvailable()
       .then(setBgAvailable)
       .catch(() => setBgAvailable(false));
+  }, []);
+
+  // Quyền thông báo của máy đang tắt (từ chối lúc đầu / tắt trong Cài đặt máy) mà công tắc trong app vẫn bật
+  // → báo rõ, không để người dùng tưởng là đang nhận thông báo. Kiểm tra lại khi quay về app từ Cài đặt máy.
+  const alertsOn = useWishlistStore(anyShopAlertEnabled);
+  const [notifDenied, setNotifDenied] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      Notifications.getPermissionsAsync()
+        .then((p) => setNotifDenied(!p.granted))
+        .catch(() => undefined);
+    };
+    check();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
+    });
+    return () => sub.remove();
   }, []);
 
   const changeLanguage = async (next: Lang) => {
@@ -439,9 +457,16 @@ export default function SettingsScreen() {
       </Section>
 
       <Section title={t('THÔNG BÁO')}>
+        {notifDenied && alertsOn && (
+          <Row
+            label={t('⚠️ Quyền thông báo đang tắt')}
+            detail={t('Máy đang chặn thông báo của app nên bạn sẽ không nhận được báo shop. Chạm để mở Cài đặt.')}
+            onPress={() => Linking.openSettings()}
+          />
+        )}
         <Row
           label={t('Báo khi shop có skin yêu thích')}
-          detail={t('Kiểm tra sau 07:05 sáng (giờ VN) · {count} skin trong Wishlist', { count: wishlistCount })}
+          detail={t('Kiểm tra sau {time} · {count} skin trong Wishlist', { time: shopResetLocalTime(5), count: wishlistCount })}
           right={
             <Switch
               value={notificationsEnabled}
@@ -520,9 +545,12 @@ export default function SettingsScreen() {
         <Text style={styles.note}>
           {Platform.OS === 'ios'
             ? t(
-                'iOS tự quyết định thời điểm chạy tác vụ nền nên thông báo có thể đến muộn hơn 07:05. App cũng tự kiểm tra mỗi lần bạn mở.',
+                'iOS tự quyết định thời điểm chạy tác vụ nền nên thông báo có thể đến muộn hơn {time}. App cũng tự kiểm tra mỗi lần bạn mở.',
+                { time: shopResetLocalTime(5) },
               )
-            : t('Android có thể hoãn tác vụ nền khi tiết kiệm pin nên thông báo có thể đến muộn hơn 07:05. App cũng tự kiểm tra mỗi lần bạn mở.')}
+            : t('Android có thể hoãn tác vụ nền khi tiết kiệm pin nên thông báo có thể đến muộn hơn {time}. App cũng tự kiểm tra mỗi lần bạn mở.', {
+                time: shopResetLocalTime(5),
+              })}
         </Text>
       </Section>
 

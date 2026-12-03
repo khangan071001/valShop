@@ -1,6 +1,6 @@
 /** Mẹo xoay vòng mỗi ngày ở cuối tab Cửa hàng. Chỉ ghi điều đúng với app / game. */
 export const DAILY_TIPS = [
-  'Shop hằng ngày đổi lúc 7:00 sáng giờ Việt Nam.',
+  'Shop hằng ngày đổi lúc 00:00 giờ UTC (7:00 sáng giờ Việt Nam).',
   'Kéo xuống để làm mới shop bất cứ lúc nào.',
   'Gói 13.250 VP (2.000.000đ) có giá mỗi VP rẻ nhất khi nạp qua ZaloPay.',
   'Chợ Đêm không mở theo lịch cố định — bật thông báo trong Cài đặt để không bỏ lỡ.',

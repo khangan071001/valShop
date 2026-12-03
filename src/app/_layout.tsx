@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { DarkTheme, router, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as Notifications from 'expo-notifications';
@@ -9,12 +9,15 @@ import { Alert, AppState } from 'react-native';
 import { AppLockOverlay } from '@/components/AppLock';
 import { Colors } from '@/constants/theme';
 import { onSessionExpired } from '@/api/riotAuth';
+import { riotQueryKeys } from '@/api/riotEndpoints';
 import { translate, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
 import { useBattlePassWidgetSync } from '@/services/battlePassWidget';
 import { pruneMatchCache } from '@/services/matchCache';
+import { writeQueryCache } from '@/services/queryCache';
+import { onStorefrontFetched } from '@/services/shopHistory';
 import { useRankWidgetSync } from '@/services/rankWidget';
-import { startPro } from '@/services/pro';
+import { isAccountUsable, startPro } from '@/services/pro';
 import { recordAppOpen } from '@/services/streak';
 // Import ở phạm vi module: đăng ký TaskManager.defineTask trước khi iOS đánh thức app ở nền.
 import { configureNotificationHandler, runWishlistCheck, syncBackgroundTask } from '@/services/wishlistAlert';
@@ -39,6 +42,18 @@ const valorantTheme: Theme = {
 /** Đồng bộ kho dữ liệu offline ngay khi mở app (cache MMKV hiển thị tức thì). */
 function AssetBootstrap() {
   useAssetIndex();
+  // Shop tải từ lần kiểm tra thông báo (mở / quay lại app) → đưa luôn vào cache của màn Shop.
+  const queryClient = useQueryClient();
+  useEffect(
+    () =>
+      onStorefrontFetched((puuid, store) => {
+        const account = useAuthStore.getState().accounts[puuid];
+        if (!account) return;
+        queryClient.setQueryData(riotQueryKeys.storefront(puuid, account.shard), store);
+        writeQueryCache('storefront', puuid, account.shard, store);
+      }),
+    [queryClient],
+  );
   useBattlePassWidgetSync();
   useRankWidgetSync();
   // Kết nối App Store / Google Play để kiểm tra quyền Pro — trễ 2,5 giây, không làm chậm lúc mở app.
@@ -127,13 +142,15 @@ function WishlistAlertBootstrap() {
     if (handledId.current === id) return;
     handledId.current = id;
     const data = lastResponse.notification.request.content.data;
-    if (typeof data?.puuid === 'string') useAuthStore.getState().switchAccount(data.puuid);
+    if (typeof data?.puuid === 'string' && isAccountUsable(data.puuid)) useAuthStore.getState().switchAccount(data.puuid);
     // Đợi một nhịp để navigator sẵn sàng khi app vừa khởi động.
     setTimeout(() => {
       if (data?.url === '/night-market') router.navigate('/night-market');
       else if (data?.url === '/contracts') router.navigate('/contracts');
       else if (data?.url === '/recap') router.navigate('/recap');
       else if (data?.url === '/accessories') router.navigate('/accessories');
+      else if (data?.url === '/profile') router.navigate('/profile');
+      else if (data?.url === '/login') router.navigate('/login');
       else if (data?.url === '/') router.navigate('/');
     }, 0);
     Notifications.clearLastNotificationResponseAsync?.().catch(() => undefined);

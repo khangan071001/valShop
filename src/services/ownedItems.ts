@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { riotEndpoints, riotQueryKeys } from '@/api/riotEndpoints';
 import { ITEM_TYPE } from '@/constants/currencies';
 import { appStorage, readJSON, writeJSON } from '@/services/storage';
-import { useAuthStore } from '@/store/useAuthStore';
+import { getAuthSnapshot, useAuthStore } from '@/store/useAuthStore';
 
 export interface OwnedItems {
   /** Mọi UUID cấp độ skin đã mở khóa (gồm cả cấp 2–5). Sở hữu skin ⇔ có levels[0].uuid. */
@@ -23,7 +23,8 @@ async function fetchOwnedItems(puuid: string): Promise<OwnedItems> {
     riotEndpoints.getOwnedItems(ITEM_TYPE.SKIN_CHROMA, puuid),
   ]);
   const result: OwnedItems = { skinLevels, chromas, fetchedAt: Date.now() };
-  writeJSON(appStorage, ownedKey(puuid), result);
+  // Tài khoản đã đăng xuất trong lúc đang tải → không ghi lại dữ liệu vừa bị xóa.
+  if (getAuthSnapshot().accounts[puuid]) writeJSON(appStorage, ownedKey(puuid), result);
   return result;
 }
 

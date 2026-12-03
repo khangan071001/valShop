@@ -2,7 +2,7 @@ import * as BackgroundTask from 'expo-background-task';
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 
-import { translate } from '@/i18n';
+import { formatNumber, translate } from '@/i18n';
 import { riotEndpoints } from '@/api/riotEndpoints';
 import { getBundle, getSkinByLevelUuid, requireIndex, resolveItemDisplay } from '@/services/assetMapper';
 import { fetchAndRecordStorefront, shopDateKey, storeShopDate } from '@/services/shopHistory';
@@ -198,10 +198,10 @@ async function detectReminders(puuid: string, store: StorefrontResponse, now: nu
           title: translate('💰 Ví đủ rồi — mua mục tiêu thôi!'),
           body: translate('{name} ({price} VP) — ví của bạn đang có {vp} VP.', {
             name: getSkinByLevelUuid(goal.levelUuid)?.displayName ?? 'Skin',
-            price: goal.price.toLocaleString('vi-VN'),
-            vp: wallet.VP.toLocaleString('vi-VN'),
+            price: formatNumber(goal.price),
+            vp: formatNumber(wallet.VP),
           }),
-          url: '/',
+          url: '/profile', // mục tiêu nằm ở tab Hồ sơ
         });
       }
     } catch {

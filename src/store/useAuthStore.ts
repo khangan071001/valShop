@@ -28,7 +28,14 @@ interface AuthState {
   shardOverridden: boolean;
 
   /** Thêm hoặc cập nhật tài khoản sau khi đăng nhập, và chuyển sang tài khoản đó. */
-  setSession: (profile: { puuid: string; gameName: string | null; tagLine: string | null; shard: Shard }) => void;
+  setSession: (profile: {
+    puuid: string;
+    gameName: string | null;
+    tagLine: string | null;
+    shard: Shard;
+    /** Đăng nhập lại tài khoản vừa hết phiên: giữ thứ tự cũ (thứ tự quyết định 2 tài khoản của bản miễn phí). */
+    addedAt?: number;
+  }) => void;
   switchAccount: (puuid: string) => void;
   removeAccount: (puuid: string) => void;
   setShard: (shard: Shard, overridden?: boolean) => void;
@@ -56,7 +63,7 @@ export const useAuthStore = create<AuthState>()(
       ...mirror({}, null, DEFAULT_SHARD),
       shardOverridden: false,
 
-      setSession: ({ puuid, gameName, tagLine, shard }) =>
+      setSession: ({ puuid, gameName, tagLine, shard, addedAt }) =>
         set((state) => {
           const existing = state.accounts[puuid];
           const accounts = {
@@ -66,7 +73,7 @@ export const useAuthStore = create<AuthState>()(
               gameName,
               tagLine,
               shard,
-              addedAt: existing?.addedAt ?? Date.now(),
+              addedAt: existing?.addedAt ?? addedAt ?? Date.now(),
             },
           };
           return mirror(accounts, puuid, state.shard);

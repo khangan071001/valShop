@@ -35,13 +35,32 @@ const MATCH_CONCURRENCY = 4;
 const matchInflight = new Map<string, Promise<MatchDetailsResponse>>();
 let matchActive = 0;
 const matchQueue: (() => void)[] = [];
+/** Request đang xếp hàng theo khóa trận — để màn chi tiết trận đẩy lên đầu hàng request mà phân tích nền đã xếp. */
+const matchWaiting = new Map<string, () => void>();
+
+function promoteMatch(key: string): void {
+  const resolve = matchWaiting.get(key);
+  if (!resolve) return;
+  const i = matchQueue.indexOf(resolve);
+  if (i > 0) {
+    matchQueue.splice(i, 1);
+    matchQueue.unshift(resolve);
+  }
+}
 
 /** Hàng đợi đơn giản: chạy `fn` khi còn chỗ trống trong MATCH_CONCURRENCY. */
-async function withMatchSlot<T>(fn: () => Promise<T>, urgent = false): Promise<T> {
+async function withMatchSlot<T>(key: string, fn: () => Promise<T>, urgent = false): Promise<T> {
   // Còn chỗ → chiếm ngay; hết chỗ → đợi người đang chạy TRAO chỗ trực tiếp (không ai chen vào giữa).
   // `urgent` (màn chi tiết trận người dùng vừa mở) → xếp lên đầu hàng đợi, không phải chờ phân tích nền.
   if (matchActive < MATCH_CONCURRENCY) matchActive++;
-  else await new Promise<void>((resolve) => (urgent ? matchQueue.unshift(resolve) : matchQueue.push(resolve)));
+  else {
+    await new Promise<void>((resolve) => {
+      matchWaiting.set(key, resolve);
+      if (urgent) matchQueue.unshift(resolve);
+      else matchQueue.push(resolve);
+    });
+    matchWaiting.delete(key);
+  }
   try {
     return await fn();
   } finally {
@@ -100,8 +119,12 @@ export const riotEndpoints = {
     // và chỉ cho tối đa MATCH_CONCURRENCY request chi tiết trận chạy cùng lúc (tránh dồn ~30 request → 429).
     const key = `${id}:${matchId}`;
     const pending = matchInflight.get(key);
-    if (pending) return pending;
+    if (pending) {
+      if (urgent) promoteMatch(key);
+      return pending;
+    }
     const task = withMatchSlot(
+      key,
       () =>
         riotClient.get<MatchDetailsResponse>(`/match-details/v1/matches/${matchId}`, { _puuid: id }).then((r) => r.data),
       urgent,

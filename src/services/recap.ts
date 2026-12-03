@@ -59,7 +59,17 @@ export function availableMonths(accounts: RiotAccount[], puuid: string | null, l
   return [...set].sort().reverse().slice(0, limit);
 }
 
-export function buildRecap(month: string, accounts: RiotAccount[], puuid: string | null, wishlist: string[]): MonthRecap {
+/**
+ * `since` (YYYY-MM-DD, bản miễn phí): chỉ tính dữ liệu từ ngày này — bản miễn phí chỉ xem FREE_HISTORY_DAYS ngày gần nhất.
+ */
+export function buildRecap(
+  month: string,
+  accounts: RiotAccount[],
+  puuid: string | null,
+  wishlist: string[],
+  since?: string,
+): MonthRecap {
+  const sinceMs = since ? Date.parse(`${since}T00:00:00Z`) : 0;
   const wish = new Set(wishlist);
   const skins = new Set<string>();
   const shopDays = new Set<string>();
@@ -69,7 +79,7 @@ export function buildRecap(month: string, accounts: RiotAccount[], puuid: string
 
   for (const a of accounts) {
     for (const snap of readHistory(a.puuid)) {
-      if (monthOf(snap.date) !== month) continue;
+      if (monthOf(snap.date) !== month || (since && snap.date < since)) continue;
       shopDays.add(snap.date);
       for (const o of snap.offers) {
         skins.add(o.levelUuid);
@@ -86,7 +96,9 @@ export function buildRecap(month: string, accounts: RiotAccount[], puuid: string
     }
   }
 
-  const matches = puuid ? readMatches(puuid).filter((m) => localMonth(m.startedAt) === month) : [];
+  const matches = puuid
+    ? readMatches(puuid).filter((m) => localMonth(m.startedAt) === month && m.startedAt >= sinceMs)
+    : [];
   const agents = new Map<string, number>();
   const maps = new Map<string, { wins: number; games: number }>();
   let wins = 0;
@@ -111,7 +123,7 @@ export function buildRecap(month: string, accounts: RiotAccount[], puuid: string
 
   return {
     month,
-    openedDays: readOpenedDays().filter((d) => monthOf(d) === month).length,
+    openedDays: readOpenedDays().filter((d) => monthOf(d) === month && (!since || d >= since)).length,
     shopDays: shopDays.size,
     distinctSkins: skins.size,
     nightMarketDays: nightDays.size,

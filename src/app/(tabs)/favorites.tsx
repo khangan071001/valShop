@@ -12,7 +12,7 @@ import { useAppearanceStats, type AppearanceStat } from '@/services/appearanceSt
 import { useAssetIndex } from '@/services/assetMapper';
 import { useOwnedItems } from '@/services/ownedItems';
 import { useProStore } from '@/services/pro';
-import { shopDateKey, useShopHistory } from '@/services/shopHistory';
+import { shopDateKey, useShopHistory, shopResetLocalTime } from '@/services/shopHistory';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
 import type { IndexedSkin } from '@/types/valorant';
@@ -202,7 +202,7 @@ export default function FavoritesScreen() {
           onPress={() => router.push('/settings')}>
           <Text style={styles.noticeText}>
             {notificationsEnabled
-              ? t('🔔 Báo lúc 7h sáng khi shop có các skin này')
+              ? t('🔔 Báo lúc {time} khi shop có các skin này', { time: shopResetLocalTime(5) })
               : t('🔕 Thông báo đang tắt — bấm để bật trong Cài đặt')}
           </Text>
         </Pressable>

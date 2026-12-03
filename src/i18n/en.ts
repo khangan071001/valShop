@@ -300,10 +300,15 @@ export const EN: Record<string, string> = {
   'trận vừa rồi': 'last match',
   'Widget Rank (Android)': 'Rank widget (Android)',
   'Widget Battle Pass (Android)': 'Battle Pass widget (Android)',
+  '⚠️ Quyền thông báo đang tắt': '⚠️ Notifications are turned off',
+  'Máy đang chặn thông báo của app nên bạn sẽ không nhận được báo shop. Chạm để mở Cài đặt.': 'Your phone is blocking notifications from this app, so shop alerts can’t arrive. Tap to open Settings.',
+  'Còn {n} tháng cũ hơn': '{n} older months',
+  'Phiên đăng nhập đã hết hạn': 'Session expired',
+  '{account} cần đăng nhập lại để tiếp tục nhận thông báo shop.': '{account} needs to sign in again to keep getting shop alerts.',
   '🔒 +{n} tài khoản': '🔒 +{n} accounts',
   'Hãy bật thông báo cho ứng dụng trong Cài đặt của máy.': 'Turn on notifications for the app in your phone settings.',
   'Tác vụ nền đang bị hạn chế (Cài đặt › Ứng dụng › Valo Shop Tracker › Pin). App vẫn kiểm tra mỗi khi bạn mở.': 'Background activity is restricted (Settings › Apps › Valo Shop Tracker › Battery). The app still checks every time you open it.',
-  'Android có thể hoãn tác vụ nền khi tiết kiệm pin nên thông báo có thể đến muộn hơn 07:05. App cũng tự kiểm tra mỗi lần bạn mở.': 'Android may delay background work to save battery, so alerts can arrive later than 07:05. The app also checks every time you open it.',
+  'Android có thể hoãn tác vụ nền khi tiết kiệm pin nên thông báo có thể đến muộn hơn {time}. App cũng tự kiểm tra mỗi lần bạn mở.': 'Android may delay background work to save battery, so alerts can arrive later than {time}. The app also checks every time you open it.',
   'Giao dịch đang chờ thanh toán — Pro sẽ tự mở khi hoàn tất.': 'Payment pending — Pro unlocks automatically once it completes.',
   'Mở app để tải Battle Pass': 'Open the app to load Battle Pass',
   'Widget Battle Pass có trong gói Pro': 'Battle Pass widget is part of Pro',
@@ -436,8 +441,8 @@ export const EN: Record<string, string> = {
   'chưa sở hữu': 'not owned',
   'Đã đủ luật': 'Rule limit reached',
   'Bạn có tối đa {n} luật. Xóa bớt một luật rồi thử lại.': 'You can have up to {n} rules. Delete one and try again.',
-  'Báo lúc 7h sáng khi shop có skin khớp luật — không cần thêm từng skin vào Yêu thích. Dùng chung công tắc "Báo khi shop có skin yêu thích" trong Cài đặt.':
-    'Get a 7 AM alert when your shop has a matching skin — no need to favorite each one. Uses the "Alert when the shop has a favorite skin" switch in Settings.',
+  'Báo lúc {time} khi shop có skin khớp luật — không cần thêm từng skin vào Yêu thích. Dùng chung công tắc "Báo khi shop có skin yêu thích" trong Cài đặt.':
+    'Get an alert at {time} when your shop has a matching skin — no need to favorite each one. Uses the "Alert when the shop has a favorite skin" switch in Settings.',
   'LUẬT CỦA BẠN ({n}/{max})': 'YOUR RULES ({n}/{max})',
   'Chưa có luật nào.': 'No rules yet.',
   'TẠO LUẬT MỚI': 'NEW RULE',
@@ -471,7 +476,7 @@ export const EN: Record<string, string> = {
   'Xem bạn đã sưu tầm được bao nhiêu skin của từng bộ (Prime, Reaver, Glitchpop…), còn thiếu skin nào và lần cuối nó lên shop — có trong gói Pro.':
     'See how much of each set (Prime, Reaver, Glitchpop…) you own, which skins are missing and when they last hit your shop — included in Pro.',
   '💡 Mẹo: {tip}': '💡 Tip: {tip}',
-  'Shop hằng ngày đổi lúc 7:00 sáng giờ Việt Nam.': 'The daily shop resets at 7:00 AM Vietnam time.',
+  'Shop hằng ngày đổi lúc 00:00 giờ UTC (7:00 sáng giờ Việt Nam).': 'The daily shop resets at 00:00 UTC (7:00 AM Vietnam time).',
   'Kéo xuống để làm mới shop bất cứ lúc nào.': 'Pull down to refresh the shop at any time.',
   'Gói 13.250 VP (2.000.000đ) có giá mỗi VP rẻ nhất khi nạp qua ZaloPay.': 'The 13,250 VP pack (2,000,000đ) has the cheapest price per VP on ZaloPay.',
   'Chợ Đêm không mở theo lịch cố định — bật thông báo trong Cài đặt để không bỏ lỡ.': 'The Night Market has no fixed schedule — enable alerts in Settings so you never miss it.',
@@ -735,13 +740,13 @@ export const EN: Record<string, string> = {
     'Remove tokens for all accounts from the Keychain and clear Riot sign-in cookies in the WebView?',
   'KHU VỰC (TÀI KHOẢN ĐANG DÙNG)': 'REGION (ACTIVE ACCOUNT)',
   'Báo khi shop có skin yêu thích': 'Notify when the shop has a wishlisted skin',
-  'Kiểm tra sau 07:05 sáng (giờ VN) · {count} skin trong Wishlist':
-    'Checks after 07:05 AM (Vietnam time) · {count} skins in Wishlist',
+  'Kiểm tra sau {time} · {count} skin trong Wishlist':
+    'Checks after {time} · {count} skins in Wishlist',
   'Kiểm tra ngay': 'Check now',
   'Làm mới ứng dụng trong nền đang bị tắt (Cài đặt › Cài đặt chung › Làm mới ứng dụng trong nền). App vẫn kiểm tra mỗi khi bạn mở.':
     'Background App Refresh is off (Settings › General › Background App Refresh). The app still checks whenever you open it.',
-  'iOS tự quyết định thời điểm chạy tác vụ nền nên thông báo có thể đến muộn hơn 07:05. App cũng tự kiểm tra mỗi lần bạn mở.':
-    'iOS decides when background tasks run, so alerts may arrive later than 07:05. The app also checks every time you open it.',
+  'iOS tự quyết định thời điểm chạy tác vụ nền nên thông báo có thể đến muộn hơn {time}. App cũng tự kiểm tra mỗi lần bạn mở.':
+    'iOS decides when background tasks run, so alerts may arrive later than {time}. The app also checks every time you open it.',
   'DỮ LIỆU': 'DATA',
   'Làm mới dữ liệu skin': 'Refresh skin data',
   'Phiên bản {version} · cập nhật {date}': 'Version {version} · updated {date}',
@@ -771,7 +776,7 @@ export const EN: Record<string, string> = {
   'Chưa thấy trong shop': 'Not seen in your shop yet',
   'Đang bán hôm nay!': 'On sale today!',
   'Lần cuối trong shop: {n} ngày trước': 'Last in shop: {n}d ago',
-  '🔔 Báo lúc 7h sáng khi shop có các skin này': '🔔 You get a 7 AM alert when your shop has these skins',
+  '🔔 Báo lúc {time} khi shop có các skin này': '🔔 You get an alert at {time} when your shop has these skins',
   '🔕 Thông báo đang tắt — bấm để bật trong Cài đặt': '🔕 Alerts are off — tap to turn them on in Settings',
   'Chưa có skin yêu thích. Nhấn ♡ trên skin trong Kho skin để thêm.': 'No favorites yet. Tap ♡ on a skin in the Arsenal to add it.',
   'MỞ KHO SKIN': 'OPEN ARSENAL',

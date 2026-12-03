@@ -25,6 +25,14 @@ export type ShopHistory = Record<string, ShopSnapshot>;
 const historyKey = (puuid: string) => `history:${puuid}`;
 
 /** Ngày shop hiện tại (UTC). */
+/**
+ * Giờ đổi shop (00:00 UTC) + `minutesAfter`, theo GIỜ CỦA MÁY ("07:05" ở Việt Nam, "19:05" ở New York…).
+ */
+export function shopResetLocalTime(minutesAfter = 0): string {
+  const d = new Date(Date.UTC(2000, 0, 1, 0, minutesAfter));
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 export function shopDateKey(now = Date.now()): string {
   return new Date(now).toISOString().slice(0, 10);
 }
@@ -95,10 +103,24 @@ export function fetchAndRecordStorefront(puuid?: string): Promise<StorefrontResp
   return task;
 }
 
+type StorefrontListener = (puuid: string, store: StorefrontResponse) => void;
+const storefrontListeners = new Set<StorefrontListener>();
+/**
+ * Báo mỗi lần tải được shop (kể cả từ lần kiểm tra thông báo khi mở / quay lại app) — để màn Shop dùng luôn shop mới
+ * thay vì vẫn hiện shop cũ trong khi widget đã đổi sang shop mới.
+ */
+export function onStorefrontFetched(listener: StorefrontListener): () => void {
+  storefrontListeners.add(listener);
+  return () => {
+    storefrontListeners.delete(listener);
+  };
+}
+
 async function loadStorefront(id: string | undefined): Promise<StorefrontResponse> {
   const store = await riotEndpoints.getStorefront(id);
   const fetchedAt = Date.now();
   if (id) {
+    storefrontListeners.forEach((l) => l(id, store));
     saveSnapshot(id, toSnapshot(store, fetchedAt));
     const { activePuuid, accounts } = getAuthSnapshot();
     const account = accounts[id];

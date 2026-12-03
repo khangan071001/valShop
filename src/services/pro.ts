@@ -17,6 +17,7 @@ import { translate } from '@/i18n';
 import { appStorage } from '@/services/storage';
 import { setAccentId, setAmoled } from '@/constants/theme';
 import { resetAppIconQuietly } from '@/services/appIcon';
+import { getAccounts } from '@/store/useAuthStore';
 
 /**
  * Mã sản phẩm "Pro trọn đời" (Non-Consumable). Phải tạo đúng mã này trong App Store Connect
@@ -32,8 +33,9 @@ export const FREE_HISTORY_DAYS = 30;
 const CACHE_KEY = 'pro.entitled';
 /** Chỉ bản dev: bật Pro giả để thử giao diện khi không có cửa hàng (máy ảo). Không có tác dụng ở bản phát hành. */
 const DEV_OVERRIDE_KEY = 'pro.devOverride';
-/** Số lần kiểm tra liên tiếp cửa hàng không trả về giao dịch Pro. */
+/** Số lần kiểm tra liên tiếp cửa hàng không trả về giao dịch Pro (đếm theo phiên chạy app). */
 const MISS_KEY = 'pro.missCount';
+let missCountedThisSession = false;
 
 type StoreStatus = 'idle' | 'connecting' | 'ready' | 'unavailable';
 
@@ -56,11 +58,24 @@ export const useProStore = create<ProState>(() => ({
   error: null,
 }));
 
+/**
+ * Tài khoản có được dùng không: Pro → mọi tài khoản; bản miễn phí → FREE_ACCOUNT_LIMIT tài khoản thêm sớm nhất
+ * (hết Pro mà vẫn còn nhiều tài khoản đã lưu).
+ */
+export function isAccountUsable(puuid: string): boolean {
+  if (useProStore.getState().isPro) return true;
+  return [...getAccounts()]
+    .sort((a, b) => a.addedAt - b.addedAt)
+    .slice(0, FREE_ACCOUNT_LIMIT)
+    .some((a) => a.puuid === puuid);
+}
+
 /** Đọc quyền Pro ngoài React (tác vụ nền, service). */
 export const isProNow = () => useProStore.getState().isPro;
 
 function setEntitled(value: boolean) {
   appStorage.set(CACHE_KEY, value);
+  if (value) appStorage.set(MISS_KEY, 0);
   // Mất quyền Pro (hoàn tiền) → lần mở app sau trở về màu mặc định.
   if (!value) {
     setAccentId('red');
@@ -87,9 +102,16 @@ async function refreshEntitlement(): Promise<void> {
   } else {
     // Danh sách rỗng có thể chỉ là tạm thời (đổi tài khoản Google Play, cửa hàng chưa đồng bộ xong) →
     // chỉ thu hồi Pro đã lưu sau 2 lần kiểm tra liên tiếp đều không thấy giao dịch (vd. đã hoàn tiền).
-    const misses = (appStorage.getNumber(MISS_KEY) ?? 0) + 1;
-    appStorage.set(MISS_KEY, misses);
-    if (misses >= 2 || appStorage.getBoolean(CACHE_KEY) !== true) setEntitled(false);
+    if (appStorage.getBoolean(CACHE_KEY) !== true) {
+      setEntitled(false); // vốn không có Pro — không cần đếm
+      return;
+    }
+    // Mỗi phiên chạy app chỉ đếm tối đa MỘT lần (Khôi phục nhiều lần liền không được cộng dồn).
+    if (!missCountedThisSession) {
+      missCountedThisSession = true;
+      appStorage.set(MISS_KEY, (appStorage.getNumber(MISS_KEY) ?? 0) + 1);
+    }
+    if ((appStorage.getNumber(MISS_KEY) ?? 0) >= 2) setEntitled(false);
   }
   // Google tự HOÀN TIỀN giao dịch chưa được xác nhận sau 3 ngày (vd. app bị tắt ngay sau khi mua,
   // trước khi kịp finishTransaction) → xác nhận bù ở đây.
@@ -104,7 +126,18 @@ let started = false;
 let subs: { remove: () => void }[] = [];
 
 /** Kết nối cửa hàng, lấy giá, kiểm tra quyền Pro. Gọi một lần sau khi app đã hiện màn đầu tiên. */
-export async function startPro(): Promise<void> {
+export function startPro(): Promise<void> {
+  // Gọi trùng lúc (mở app + mở màn Pro + bấm Khôi phục) dùng chung một lần kết nối.
+  if (startPromise) return startPromise;
+  startPromise = startProOnce().finally(() => {
+    // Kết nối thất bại → cho phép thử lại lần sau.
+    if (!started) startPromise = null;
+  });
+  return startPromise;
+}
+let startPromise: Promise<void> | null = null;
+
+async function startProOnce(): Promise<void> {
   if (started) return;
   started = true;
   useProStore.setState({ status: 'connecting' });
@@ -154,12 +187,13 @@ export async function startPro(): Promise<void> {
  * hoặc chưa lấy được giá thì thử lại — không bắt người dùng phải tắt app mở lại.
  */
 export async function ensureStoreReady(): Promise<void> {
-  const { status, price } = useProStore.getState();
-  if (status === 'connecting') return;
+  // Đang kết nối (lần mở app) → đợi xong rồi mới khôi phục / mua, không chạy trước khi cửa hàng sẵn sàng.
+  if (startPromise) await startPromise.catch(() => undefined);
   if (!started) {
     await startPro();
     return;
   }
+  const { status, price } = useProStore.getState();
   if (status === 'ready' && !price) {
     try {
       const products = await fetchProducts({ skus: [PRO_PRODUCT_ID], type: 'in-app' });

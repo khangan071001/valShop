@@ -1,6 +1,6 @@
 import { useEventListener } from 'expo';
 import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams, router } from 'expo-router';
+import { Stack, useIsFocused, useLocalSearchParams, router } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -69,20 +69,29 @@ function SkinVideo({ url, poster }: { url: string; poster: string | null }) {
     if (isPlaying && loadedUrl === url) setReady(true);
   });
 
+  // Màn bị che (mở So sánh, Gói Pro, skin khác…) → dừng video: màn cũ vẫn còn trong stack nên player không tự giải phóng,
+  // để chạy tiếp sẽ phát tiếng nền và nhiều video giải mã cùng lúc.
+  const focused = useIsFocused();
+
   useEffect(() => {
     let cancelled = false;
     player
       .replaceAsync(url)
       .then(() => {
         if (cancelled) return;
-        setLoadedUrl(url);
-        player.play();
+        setLoadedUrl(url); // effect bên dưới phát khi màn đang hiển thị
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, [player, url]);
+
+  useEffect(() => {
+    if (!loadedUrl) return;
+    if (focused) player.play();
+    else player.pause();
+  }, [focused, loadedUrl, player]);
 
   return (
     <View style={styles.video}>

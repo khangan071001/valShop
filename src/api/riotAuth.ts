@@ -1,5 +1,6 @@
 import { create } from 'axios';
 import { randomUUID } from 'expo-crypto';
+import { AppState } from 'react-native';
 
 import { DEFAULT_SHARD, RIOT_AUTH, SHARDS, type Shard } from '@/constants/riotHeaders';
 import { translate } from '@/i18n';
@@ -125,6 +126,13 @@ export async function completeLogin(
   ]);
 
   const puuid = userInfo.sub;
+  // Tài khoản vừa hết phiên được đăng nhập lại: dùng lại khu vực (nếu không dò được) và thứ tự cũ.
+  let remembered: { shard?: Shard; addedAt?: number } = {};
+  try {
+    remembered = JSON.parse(appStorage.getString(rememberKey(puuid)) ?? '{}');
+  } catch {
+    // bỏ qua
+  }
   await saveSession(puuid, {
     accessToken: tokens.accessToken,
     idToken: tokens.idToken,
@@ -138,8 +146,10 @@ export async function completeLogin(
     gameName: userInfo.acct?.game_name ?? null,
     tagLine: userInfo.acct?.tag_line ?? null,
     // Khu vực người dùng chọn trên màn đăng nhập > khu vực Riot tự phát hiện > mặc định AP.
-    shard: shardOverride ?? shard ?? DEFAULT_SHARD,
+    shard: shardOverride ?? shard ?? (remembered.shard && SHARDS.includes(remembered.shard) ? remembered.shard : DEFAULT_SHARD),
+    addedAt: remembered.addedAt,
   });
+  appStorage.remove(rememberKey(puuid));
 
   // ssid đã nằm trong Keychain → xóa cookie WebView để lần "Thêm tài khoản" sau mở form đăng nhập trống.
   await clearWebViewCookies();
@@ -233,6 +243,8 @@ export function onSessionExpired(listener: ExpiredListener): () => void {
     expiredListeners.delete(listener);
   };
 }
+const rememberKey = (puuid: string) => `account.remember.${puuid}`;
+
 /** Gỡ tài khoản hết phiên — gộp các lần gọi trùng lúc (nhiều request cùng hỏng) để chỉ báo MỘT lần. */
 const expiring = new Map<string, Promise<void>>();
 function expireAccount(puuid: string): Promise<void> {
@@ -241,7 +253,26 @@ function expireAccount(puuid: string): Promise<void> {
   const task = (async () => {
     const account = getAuthSnapshot().accounts[puuid];
     if (!account) return; // đã gỡ bởi lần gọi trước
+    // Nhớ khu vực + thứ tự của tài khoản để đăng nhập lại thì khôi phục y như cũ (khóa chứa PUUID → tự xóa khi tự đăng xuất).
+    appStorage.set(rememberKey(puuid), JSON.stringify({ shard: account.shard, addedAt: account.addedAt }));
     await logout(puuid, { purgeData: false });
+    // Hết phiên lúc app không mở (tác vụ nền) → không ai thấy hộp thoại trong app → gửi thông báo, bấm vào là đăng nhập lại.
+    if (AppState.currentState !== 'active') {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports -- nạp lười, chỉ cần khi chạy nền
+        const Notifications = require('expo-notifications') as typeof import('expo-notifications');
+        await Notifications.scheduleNotificationAsync({
+          content: {
+            title: translate('Phiên đăng nhập đã hết hạn'),
+            body: translate('{account} cần đăng nhập lại để tiếp tục nhận thông báo shop.', { account: formatRiotId(account) }),
+            data: { url: '/login' },
+          },
+          trigger: null,
+        });
+      } catch {
+        // bỏ qua
+      }
+    }
     // Tài khoản cuối cùng hết phiên (kể cả lúc chạy nền) → xóa nội dung widget, không để lộ Riot ID/rank cũ.
     if (Object.keys(getAuthSnapshot().accounts).length === 0) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports -- nạp lười, tránh vòng import
@@ -322,8 +353,9 @@ export async function logout(puuid?: string, options: { purgeData?: boolean } = 
     // Xóa token lỗi thì vẫn phải xóa dữ liệu cục bộ (tài khoản đã biến khỏi danh sách, người dùng không thử lại được).
     // Phiên hết hạn tự động thì GIỮ lịch sử (đăng nhập lại sẽ thấy tiếp); chỉ xóa khi người dùng tự đăng xuất.
     if (options.purgeData ?? true) purgeAccountData(id);
+    // Cookie đăng nhập Riot cũng phải xóa dù xóa token lỗi — không thì lần đăng nhập sau tự vào lại tài khoản cũ.
+    if (getAccounts().length === 0) await clearWebViewCookies();
   }
-  if (getAccounts().length === 0) await clearWebViewCookies();
 }
 
 /** Đăng xuất tất cả: xóa mọi token Keychain, cookie WebView và danh sách tài khoản. */

@@ -89,7 +89,10 @@ export function computeDeepMatch(details: MatchDetailsResponse, puuid: string): 
       if (
         death !== undefined &&
         !alive.has(k.killer) &&
-        k.finishingDamage?.damageType === 'Weapon' &&
+        // Súng / dao (không phải chiêu hay bom — những thứ vẫn gây sát thương sau khi chủ nhân đã chết).
+        k.finishingDamage?.damageType !== 'Ability' &&
+        k.finishingDamage?.damageType !== 'Bomb' &&
+        k.finishingDamage?.damageType !== undefined &&
         k.roundTime > death
       ) {
         alive.add(k.killer);

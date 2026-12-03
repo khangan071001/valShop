@@ -42,12 +42,16 @@ async function fetchLatestClientVersion(): Promise<string> {
   return versionFetch;
 }
 
+/** Số build ở cuối chuỗi phiên bản (vd. "release-09.10-shipping-12-2828584" → 2828584) để so cũ / mới. */
+const buildNumber = (v: string) => Number(/(\d+)\D*$/.exec(v)?.[1] ?? 0);
+
 async function getClientVersion(): Promise<string> {
-  return (
-    appStorage.getString(CLIENT_VERSION_KEY) ??
-    getCachedRiotClientVersion() ??
-    (await fetchLatestClientVersion())
-  );
+  // Bản đã lưu (từ lần lỗi 400 gần nhất) và bản trong dữ liệu game (tự cập nhật mỗi patch): dùng bản MỚI HƠN,
+  // không để bản lưu cũ đè mãi lên bản mới của patch sau.
+  const stored = appStorage.getString(CLIENT_VERSION_KEY);
+  const fromIndex = getCachedRiotClientVersion();
+  if (stored && fromIndex) return buildNumber(fromIndex) > buildNumber(stored) ? fromIndex : stored;
+  return stored ?? fromIndex ?? (await fetchLatestClientVersion());
 }
 
 // ---------- Axios instance ----------

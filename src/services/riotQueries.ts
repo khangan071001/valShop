@@ -132,16 +132,20 @@ export function useRRHistory() {
  */
 /** Chống vòng lặp: nhiều đồng hồ cùng hết giờ / Riot xoay shop trễ → chỉ làm mới tối đa 1 lần mỗi 30 giây. */
 let lastResetAt = 0;
+let pendingReset: ReturnType<typeof setTimeout> | null = null;
 
 export function useShopResetHandler() {
   const queryClient = useQueryClient();
   return useCallback(() => {
-    const now = Date.now();
-    if (now - lastResetAt < 30_000) return;
-    lastResetAt = now;
-    setTimeout(() => {
+    // Đã có lần làm mới đang chờ → thôi. Trong vòng 30 giây kể từ lần trước (Riot xoay shop trễ, tải lại vẫn ra shop cũ
+    // với thời gian còn lại ≈ 0) thì HẸN lại đúng mốc 30 giây — không bỏ luôn, kẻo kẹt shop hôm qua với 00:00:00.
+    if (pendingReset) return;
+    const wait = Math.max(5_000, lastResetAt + 30_000 - Date.now());
+    pendingReset = setTimeout(() => {
+      pendingReset = null;
+      lastResetAt = Date.now();
       queryClient.invalidateQueries({ queryKey: ['riot', 'storefront'] });
       queryClient.invalidateQueries({ queryKey: ['riot', 'wallet'] });
-    }, 5_000);
+    }, wait);
   }, [queryClient]);
 }

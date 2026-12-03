@@ -58,6 +58,13 @@ async function unlockApp(): Promise<void> {
   if (prompting) return;
   prompting = true;
   try {
+    // Máy đã gỡ hết Face ID / vân tay / mã khóa màn hình → không thể xác thực được nữa.
+    // Không tắt khóa thì người dùng bị khóa ngoài app vĩnh viễn (nút tắt khóa nằm trong Cài đặt, sau lớp khóa).
+    if ((await LocalAuthentication.getEnrolledLevelAsync()) === LocalAuthentication.SecurityLevel.NONE) {
+      useAppLockStore.getState().setEnabled(false);
+      useLockedStore.setState({ locked: false });
+      return;
+    }
     const res = await LocalAuthentication.authenticateAsync({
       promptMessage: translate('Mở khóa Valo Shop Tracker'),
       cancelLabel: translate('Hủy'),

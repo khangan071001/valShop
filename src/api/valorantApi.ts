@@ -1,4 +1,4 @@
-import { create } from 'axios';
+import { create, isAxiosError } from 'axios';
 
 import { API_LANGUAGE, getLang, translate } from '@/i18n';
 import type {
@@ -99,8 +99,11 @@ export const valorantApi = {
   getBundleById: async (uuid: string): Promise<Bundle | null> => {
     try {
       return await get<Bundle>(`/bundles/${uuid}`);
-    } catch {
-      return null;
+    } catch (err) {
+      // Chỉ 404 mới là "chưa có dữ liệu"; lỗi mạng / timeout ném tiếp để truy vấn tự thử lại
+      // (trả null ở đây sẽ bị lưu như dữ liệu thật suốt 6 giờ).
+      if (isAxiosError(err) && err.response?.status === 404) return null;
+      throw err;
     }
   },
 
