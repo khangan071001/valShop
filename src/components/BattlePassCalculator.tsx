@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ProUpsell } from '@/components/ProUpsell';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useLocale, useT } from '@/i18n';
+import { battlePassPace } from '@/services/battlePassPace';
 import { useProStore } from '@/services/pro';
 
 /**
@@ -15,8 +16,6 @@ const PRESETS: { label: string; xp: number }[] = [
   { label: 'Siêu Tốc', xp: 1500 },
   { label: 'Đấu Tử Chiến', xp: 900 },
 ];
-
-const DAY_MS = 86_400_000;
 
 interface Props {
   levelXp: number[];
@@ -52,10 +51,8 @@ export function BattlePassCalculator({ levelXp, level, progress, endsAt, pending
 
   const remaining = Math.max(0, levelXp.slice(level).reduce((s, x) => s + x, 0) - progress);
   // Nhiệm vụ tuần đang mở đem lại XP "miễn phí" khi chơi — trừ ra để ra phần còn phải cày bằng trận.
-  const afterMissions = Math.max(0, remaining - pendingWeeklyXp);
   // eslint-disable-next-line react-hooks/purity -- số ngày còn lại phải tính theo thời điểm hiện tại
-  const daysLeft = endsAt ? Math.max(0, Math.ceil((endsAt - Date.now()) / DAY_MS)) : null;
-  const perDay = daysLeft ? afterMissions / daysLeft : null;
+  const { daysLeft, perDay, afterMissions } = battlePassPace(remaining, pendingWeeklyXp, endsAt, Date.now());
   const xpPerMatch = PRESETS[preset].xp;
   const matchesPerDay = perDay !== null ? perDay / xpPerMatch : null;
   const totalMatches = Math.ceil(afterMissions / xpPerMatch);

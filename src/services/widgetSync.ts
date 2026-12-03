@@ -2,10 +2,12 @@ import { createElement } from 'react';
 import { Platform } from 'react-native';
 
 import { CURRENCY, getTierMeta } from '@/constants/currencies';
-import { translate } from '@/i18n';
+import { getLang, translate } from '@/i18n';
+import type { BattlePassSnapshot } from '@/services/battlePass';
 import { getSkinByLevelUuid } from '@/services/assetMapper';
 import { formatRiotId, type RiotAccount } from '@/store/useAuthStore';
 import type { StorefrontResponse } from '@/types/riot';
+import type { BattlePassWidgetProps } from '@/widgets/AndroidBattlePassWidget';
 import type { ShopWidgetProps } from '@/widgets/ShopWidget';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -109,10 +111,87 @@ export function updateRankWidget(props: import('@/widgets/AndroidRankWidget').Ra
   }
 }
 
-/** Xóa nội dung widget khi đăng xuất hết tài khoản. */
+/** Dựng dữ liệu widget Battle Pass (nhãn dịch sẵn theo ngôn ngữ app). */
+export function buildBattlePassWidgetProps(
+  snap: BattlePassSnapshot | null,
+  account: string,
+  locked: boolean,
+): BattlePassWidgetProps {
+  return {
+    account: snap ? account : '',
+    level: snap?.level ?? 0,
+    maxLevel: snap?.maxLevel ?? 0,
+    remainingXp: snap?.remainingXp ?? 0,
+    pendingWeeklyXp: snap?.pendingWeeklyXp ?? 0,
+    endsAt: snap?.endsAt ?? null,
+    weeklyDone: snap?.weeklyDone ?? 0,
+    weeklyTotal: snap?.weeklyTotal ?? 0,
+    locked,
+    sep: getLang() === 'vi' ? '.' : ',',
+    labels: {
+      empty: translate('Mở app để tải Battle Pass'),
+      locked: translate('Widget Battle Pass có trong gói Pro'),
+      level: translate('Cấp {level}/{max}'),
+      remaining: translate('XP còn lại'),
+      days: translate('{n} ngày'),
+      perDay: translate('Cần ~{xp} XP/ngày'),
+      done: translate('✓ Đã hoàn thành'),
+      ended: translate('Act đã kết thúc'),
+      weekly: translate('Nhiệm vụ tuần {done}/{total} · còn +{xp} XP'),
+      weeklyDone: translate('✓ Xong nhiệm vụ tuần'),
+    },
+  };
+}
+
+/** Android: lưu dữ liệu widget Battle Pass rồi vẽ lại ngay các widget đang có. */
+export function updateBattlePassWidget(props: BattlePassWidgetProps): void {
+  if (Platform.OS !== 'android') return;
+  try {
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    const lib = require('react-native-android-widget') as typeof import('react-native-android-widget');
+    const ui = require('@/widgets/AndroidBattlePassWidget') as typeof import('@/widgets/AndroidBattlePassWidget');
+    /* eslint-enable @typescript-eslint/no-require-imports */
+    ui.saveBattlePassWidgetProps(props);
+    lib
+      .requestWidgetUpdate({
+        widgetName: ui.BP_WIDGET_NAME,
+        renderWidget: (info) => createElement(ui.AndroidBattlePassWidget, { props, height: info.height, now: Date.now() }),
+      })
+      .catch(() => undefined);
+  } catch {
+    // Bản build chưa có module widget — bỏ qua.
+  }
+}
+
+/** Android: có widget Battle Pass nào đang nằm trên màn hình chính không (để khỏi gọi API thừa). */
+export async function hasBattlePassWidget(): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  try {
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    const lib = require('react-native-android-widget') as typeof import('react-native-android-widget');
+    const ui = require('@/widgets/AndroidBattlePassWidget') as typeof import('@/widgets/AndroidBattlePassWidget');
+    /* eslint-enable @typescript-eslint/no-require-imports */
+    return (await lib.getWidgetInfo(ui.BP_WIDGET_NAME)).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** Xóa nội dung các widget khi đăng xuất hết tài khoản. */
 export function clearShopWidget(): void {
   const empty: ShopWidgetProps = { account: '', items: [], resetAt: 0, labels: widgetLabels() };
   updateAndroidWidget(empty);
+  updateBattlePassWidget(buildBattlePassWidgetProps(null, '', false));
+  updateRankWidget({
+    account: '',
+    tierName: '',
+    color: '#ECE8E1',
+    icon: null,
+    rr: 0,
+    lastDelta: null,
+    locked: false,
+    labels: { empty: translate('Mở app để tải rank'), locked: '', last: '' },
+  });
   const widget = loadWidget();
   try {
     widget?.updateSnapshot(empty);

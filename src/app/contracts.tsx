@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { describeRiotError } from '@/api/riotClient';
@@ -11,7 +11,10 @@ import { LoginGate } from '@/components/LoginGate';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { translate, useLocale, useT } from '@/i18n';
 import { getCurrentActUuid, useAssetIndex, type AssetIndex } from '@/services/assetMapper';
-import { useAuthStore } from '@/store/useAuthStore';
+import { getBattlePassSnapshot } from '@/services/battlePass';
+import { useProStore } from '@/services/pro';
+import { buildBattlePassWidgetProps, updateBattlePassWidget } from '@/services/widgetSync';
+import { formatRiotId, useAuthStore } from '@/store/useAuthStore';
 import type { ContractsResponse } from '@/types/riot';
 import type { ContractDefinition } from '@/types/valorant';
 
@@ -133,6 +136,16 @@ function ContractsContent() {
     queryFn: () => riotEndpoints.getContracts(puuid),
     staleTime: 2 * 60 * 1000,
   });
+  const account = useAuthStore((s) => (s.activePuuid ? s.accounts[s.activePuuid] : undefined));
+  const isPro = useProStore((s) => s.isPro);
+
+  // Widget Battle Pass (Android): mỗi lần màn này có dữ liệu mới thì vẽ lại widget luôn.
+  useEffect(() => {
+    if (!index || !query.data || !account) return;
+    updateBattlePassWidget(
+      buildBattlePassWidgetProps(getBattlePassSnapshot(index, query.data), formatRiotId(account), !isPro),
+    );
+  }, [index, query.data, account, isPro, t]);
 
   const view = useMemo(() => {
     if (!index || !query.data) return null;

@@ -191,6 +191,18 @@
               "targetCellHeight": 1,
               "resizeMode": "horizontal|vertical",
               "previewImage": "./assets/images/widget-rank-preview.png"
+            },
+            {
+              "name": "BattlePassWidget",
+              "label": "Battle Pass",
+              "description": "Cấp Battle Pass, XP còn thiếu và XP mỗi ngày cần cày (gói Pro).",
+              "minWidth": "250dp",
+              "minHeight": "70dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/images/widget-bp-preview.png",
+              "updatePeriodMillis": 1800000
             }
           ]
         }
