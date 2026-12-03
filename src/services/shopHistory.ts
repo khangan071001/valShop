@@ -29,7 +29,9 @@ const historyKey = (puuid: string) => `history:${puuid}`;
  * Giờ đổi shop (00:00 UTC) + `minutesAfter`, theo GIỜ CỦA MÁY ("07:05" ở Việt Nam, "19:05" ở New York…).
  */
 export function shopResetLocalTime(minutesAfter = 0): string {
-  const d = new Date(Date.UTC(2000, 0, 1, 0, minutesAfter));
+  // Lấy mốc của HÔM NAY (không phải một ngày cố định) để tính đúng giờ mùa hè (DST) ở nơi có đổi giờ.
+  const d = new Date();
+  d.setUTCHours(0, minutesAfter, 0, 0);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
@@ -143,7 +145,10 @@ function parseHistory(key: string, raw: string | undefined): ShopSnapshot[] {
   if (hit && hit.raw === raw) return hit.list;
   let list: ShopSnapshot[];
   try {
-    list = Object.values(JSON.parse(raw) as ShopHistory).sort((a, b) => b.date.localeCompare(a.date));
+    // Bỏ bản ghi hỏng (thiếu ngày / danh sách skin) để các màn đọc lịch sử không lỗi.
+    list = Object.values(JSON.parse(raw) as ShopHistory)
+      .filter((s) => !!s && typeof s.date === 'string' && Array.isArray(s.offers))
+      .sort((a, b) => b.date.localeCompare(a.date));
   } catch {
     list = EMPTY;
   }

@@ -16,6 +16,7 @@ import { shopDateKey, useShopHistory, shopResetLocalTime } from '@/services/shop
 import { useAuthStore } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
 import type { IndexedSkin } from '@/types/valorant';
+import { AssetLoadError, useAssetLoadFailed } from '@/components/AssetLoadError';
 
 interface FavoriteRow {
   levelUuid: string;
@@ -41,6 +42,7 @@ const FILTERS: [OwnedFilter, string][] = [
 export default function FavoritesScreen() {
   const t = useT();
   const { data: index } = useAssetIndex();
+  const assetsFailed = useAssetLoadFailed();
   const wishlist = useWishlistStore((s) => s.skinLevelUuids);
   const notificationsEnabled = useWishlistStore((s) => s.notificationsEnabled);
   const puuid = useAuthStore((s) => s.puuid);
@@ -216,7 +218,9 @@ export default function FavoritesScreen() {
         contentContainerStyle={styles.list}
         maintainVisibleContentPosition={{ disabled: true }}
         ListEmptyComponent={
-          rows.length > 0 ? (
+          !index && assetsFailed ? (
+            <AssetLoadError />
+          ) : rows.length > 0 ? (
             <Text style={styles.filterEmpty}>
               {activeFilter === 'owned' ? t('Chưa sở hữu skin nào trong danh sách.') : t('Bạn đã sở hữu hết các skin yêu thích!')}
             </Text>

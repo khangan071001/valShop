@@ -159,6 +159,9 @@ function WishlistAlertBootstrap() {
   return null;
 }
 
+// Lỗi khi vẽ ở bất kỳ màn nào → màn báo lỗi + thử lại (không trắng màn / đóng app).
+export { ScreenErrorBoundary as ErrorBoundary } from '@/components/ScreenErrorBoundary';
+
 export default function RootLayout() {
   const t = useT();
   const [queryClient] = useState(

@@ -300,6 +300,8 @@ export const EN: Record<string, string> = {
   'trận vừa rồi': 'last match',
   'Widget Rank (Android)': 'Rank widget (Android)',
   'Widget Battle Pass (Android)': 'Battle Pass widget (Android)',
+  'Không tìm thấy trận đấu.': 'Match not found.',
+  'Có lỗi khi hiển thị màn hình này.': 'Something went wrong showing this screen.',
   '⚠️ Quyền thông báo đang tắt': '⚠️ Notifications are turned off',
   'Máy đang chặn thông báo của app nên bạn sẽ không nhận được báo shop. Chạm để mở Cài đặt.': 'Your phone is blocking notifications from this app, so shop alerts can’t arrive. Tap to open Settings.',
   'Còn {n} tháng cũ hơn': '{n} older months',

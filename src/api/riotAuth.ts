@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { DEFAULT_SHARD, RIOT_AUTH, SHARDS, type Shard } from '@/constants/riotHeaders';
 import { translate } from '@/i18n';
 import { clearWebViewCookies, readSsidCookie } from '@/services/cookies';
+import { clearQueryMemo } from '@/services/queryCache';
 import { appStorage } from '@/services/storage';
 import { clearAllSessions, clearSession, loadSession, saveSession, type RiotSession } from '@/services/secureSession';
 import { formatRiotId, getAccounts, getAuthSnapshot, useAuthStore } from '@/store/useAuthStore';
@@ -257,7 +258,9 @@ function expireAccount(puuid: string): Promise<void> {
     appStorage.set(rememberKey(puuid), JSON.stringify({ shard: account.shard, addedAt: account.addedAt }));
     await logout(puuid, { purgeData: false });
     // Hết phiên lúc app không mở (tác vụ nền) → không ai thấy hộp thoại trong app → gửi thông báo, bấm vào là đăng nhập lại.
-    if (AppState.currentState !== 'active') {
+    // 'inactive' (iOS: đang hiện Face ID, Control Center…) vẫn là app đang mở trên màn hình → dùng hộp thoại.
+    const inBackground = AppState.currentState === 'background';
+    if (inBackground) {
       try {
         // eslint-disable-next-line @typescript-eslint/no-require-imports -- nạp lười, chỉ cần khi chạy nền
         const Notifications = require('expo-notifications') as typeof import('expo-notifications');
@@ -278,7 +281,8 @@ function expireAccount(puuid: string): Promise<void> {
       // eslint-disable-next-line @typescript-eslint/no-require-imports -- nạp lười, tránh vòng import
       (require('@/services/widgetSync') as typeof import('@/services/widgetSync')).clearShopWidget();
     }
-    expiredListeners.forEach((l) => l(formatRiotId(account)));
+    // Hộp thoại trong app chỉ khi app đang mở (chạy nền đã có thông báo — tránh báo hai lần).
+    if (!inBackground) expiredListeners.forEach((l) => l(formatRiotId(account)));
   })().finally(() => expiring.delete(puuid));
   expiring.set(puuid, task);
   return task;
@@ -339,6 +343,8 @@ function purgeAccountData(puuid: string): void {
   for (const key of appStorage.getAllKeys()) {
     if (key.includes(puuid)) appStorage.remove(key);
   }
+  // Bản đã đọc trong bộ nhớ cũng phải xóa — không thì đăng nhập lại ngay sẽ thấy dữ liệu cũ vừa bị xóa.
+  clearQueryMemo(puuid);
 }
 
 /** Đăng xuất một tài khoản (mặc định: tài khoản đang dùng) — xóa token Keychain và dữ liệu cục bộ của tài khoản đó. */
@@ -349,6 +355,9 @@ export async function logout(puuid?: string, options: { purgeData?: boolean } = 
   useAuthStore.getState().removeAccount(id);
   try {
     await clearSession(id);
+  } catch {
+    // Keychain lỗi khi xóa: vẫn coi là đã đăng xuất (tài khoản đã gỡ khỏi danh sách, bộ nhớ đã xóa) —
+    // không ném lỗi ra ngoài để các bước dọn dẹp sau đăng xuất (widget, tác vụ nền, cache) vẫn chạy.
   } finally {
     // Xóa token lỗi thì vẫn phải xóa dữ liệu cục bộ (tài khoản đã biến khỏi danh sách, người dùng không thử lại được).
     // Phiên hết hạn tự động thì GIỮ lịch sử (đăng nhập lại sẽ thấy tiếp); chỉ xóa khi người dùng tự đăng xuất.
@@ -365,6 +374,8 @@ export async function logoutAll(): Promise<void> {
   useAuthStore.getState().reset();
   try {
     await clearAllSessions(puuids);
+  } catch {
+    // Keychain lỗi khi xóa: vẫn dọn dữ liệu cục bộ và cookie bên dưới.
   } finally {
     puuids.forEach(purgeAccountData);
     await clearWebViewCookies();

@@ -24,6 +24,11 @@ export function readQueryCache<T>(kind: string, puuid: string | null, shard: str
   return (memo.get(k) ?? undefined) as Entry<T> | undefined;
 }
 
+/** Xóa bản đã đọc trong bộ nhớ của một tài khoản (gọi khi xóa dữ liệu tài khoản lúc đăng xuất). */
+export function clearQueryMemo(puuid: string): void {
+  for (const k of memo.keys()) if (k.includes(puuid)) memo.delete(k);
+}
+
 export function writeQueryCache<T>(kind: string, puuid: string | null, shard: string, data: T): void {
   // Request trả về SAU khi tài khoản đã đăng xuất → không ghi lại dữ liệu vừa bị xóa.
   if (!puuid || !getAuthSnapshot().accounts[puuid]) return;

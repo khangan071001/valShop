@@ -126,7 +126,9 @@ export const riotEndpoints = {
     const task = withMatchSlot(
       key,
       () =>
-        riotClient.get<MatchDetailsResponse>(`/match-details/v1/matches/${matchId}`, { _puuid: id }).then((r) => r.data),
+        riotClient
+          .get<MatchDetailsResponse>(`/match-details/v1/matches/${encodeURIComponent(matchId)}`, { _puuid: id })
+          .then((r) => r.data),
       urgent,
     ).finally(() => matchInflight.delete(key));
     matchInflight.set(key, task);

@@ -11,11 +11,13 @@ import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { translate, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
 import { useLoadout } from '@/services/riotQueries';
+import { AssetLoadError, useAssetLoadFailed } from '@/components/AssetLoadError';
 
 /** Trang bị hiện tại: thẻ người chơi, danh hiệu và skin đang dùng cho từng súng. */
 export function LoadoutGrid() {
   const t = useT();
   const { data: index } = useAssetIndex();
+  const assetsFailed = useAssetLoadFailed();
   const loadout = useLoadout();
 
   const view = useMemo(() => {
@@ -63,6 +65,7 @@ export function LoadoutGrid() {
     };
   }, [index, loadout.data]);
 
+  if (!index && assetsFailed) return <AssetLoadError />;
   if (loadout.isPending || !index) {
     return (
       <View style={styles.grid}>

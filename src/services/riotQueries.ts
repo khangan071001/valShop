@@ -133,6 +133,9 @@ export function useRRHistory() {
 /** Chống vòng lặp: nhiều đồng hồ cùng hết giờ / Riot xoay shop trễ → chỉ làm mới tối đa 1 lần mỗi 30 giây. */
 let lastResetAt = 0;
 let pendingReset: ReturnType<typeof setTimeout> | null = null;
+/** Số lần làm mới liên tiếp (cách nhau < 2 phút) — Riot cứ trả về thời gian ≈ 0 thì dừng sau 10 lần, không gọi mãi. */
+let resetStreak = 0;
+const MAX_RESET_STREAK = 10;
 
 export function useShopResetHandler() {
   const queryClient = useQueryClient();
@@ -140,6 +143,8 @@ export function useShopResetHandler() {
     // Đã có lần làm mới đang chờ → thôi. Trong vòng 30 giây kể từ lần trước (Riot xoay shop trễ, tải lại vẫn ra shop cũ
     // với thời gian còn lại ≈ 0) thì HẸN lại đúng mốc 30 giây — không bỏ luôn, kẻo kẹt shop hôm qua với 00:00:00.
     if (pendingReset) return;
+    resetStreak = Date.now() - lastResetAt < 120_000 ? resetStreak + 1 : 0;
+    if (resetStreak > MAX_RESET_STREAK) return;
     const wait = Math.max(5_000, lastResetAt + 30_000 - Date.now());
     pendingReset = setTimeout(() => {
       pendingReset = null;

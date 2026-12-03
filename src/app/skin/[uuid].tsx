@@ -14,6 +14,7 @@ import { useAssetIndex } from '@/services/assetMapper';
 import { useOwnedItems } from '@/services/ownedItems';
 import { useShopHistory } from '@/services/shopHistory';
 import { useAuthStore } from '@/store/useAuthStore';
+import { AssetLoadError, useAssetLoadFailed } from '@/components/AssetLoadError';
 
 const LEVEL_ITEM_LABEL: Record<string, string> = {
   VFX: 'Hiệu ứng hình ảnh',
@@ -157,6 +158,8 @@ function ShopAppearance({ levelUuid }: { levelUuid: string }) {
   );
 }
 
+export { ScreenErrorBoundary as ErrorBoundary } from '@/components/ScreenErrorBoundary';
+
 export default function SkinInspectorScreen() {
   const t = useT();
   const { uuid } = useLocalSearchParams<{ uuid: string }>();
@@ -172,11 +175,12 @@ export default function SkinInspectorScreen() {
 
   const [chromaIndex, setChromaIndex] = useState(0);
   const [levelIndex, setLevelIndex] = useState(0);
+  const assetsFailed = useAssetLoadFailed();
 
   if (!index) {
     return (
       <View style={[styles.screen, styles.center]}>
-        <ActivityIndicator color={Colors.accent} />
+        {assetsFailed ? <AssetLoadError /> : <ActivityIndicator color={Colors.accent} />}
       </View>
     );
   }

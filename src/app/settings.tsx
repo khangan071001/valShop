@@ -155,7 +155,8 @@ export default function SettingsScreen() {
   useEffect(() => {
     const check = () => {
       Notifications.getPermissionsAsync()
-        .then((p) => setNotifDenied(!p.granted))
+        // Chỉ khi người dùng đã TỪ CHỐI (chưa từng được hỏi thì không phải "đang chặn").
+        .then((p) => setNotifDenied(p.status === 'denied'))
         .catch(() => undefined);
     };
     check();

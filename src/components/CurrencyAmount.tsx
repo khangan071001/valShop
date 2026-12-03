@@ -26,7 +26,7 @@ export function CurrencyAmount({ currency, amount, size = 14, textStyle, strikeA
         <Text style={[styles.strike, { fontSize: size * 0.85 }]}>{strikeAmount.toLocaleString(locale)}</Text>
       )}
       <Text style={[styles.text, { fontSize: size }, textStyle]}>
-        {amount === undefined ? '—' : amount.toLocaleString(locale)}
+        {typeof amount === 'number' && Number.isFinite(amount) ? amount.toLocaleString(locale) : '—'}
       </Text>
     </View>
   );

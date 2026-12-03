@@ -78,18 +78,21 @@ function isEventCheckDue(puuid: string, now: number): boolean {
  * Lần kiểm tra đầu tiên (vừa bật thông báo / vừa lên Pro / tài khoản mới) chỉ ghi nhớ đợt đang mở, KHÔNG báo
  * "Chợ Đêm đã mở!" cho một đợt có thể đã mở từ nhiều ngày trước — giống cách xử lý Bundle mới.
  */
-function detectNightMarket(
-  puuid: string,
-  store: StorefrontResponse,
-  firstRun: boolean,
-): AccountAlerts['nightMarketOpened'] {
+function detectNightMarket(puuid: string, store: StorefrontResponse): AccountAlerts['nightMarketOpened'] {
   const offers = store.BonusStore?.BonusStoreOffers ?? [];
-  if (offers.length === 0) return null;
+  const stored = appStorage.getString(nightMarketKey(puuid));
+  // Lần đầu = chưa từng kiểm tra Chợ Đêm cho tài khoản này (riêng loại thông báo này, không dùng chung mốc với Bundle).
+  const firstRun = stored === undefined;
+  if (offers.length === 0) {
+    // Ghi nhận "đã kiểm tra, chưa có Chợ Đêm" → đợt mở sau sẽ được báo.
+    if (firstRun) appStorage.set(nightMarketKey(puuid), '');
+    return null;
+  }
   const id = offers
     .map((o) => o.BonusOfferID)
     .sort()
     .join(',');
-  if (appStorage.getString(nightMarketKey(puuid)) === id) return null;
+  if (stored === id) return null;
   appStorage.set(nightMarketKey(puuid), id);
   if (firstRun) return null;
   return { maxDiscount: Math.max(0, ...offers.map((o) => o.DiscountPercent)) };
@@ -138,7 +141,8 @@ async function detectReminders(puuid: string, store: StorefrontResponse, now: nu
 
   const bonus = store.BonusStore;
   if (bonus && bonus.BonusStoreRemainingDurationInSeconds * 1000 <= DAY_MS) {
-    const revealed = new Set(readJSON<string[]>(appStorage, 'nightMarket.revealed') ?? []);
+    const saved = readJSON<unknown>(appStorage, 'nightMarket.revealed');
+    const revealed = new Set(Array.isArray(saved) ? saved : []);
     const left = bonus.BonusStoreOffers.filter((o) => !revealed.has(o.BonusOfferID)).length;
     if (left > 0) {
       const id = bonus.BonusStoreOffers.map((o) => o.BonusOfferID).sort().join(',');
@@ -247,10 +251,8 @@ async function checkAccount(account: RiotAccount, opts: CheckOptions): Promise<A
   };
 
   if (eventsDue) {
-    // Chưa từng kiểm tra sự kiện cho tài khoản này (vừa bật thông báo / vừa lên Pro / tài khoản mới).
-    const firstEventCheck = appStorage.getString(lastEventCheckKey(account.puuid)) === undefined;
     appStorage.set(lastEventCheckKey(account.puuid), String(now));
-    if (opts.nightMarketOn) result.nightMarketOpened = detectNightMarket(account.puuid, store, firstEventCheck);
+    if (opts.nightMarketOn) result.nightMarketOpened = detectNightMarket(account.puuid, store);
     if (opts.bundleOn) result.newBundles = detectNewBundles(account.puuid, store);
     if (opts.remindersOn) result.reminders = await detectReminders(account.puuid, store, now);
   }

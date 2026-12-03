@@ -59,8 +59,9 @@ function buildView(details: MatchDetailsResponse, puuid: string, index: AssetInd
     }
   }
 
-  const me = details.players.find((p) => p.subject === puuid);
-  const players: PlayerRow[] = details.players
+  const allPlayers = details.players ?? [];
+  const me = allPlayers.find((p) => p.subject === puuid);
+  const players: PlayerRow[] = allPlayers
     .filter((p) => p.stats)
     .map((p) => {
       const d = dmg.get(p.subject);
@@ -116,6 +117,8 @@ function buildView(details: MatchDetailsResponse, puuid: string, index: AssetInd
   };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function MatchDetailContent() {
   const t = useT();
   const locale = useLocale();
@@ -127,7 +130,8 @@ function MatchDetailContent() {
   const query = useQuery({
     queryKey: ['riot', 'matchDetails', puuid, id],
     queryFn: () => riotEndpoints.getMatchDetails(id, puuid, true),
-    enabled: !!puuid && !!id,
+    // Chỉ nhận mã trận dạng UUID (link lạ / bị chỉnh sửa không được ghép vào đường dẫn API).
+    enabled: !!puuid && typeof id === 'string' && UUID_RE.test(id),
     staleTime: Infinity,
     gcTime: 5 * 60 * 1000,
   });
@@ -137,6 +141,14 @@ function MatchDetailContent() {
     [query.data, puuid, index],
   );
 
+  // Mã trận không hợp lệ (link lạ / bị chỉnh sửa): không tải gì cả → báo luôn, không hiện khung chờ mãi.
+  if (typeof id !== 'string' || !UUID_RE.test(id)) {
+    return (
+      <View style={styles.center}>
+        <ErrorState message={t('Không tìm thấy trận đấu.')} />
+      </View>
+    );
+  }
   if (query.isPending) {
     return (
       <View style={styles.content}>
@@ -250,6 +262,8 @@ function MatchDetailContent() {
     </ScrollView>
   );
 }
+
+export { ScreenErrorBoundary as ErrorBoundary } from '@/components/ScreenErrorBoundary';
 
 export default function MatchDetailScreen() {
   const t = useT();

@@ -19,6 +19,7 @@ import { useProStore } from '@/services/pro';
 import { shopDateKey } from '@/services/shopHistory';
 import { useThemeNames } from '@/services/themes';
 import type { IndexedSkin } from '@/types/valorant';
+import { AssetLoadError, useAssetLoadFailed } from '@/components/AssetLoadError';
 
 interface ThemeSkin {
   levelUuid: string;
@@ -121,6 +122,7 @@ const ThemeRow = memo(function ThemeRow({
 function CollectionsContent() {
   const t = useT();
   const { data: index } = useAssetIndex();
+  const assetsFailed = useAssetLoadFailed();
   const owned = useOwnedItems();
   const themes = useThemeNames();
   const stats = useAppearanceStats();
@@ -202,6 +204,7 @@ function CollectionsContent() {
     );
   }
 
+  if (!index && assetsFailed) return <AssetLoadError />;
   if (sets.length === 0) {
     return (
       <View style={styles.content}>

@@ -55,6 +55,25 @@ const STORES = {
  * File sửa tay / hỏng (vd. `"skinLevelUuids": null`) sẽ làm app lỗi mỗi lần mở → chỉ nhận giá trị là JSON hợp lệ,
  * và với store zustand thì mỗi trường phải cùng kiểu (mảng / chuỗi / số / true-false) với store hiện tại.
  */
+const isStringArray = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string');
+
+/** Kiểm tra cấu trúc các khóa không phải store (lịch sử, chuỗi ngày, thẻ Chợ Đêm đã lật, trận đấu). */
+function hasValidShape(key: string, v: unknown): boolean {
+  if (key === 'streak.days' || key === 'nightMarket.revealed') return isStringArray(v);
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) return false;
+  if (key.startsWith('history:')) {
+    // { "YYYY-MM-DD": { date, offers: [...] , ... } }
+    return Object.values(v).every(
+      (s) =>
+        !!s &&
+        typeof s === 'object' &&
+        typeof (s as { date?: unknown }).date === 'string' &&
+        Array.isArray((s as { offers?: unknown }).offers),
+    );
+  }
+  return true;
+}
+
 function isValidValue(key: string, value: string): boolean {
   let parsed: unknown;
   try {
@@ -63,7 +82,7 @@ function isValidValue(key: string, value: string): boolean {
     return false;
   }
   const store = STORES[key as keyof typeof STORES];
-  if (!store) return parsed !== null && typeof parsed === 'object';
+  if (!store) return hasValidShape(key, parsed);
   const state = (parsed as { state?: unknown } | null)?.state;
   if (!state || typeof state !== 'object' || Array.isArray(state)) return false;
   const current = store.getState() as unknown as Record<string, unknown>;

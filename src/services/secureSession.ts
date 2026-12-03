@@ -53,15 +53,29 @@ async function readFields(getKey: (f: Field) => string): Promise<RiotSession | n
   return { accessToken, idToken, entitlementsToken, ssid, expiresAt: Number(expiresAt) || 0 };
 }
 
+/**
+ * Đếm số lần xóa phiên của mỗi tài khoản. Đọc / ghi Keychain là bất đồng bộ: nếu người dùng đăng xuất trong lúc đó
+ * thì KHÔNG đưa token trở lại bộ nhớ (và không trả về token của tài khoản vừa đăng xuất).
+ */
+const clearGen = new Map<string, number>();
+const genOf = (puuid: string) => clearGen.get(puuid) ?? 0;
+
 export async function saveSession(puuid: string, session: RiotSession): Promise<void> {
+  const gen = genOf(puuid);
   const record = toRecord(session);
   await Promise.all(FIELDS.map((f) => SecureStore.setItemAsync(keyFor(puuid, f), record[f], OPTIONS)));
+  if (genOf(puuid) !== gen) {
+    // Đã đăng xuất trong lúc ghi → xóa lại phần vừa ghi.
+    await Promise.all(FIELDS.map((f) => SecureStore.deleteItemAsync(keyFor(puuid, f), OPTIONS))).catch(() => undefined);
+    return;
+  }
   memory.set(puuid, session);
 }
 
 export async function loadSession(puuid: string): Promise<RiotSession | null> {
   const cached = memory.get(puuid);
   if (cached) return cached;
+  const gen = genOf(puuid);
 
   let session = await readFields((f) => keyFor(puuid, f));
   if (!session) {
@@ -72,11 +86,13 @@ export async function loadSession(puuid: string): Promise<RiotSession | null> {
       await Promise.all(FIELDS.map((f) => SecureStore.deleteItemAsync(legacyKey(f), OPTIONS)));
     }
   }
+  if (genOf(puuid) !== gen) return null; // đã đăng xuất trong lúc đọc
   if (session) memory.set(puuid, session);
   return session;
 }
 
 export async function clearSession(puuid: string): Promise<void> {
+  clearGen.set(puuid, genOf(puuid) + 1);
   memory.delete(puuid);
   await Promise.all(FIELDS.map((f) => SecureStore.deleteItemAsync(keyFor(puuid, f), OPTIONS)));
 }

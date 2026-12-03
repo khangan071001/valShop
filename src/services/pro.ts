@@ -249,5 +249,6 @@ export async function stopPro(): Promise<void> {
   subs.forEach((s) => s.remove());
   subs = [];
   started = false;
+  startPromise = null; // lần startPro() sau phải kết nối lại thật
   await endConnection().catch(() => undefined);
 }

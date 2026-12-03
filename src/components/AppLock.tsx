@@ -107,9 +107,13 @@ export function AppLockOverlay() {
     if (!active) return;
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'background') leftAt.current = Date.now();
-      if (state === 'active' && leftAt.current !== null) {
-        if (Date.now() - leftAt.current > RELOCK_AFTER_MS) useLockedStore.setState({ locked: true });
+      if (state === 'active') {
+        if (leftAt.current !== null && Date.now() - leftAt.current > RELOCK_AFTER_MS) {
+          useLockedStore.setState({ locked: true });
+        }
         leftAt.current = null;
+        // Đang khóa sẵn (vd. app được khởi động ở nền bởi tác vụ nền) → hỏi Face ID ngay khi người dùng mở app.
+        if (useLockedStore.getState().locked) void unlockApp();
       }
     });
     return () => sub.remove();

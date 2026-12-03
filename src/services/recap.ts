@@ -47,7 +47,8 @@ function readMatches(puuid: string): MatchSummary[] {
 }
 
 function readOpenedDays(): string[] {
-  return readJSON<string[]>(appStorage, 'streak.days') ?? [];
+  const days = readJSON<unknown>(appStorage, 'streak.days');
+  return Array.isArray(days) ? days.filter((d): d is string => typeof d === 'string') : [];
 }
 
 /** Các tháng có dữ liệu (mới nhất trước), tối đa `limit`. */

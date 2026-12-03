@@ -17,6 +17,7 @@ import { buildBattlePassWidgetProps, updateBattlePassWidget } from '@/services/w
 import { formatRiotId, useAuthStore } from '@/store/useAuthStore';
 import type { ContractsResponse } from '@/types/riot';
 import type { ContractDefinition } from '@/types/valorant';
+import { AssetLoadError, useAssetLoadFailed } from '@/components/AssetLoadError';
 
 const MISSION_GROUP: Record<string, string> = {
   'EAresMissionType::Daily': 'NHIỆM VỤ NGÀY',
@@ -129,6 +130,7 @@ function ContractsContent() {
   const t = useT();
   const locale = useLocale();
   const { data: index } = useAssetIndex();
+  const assetsFailed = useAssetLoadFailed();
   const puuid = useAuthStore((s) => s.puuid);
   const shard = useAuthStore((s) => s.shard);
   const query = useQuery({
@@ -170,6 +172,7 @@ function ContractsContent() {
     };
   }, [index, query.data, lang]);
 
+  if (!index && assetsFailed) return <AssetLoadError />;
   if (query.isPending || !index) return <ActivityIndicator color={Colors.accent} size="large" style={styles.loader} />;
   if (query.isError && !query.data) {
     return (

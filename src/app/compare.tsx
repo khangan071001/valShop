@@ -16,6 +16,7 @@ import { useProStore } from '@/services/pro';
 import { shopDateKey, useShopHistory } from '@/services/shopHistory';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { IndexedSkin } from '@/types/valorant';
+import { AssetLoadError, useAssetLoadFailed } from '@/components/AssetLoadError';
 
 const DAY_MS = 86_400_000;
 
@@ -143,6 +144,7 @@ function CompareContent() {
   const t = useT();
   const { a, b } = useLocalSearchParams<{ a: string; b?: string }>();
   const { data: index } = useAssetIndex();
+  const assetsFailed = useAssetLoadFailed();
   const resolve = (id: string | undefined): Entry | undefined => {
     if (!index || !id) return undefined;
     const levelUuid = index.levelUuidBySkinUuid[id] ?? id;
@@ -154,6 +156,7 @@ function CompareContent() {
   const fa = useSkinFacts(left);
   const fb = useSkinFacts(right);
 
+  if (!index) return assetsFailed ? <AssetLoadError /> : null;
   if (!left) return <Text style={[styles.caption, styles.pad]}>{t('Không tìm thấy skin.')}</Text>;
   if (!right) return <Picker base={left} onPick={(id) => router.setParams({ b: id })} />;
   if (!fa || !fb) return null;

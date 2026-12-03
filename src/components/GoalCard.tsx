@@ -60,7 +60,9 @@ export function GoalButton({ levelUuid }: { levelUuid: string }) {
     setAsking(true);
   };
 
-  const typed = Number(input.replace(/\D/g, ''));
+  // Giá VP hợp lệ: số hữu hạn, tối đa 100.000 (dán chuỗi số dài sẽ ra Infinity → lưu thành null và làm lỗi Hồ sơ).
+  const parsedPrice = Number(input.replace(/\D/g, ''));
+  const typed = Number.isFinite(parsedPrice) && parsedPrice <= 100_000 ? parsedPrice : 0;
 
   return (
     <View style={styles.goalBox}>

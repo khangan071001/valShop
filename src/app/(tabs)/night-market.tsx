@@ -22,7 +22,10 @@ const REVEALED_KEY = 'nightMarket.revealed';
 
 /** Lưu các thẻ đã lật (theo BonusOfferID) để mở lại app vẫn giữ trạng thái. */
 function useRevealed() {
-  const [revealed, setRevealed] = useState<string[]>(() => readJSON<string[]>(appStorage, REVEALED_KEY) ?? []);
+  const [revealed, setRevealed] = useState<string[]>(() => {
+    const saved = readJSON<unknown>(appStorage, REVEALED_KEY);
+    return Array.isArray(saved) ? saved.filter((x): x is string => typeof x === 'string') : [];
+  });
   const reveal = useCallback((ids: string[]) => {
     setRevealed((prev) => {
       const next = Array.from(new Set([...prev, ...ids])).slice(-60);
