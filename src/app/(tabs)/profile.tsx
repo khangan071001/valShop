@@ -124,6 +124,15 @@ function ProfileContent() {
             <Text style={styles.muted}>{t('Shop, trận đấu, chia sẻ ảnh ›')}</Text>
           </Pressable>
         </View>
+        <View style={styles.row}>
+          <Pressable
+            style={({ pressed }) => [styles.linkCard, pressed && styles.pressed]}
+            onPress={() => router.push('/poster')}>
+            <Text style={styles.linkIcon}>🖼️</Text>
+            <Text style={styles.linkTitle}>{t('POSTER KHOE SKIN')}</Text>
+            <Text style={styles.muted}>{t('Trang bị hoặc kho skin, nhiều mẫu màu ›')}</Text>
+          </Pressable>
+        </View>
 
         <View style={styles.card}>
           <SectionHeader label={t('BỘ SƯU TẬP SKIN')} />

@@ -23,6 +23,7 @@ export default function ProScreen() {
     [t('Máy tính Battle Pass'), '—', '✓'],
     [t('Shop mọi tài khoản'), '—', '✓'],
     [t('Định giá kho skin'), '—', '✓'],
+    [t('Poster khoe skin'), '—', '✓'],
     [t('Bộ sưu tập theo chủ đề'), '—', '✓'],
     [t('Thống kê skin yêu thích xuất hiện'), '—', '✓'],
     [t('Khóa app, đổi màu & icon app'), '—', '✓'],

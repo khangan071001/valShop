@@ -7,46 +7,14 @@ import { captureRef } from 'react-native-view-shot';
 import { ProUpsell } from '@/components/ProUpsell';
 import { CONTENT_TIER, getTierMeta } from '@/constants/currencies';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
-import { cheapestTopUp } from '@/constants/vpPacks';
 import { useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
+import { computeCollectionValue } from '@/services/collectionValue';
 import { useOwnedItems } from '@/services/ownedItems';
 import { useProStore } from '@/services/pro';
-import { readHistory } from '@/services/shopHistory';
-import { getAccounts } from '@/store/useAuthStore';
-
-/**
- * Giá niêm yết phổ biến theo bậc (VP). Riot đã tắt API bảng giá nên đây là ước tính;
- * skin từng xuất hiện trong shop của bạn thì dùng đúng giá đã thấy.
- */
-const GUN_PRICE: Record<string, number> = {
-  [CONTENT_TIER.SELECT.uuid]: 875,
-  [CONTENT_TIER.DELUXE.uuid]: 1275,
-  [CONTENT_TIER.PREMIUM.uuid]: 1775,
-  [CONTENT_TIER.EXCLUSIVE.uuid]: 2175,
-  [CONTENT_TIER.ULTRA.uuid]: 2475,
-};
-const MELEE_PRICE: Record<string, number> = {
-  [CONTENT_TIER.SELECT.uuid]: 1750,
-  [CONTENT_TIER.DELUXE.uuid]: 2550,
-  [CONTENT_TIER.PREMIUM.uuid]: 3550,
-  [CONTENT_TIER.EXCLUSIVE.uuid]: 4350,
-  [CONTENT_TIER.ULTRA.uuid]: 4950,
-};
 
 const TIERS = Object.values(CONTENT_TIER).sort((a, b) => b.rank - a.rank);
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
-
-/** Giá thật đã thấy trong shop hằng ngày của mọi tài khoản trên máy (levelUuid → VP). */
-function seenPrices(): Map<string, number> {
-  const map = new Map<string, number>();
-  for (const account of getAccounts()) {
-    for (const snap of readHistory(account.puuid)) {
-      for (const o of snap.offers) if (o.price > 0 && !map.has(o.levelUuid)) map.set(o.levelUuid, o.price);
-    }
-  }
-  return map;
-}
 
 /** Thẻ "Định giá kho skin" (Pro): tổng VP ước tính, quy ra tiền nạp ZaloPay, theo bậc, top skin đắt nhất. */
 export function CollectionValueCard() {
@@ -59,29 +27,8 @@ export function CollectionValueCard() {
 
   const value = useMemo(() => {
     if (!isPro || !index || !owned.ready) return null;
-    const seen = seenPrices();
-    const byTier = new Map<string, { count: number; vp: number }>();
-    const items: { levelUuid: string; name: string; image: string | null; vp: number }[] = [];
-    let total = 0;
-    let exact = 0;
-    for (const levelUuid of owned.ownedLevels) {
-      const skin = index.skinsByLevel[levelUuid];
-      // Skin mặc định / Battle Pass / hợp đồng đặc vụ không có bậc → không bán bằng VP, bỏ qua.
-      if (!skin?.contentTierUuid) continue;
-      const table = skin.weaponCategory === 'Melee' ? MELEE_PRICE : GUN_PRICE;
-      const known = seen.get(levelUuid);
-      const vp = known ?? table[skin.contentTierUuid];
-      if (!vp) continue;
-      if (known) exact++;
-      total += vp;
-      const tier = byTier.get(skin.contentTierUuid) ?? { count: 0, vp: 0 };
-      tier.count++;
-      tier.vp += vp;
-      byTier.set(skin.contentTierUuid, tier);
-      items.push({ levelUuid, name: skin.displayName, image: skin.levels[0]?.displayIcon ?? skin.displayIcon, vp });
-    }
-    items.sort((a, b) => b.vp - a.vp);
-    return { total, count: items.length, exact, byTier, top: items.slice(0, 3), money: cheapestTopUp(total)?.vnd ?? 0 };
+    const v = computeCollectionValue(index, owned.ownedLevels);
+    return { ...v, top: v.items.slice(0, 3) };
   }, [isPro, index, owned.ready, owned.ownedLevels]);
 
   if (!isPro) {
