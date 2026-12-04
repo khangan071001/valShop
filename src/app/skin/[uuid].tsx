@@ -15,6 +15,8 @@ import { useOwnedItems } from '@/services/ownedItems';
 import { useShopHistory } from '@/services/shopHistory';
 import { useAuthStore } from '@/store/useAuthStore';
 import { AssetLoadError, useAssetLoadFailed } from '@/components/AssetLoadError';
+import { ProBadge } from '@/components/ProUpsell';
+import { useProStore } from '@/services/pro';
 
 const LEVEL_ITEM_LABEL: Record<string, string> = {
   VFX: 'Hiệu ứng hình ảnh',
@@ -262,11 +264,7 @@ export default function SkinInspectorScreen() {
             </Text>
           )}
           <ShopAppearance levelUuid={levelUuid} />
-          <Pressable
-            onPress={() => router.push({ pathname: '/compare', params: { a: levelUuid } })}
-            style={({ pressed }) => [styles.compareBtn, pressed && { opacity: 0.7 }]}>
-            <Text style={styles.compareText}>{t('⇄ So sánh với skin khác')}</Text>
-          </Pressable>
+          <CompareButton levelUuid={levelUuid} />
           {!owned && <GoalButton levelUuid={levelUuid} />}
         </View>
 
@@ -329,9 +327,60 @@ export default function SkinInspectorScreen() {
   );
 }
 
+/** Nút "So sánh với skin khác": dạng thẻ rộng, có biểu tượng + mô tả để người dùng dễ nhận ra và bấm. */
+function CompareButton({ levelUuid }: { levelUuid: string }) {
+  const t = useT();
+  const isPro = useProStore((s) => s.isPro);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('So sánh với skin khác')}
+      onPress={() => router.push({ pathname: '/compare', params: { a: levelUuid } })}
+      style={({ pressed }) => [styles.compareBtn, pressed && styles.compareBtnPressed]}>
+      <View style={styles.compareIcon}>
+        <Text style={styles.compareIconText}>⇄</Text>
+      </View>
+      <View style={styles.compareBody}>
+        <View style={styles.compareTitleRow}>
+          <Text style={styles.compareTitle}>{t('So sánh với skin khác')}</Text>
+          {!isPro && <ProBadge />}
+        </View>
+        <Text style={styles.compareSub} numberOfLines={2}>
+          {t('Đặt cạnh nhau: giá, bậc, cấp nâng cấp, biến thể, video')}
+        </Text>
+      </View>
+      <Text style={styles.compareChevron}>›</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  compareBtn: { alignSelf: 'flex-start', paddingVertical: 4 },
-  compareText: { color: Colors.accent, fontWeight: '800', fontSize: 13 },
+  compareBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    backgroundColor: Colors.accentMuted,
+    borderWidth: 1,
+    borderColor: Colors.accent,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.md,
+  },
+  compareBtnPressed: { opacity: 0.75, transform: [{ scale: 0.99 }] },
+  compareIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  compareIconText: { color: Colors.white, fontSize: 20, fontWeight: '900' },
+  compareBody: { flex: 1, gap: 2 },
+  compareTitleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  compareTitle: { color: Colors.text, fontWeight: '900', fontSize: 15 },
+  compareSub: { color: Colors.textMuted, fontSize: 12 },
+  compareChevron: { color: Colors.accent, fontSize: 26, fontWeight: '700' },
   screen: { flex: 1, backgroundColor: Colors.background },
   center: { alignItems: 'center', justifyContent: 'center' },
   content: { padding: Spacing.lg, gap: Spacing.xl, paddingBottom: Spacing.xxl * 2 },

@@ -300,6 +300,8 @@ export const EN: Record<string, string> = {
   'trận vừa rồi': 'last match',
   'Widget Rank (Android)': 'Rank widget (Android)',
   'Widget Battle Pass (Android)': 'Battle Pass widget (Android)',
+  'So sánh với skin khác': 'Compare with another skin',
+  'Đặt cạnh nhau: giá, bậc, cấp nâng cấp, biến thể, video': 'Side by side: price, tier, upgrades, variants, video',
   'Máy chủ Riot phản hồi quá lâu, thử lại sau.': 'Riot servers took too long to respond. Try again later.',
   'Riot từ chối truy cập — tài khoản có thể đang bị hạn chế hoặc cần đăng nhập lại.': 'Riot denied access — the account may be restricted or need to sign in again.',
   'Máy chủ Riot đang bảo trì hoặc quá tải, thử lại sau.': 'Riot servers are under maintenance or overloaded. Try again later.',
