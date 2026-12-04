@@ -45,9 +45,11 @@ export const QUEUE_LABEL: Record<string, string> = {
 
 const summaryKey = (puuid: string, matchId: string) => `match:${puuid}:${matchId}`;
 
-function summarize(details: MatchDetailsResponse, puuid: string): MatchSummary | null {
-  const me = details.players.find((p) => p.subject === puuid);
-  if (!me) return null;
+export function summarizeMatch(details: MatchDetailsResponse, puuid: string): MatchSummary | null {
+  // Riot đôi khi trả dữ liệu trận thiếu (trận bị hủy, đang xử lý) → không crash.
+  const players = details.players ?? [];
+  const me = players.find((p) => p.subject === puuid);
+  if (!me || !details.matchInfo) return null;
   const myTeam = details.teams?.find((t) => t.teamId === me.teamId);
   const enemy = details.teams?.find((t) => t.teamId !== me.teamId);
   const isTeamGame = !!myTeam && !!enemy && details.teams!.length === 2;
@@ -58,7 +60,7 @@ function summarize(details: MatchDetailsResponse, puuid: string): MatchSummary |
     result = myTeam.won ? 'win' : enemy.won ? 'loss' : 'draw';
   }
 
-  const ranked = [...details.players].sort((a, b) => (b.stats?.score ?? 0) - (a.stats?.score ?? 0));
+  const ranked = [...players].sort((a, b) => (b.stats?.score ?? 0) - (a.stats?.score ?? 0));
 
   return {
     matchId: details.matchInfo.matchId,
@@ -76,7 +78,7 @@ function summarize(details: MatchDetailsResponse, puuid: string): MatchSummary |
     teamRounds: isTeamGame ? myTeam.roundsWon : null,
     enemyRounds: isTeamGame ? enemy.roundsWon : null,
     placement: ranked.findIndex((p) => p.subject === puuid) + 1,
-    playerCount: details.players.length,
+    playerCount: players.length,
   };
 }
 
@@ -85,7 +87,7 @@ async function getMatchSummary(puuid: string, matchId: string): Promise<MatchSum
   const cached = readJSON<MatchSummary>(appStorage, summaryKey(puuid, matchId));
   if (cached) return cached;
   const details = await riotEndpoints.getMatchDetails(matchId, puuid);
-  const summary = summarize(details, puuid);
+  const summary = summarizeMatch(details, puuid);
   if (summary) writeJSON(appStorage, summaryKey(puuid, matchId), summary);
   return summary;
 }

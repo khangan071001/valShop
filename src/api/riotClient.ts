@@ -102,9 +102,15 @@ export function describeRiotError(error: unknown): string {
   if (isAxiosError(error)) {
     const axiosError = error as AxiosError<{ message?: string; errorCode?: string }>;
     const status = axiosError.response?.status;
-    if (!axiosError.response) return translate('Không kết nối được tới máy chủ Riot.');
+    if (!axiosError.response) {
+      return axiosError.code === 'ECONNABORTED'
+        ? translate('Máy chủ Riot phản hồi quá lâu, thử lại sau.')
+        : translate('Không kết nối được tới máy chủ Riot.');
+    }
+    if (status === 403) return translate('Riot từ chối truy cập — tài khoản có thể đang bị hạn chế hoặc cần đăng nhập lại.');
     if (status === 404) return translate('Không tìm thấy dữ liệu — kiểm tra lại khu vực (shard).');
     if (status === 429) return translate('Riot đang giới hạn yêu cầu, thử lại sau ít phút.');
+    if (status !== undefined && status >= 500) return translate('Máy chủ Riot đang bảo trì hoặc quá tải, thử lại sau.');
     return translate('Lỗi Riot {status}{code}.', {
       status: status ?? '',
       code: axiosError.response.data?.errorCode ? ` (${axiosError.response.data.errorCode})` : '',

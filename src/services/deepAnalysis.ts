@@ -38,9 +38,10 @@ export interface DeepMatch {
 const deepKey = (puuid: string, matchId: string) => `matchdeep:v2:${puuid}:${matchId}`;
 
 export function computeDeepMatch(details: MatchDetailsResponse, puuid: string): DeepMatch | null {
-  const me = details.players.find((p) => p.subject === puuid);
-  if (!me) return null;
-  const teamOf = new Map(details.players.map((p) => [p.subject, p.teamId]));
+  const players = details.players ?? [];
+  const me = players.find((p) => p.subject === puuid);
+  if (!me || !details.matchInfo) return null;
+  const teamOf = new Map(players.map((p) => [p.subject, p.teamId]));
   const out: DeepMatch = {
     v: 1,
     matchId: details.matchInfo.matchId,
@@ -79,7 +80,7 @@ export function computeDeepMatch(details: MatchDetailsResponse, puuid: string): 
     // Clutch: lúc đồng đội đã chết hết, mình còn sống, địch còn ≥ 1 → tính một lần thử clutch 1vN.
     // Chỉ tính người thật sự có mặt trong round: bỏ người AFK / đã thoát (không có trong playerStats của round).
     const present = stats.filter((p) => !p.wasAfk).map((p) => p.subject);
-    const alive = new Set(present.length > 0 ? present : details.players.map((p) => p.subject));
+    const alive = new Set(present.length > 0 ? present : players.map((p) => p.subject));
     let clutchSize = 0;
     const diedAt = new Map<string, number>();
     for (const k of kills) {
