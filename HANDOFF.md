@@ -41,10 +41,24 @@ Nếu người build đăng bằng tài khoản **của họ**: app và tiền P
 git clone https://github.com/khangan071001/valShop
 cd valShop
 npm ci
-npx tsc --noEmit && npx expo lint      # phải sạch
+npx tsc --noEmit && npx expo lint && npm test   # phải sạch / đạt hết
 npm i -g eas-cli && eas login          # tài khoản Expo (miễn phí)
 eas init                               # tạo project EAS, ghi projectId vào app.json — commit lại
 ```
+
+### 3.1b Báo lỗi Sentry (khuyến nghị, miễn phí)
+App gửi báo cáo lỗi ẩn danh (đã lọc Riot ID, PUUID, token…) khi bản phát hành có DSN. Không đặt DSN → app không gửi gì.
+1. Tạo tài khoản tại sentry.io (gói Developer miễn phí) → **Create Project** → nền tảng **React Native** → đặt tên `valo-shop-tracker`.
+2. Copy **DSN** (dạng `https://xxx@oNNN.ingest.sentry.io/NNN`). DSN không phải bí mật nhưng không cần đưa vào git.
+3. Khai báo cho EAS (áp dụng cho mọi bản build):
+   ```bash
+   eas env:create --name EXPO_PUBLIC_SENTRY_DSN --value "<DSN>" --environment production --environment preview --visibility plaintext
+   ```
+   Chạy thử trên máy: tạo file `.env` (đã bị gitignore) theo mẫu `.env.example`.
+4. (Tùy chọn) Stack trace dễ đọc: thêm `"organization"` và `"project"` vào plugin `@sentry/react-native` trong `app.json`,
+   xóa `"disableAutoUpload": true` và dòng `SENTRY_DISABLE_AUTO_UPLOAD` trong `eas.json`, rồi
+   `eas env:create --name SENTRY_AUTH_TOKEN --value "<token>" --visibility secret` (token tạo ở Sentry › Settings › Auth Tokens). **Không commit token.**
+5. Đã khai báo trong chính sách quyền riêng tư và hướng dẫn mục App Privacy / Data safety (`docs/app-store-listing.md`).
 
 ### 3.2 Đăng trang Hỗ trợ & Chính sách
 Làm theo `docs/site/README.md` (GitHub Pages với repo public, hoặc Netlify/Cloudflare Pages). Lấy 2 URL: **Support URL** và **Privacy Policy URL**.

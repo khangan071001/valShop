@@ -25,6 +25,7 @@ import {
 import { clearShopWidget } from '@/services/widgetSync';
 import { ALT_ICONS, getAppIcon, setAppIcon, supportsAppIcons } from '@/services/appIcon';
 import { exportBackup, importBackup } from '@/services/backup';
+import { isCrashReportingEnabled, setCrashReportingEnabled } from '@/services/crashReporting';
 import { useProStore } from '@/services/pro';
 import { formatRiotId, useAuthStore, type RiotAccount } from '@/store/useAuthStore';
 import { anyShopAlertEnabled, useWishlistStore } from '@/store/useWishlistStore';
@@ -98,6 +99,8 @@ export default function SettingsScreen() {
   /** Màu đang áp dụng (lúc mở app) và màu đã chọn (áp dụng sau khi tải lại). */
   const [appliedAccent] = useState<AccentId>(getAccentId);
   const [accent, setAccent] = useState<AccentId>(appliedAccent);
+
+  const [crashReports, setCrashReports] = useState(isCrashReportingEnabled);
 
   const toggleAppLock = async (value: boolean) => {
     // Tắt khóa luôn được (kể cả khi không còn Pro); bật mới cần Pro.
@@ -364,6 +367,20 @@ export default function SettingsScreen() {
                 trackColor={{ true: Colors.accent, false: Colors.border }}
               />
             </View>
+          }
+        />
+        <Row
+          label={t('Gửi báo cáo lỗi ẩn danh')}
+          detail={t('Khi app gặp lỗi, gửi thông tin kỹ thuật để sửa nhanh hơn. Không gồm Riot ID, token hay dữ liệu shop.')}
+          right={
+            <Switch
+              value={crashReports}
+              onValueChange={(v) => {
+                setCrashReportingEnabled(v);
+                setCrashReports(v);
+              }}
+              trackColor={{ true: Colors.accent, false: Colors.border }}
+            />
           }
         />
       </Section>

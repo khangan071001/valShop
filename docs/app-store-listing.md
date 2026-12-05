@@ -124,8 +124,11 @@ Yêu cầu gốc của Apple: bộ **iPhone 6.9"** (1320 × 2868) hoặc **6.7"*
 
 ## App Privacy (Quyền riêng tư)
 
-- **Data collection:** chọn **"No, we do not collect data from this app"**. Ứng dụng không gửi dữ liệu về máy chủ của nhà phát triển; dữ liệu chỉ đi giữa thiết bị và máy chủ Riot (dịch vụ người dùng tự đăng nhập).
+- **Data collection (App Store › App Privacy):** chọn **"Yes, we collect data"** → chỉ một loại: **Diagnostics › Crash Data**.
+  - Linked to the user's identity: **No** · Used for tracking: **No** · Purpose: **App Functionality**.
+  - (Nếu bản build KHÔNG đặt `EXPO_PUBLIC_SENTRY_DSN` thì app không gửi gì → có thể chọn "No, we do not collect data".)
 - Tracking: **No**.
+- **Google Play › Data safety:** Data collected: **App info and performance › Crash logs** (và Diagnostics). Không chia sẻ với bên thứ ba ngoài nhà cung cấp dịch vụ (Sentry); dữ liệu được mã hóa khi truyền; người dùng tắt được trong app; không bắt buộc.
 
 ## Phân loại độ tuổi
 
@@ -145,7 +148,7 @@ Demo account (Riot ID / password):
 
 If Riot asks for a verification code, please contact: annn071001@gmail.com
 
-The app has no backend server, no ads and no analytics. It offers one non-consumable in-app purchase, "Valo Shop Tracker Pro" (Settings › Upgrade to Pro), which unlocks extra accounts, Night Market/bundle alerts, full shop history, match details and the RR chart, an all-accounts shop view, collection value, app lock (Face ID, used only on-device to unlock the app), accent colors and alternate app icons; "Restore purchases" is on the same screen. You can test it with a Sandbox account. Store data, wallet balance and collection come directly from Riot servers for the signed-in account. The app is not affiliated with or endorsed by Riot Games (disclaimer shown in Settings).
+The app has no backend server, no ads and no analytics (only anonymous crash reports via Sentry, which users can turn off in Settings). It offers one non-consumable in-app purchase, "Valo Shop Tracker Pro" (Settings › Upgrade to Pro), which unlocks extra accounts, Night Market/bundle alerts, full shop history, match details and the RR chart, an all-accounts shop view, collection value, app lock (Face ID, used only on-device to unlock the app), accent colors and alternate app icons; "Restore purchases" is on the same screen. You can test it with a Sandbox account. Store data, wallet balance and collection come directly from Riot servers for the signed-in account. The app is not affiliated with or endorsed by Riot Games (disclaimer shown in Settings).
 ```
 
 > Tạo **tài khoản Riot riêng** cho người duyệt, tắt xác minh 2 bước nếu có thể (người duyệt không nhận được mã email của bạn).

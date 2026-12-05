@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo/ui": "~58.0.30",
     "@preeternal/react-native-cookie-manager": "^7.0.0",
+    "@sentry/react-native": "~8.28.1",
     "@shopify/flash-list": "~2.3.2",
     "@tanstack/react-query": "^5.108.4",
     "@types/jest": "30.0.0",

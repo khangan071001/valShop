@@ -11,6 +11,7 @@ Tóm tắt nội dung:
 - Dữ liệu tài khoản, lịch sử shop (tối đa 366 ngày), yêu thích, mục tiêu, chuỗi ngày: lưu mã hóa AES-256.
 - Widget lưu tên skin, giá, giờ đổi shop, Riot ID ở vùng widget (không mã hóa, để widget đọc được).
 - Không quảng cáo, không analytics, không tracking, không chia sẻ dữ liệu.
+- Báo cáo lỗi ẩn danh qua Sentry khi app crash (đã lọc Riot ID, PUUID, token, cookie, email, IP; không ảnh chụp màn hình); tắt được trong Cài đặt › Bảo mật.
 - Thông báo là thông báo cục bộ; không có push server.
 - Mua Pro qua Apple / Google; app không nhận thông tin thanh toán.
 - Face ID / vân tay do hệ điều hành xác thực; app không nhận dữ liệu sinh trắc học.

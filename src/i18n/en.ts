@@ -300,6 +300,8 @@ export const EN: Record<string, string> = {
   'trận vừa rồi': 'last match',
   'Widget Rank (Android)': 'Rank widget (Android)',
   'Widget Battle Pass (Android)': 'Battle Pass widget (Android)',
+  'Gửi báo cáo lỗi ẩn danh': 'Send anonymous crash reports',
+  'Khi app gặp lỗi, gửi thông tin kỹ thuật để sửa nhanh hơn. Không gồm Riot ID, token hay dữ liệu shop.': 'When the app crashes, send technical details so it can be fixed faster. Never includes your Riot ID, tokens or shop data.',
   'So sánh với skin khác': 'Compare with another skin',
   'Đặt cạnh nhau: giá, bậc, cấp nâng cấp, biến thể, video': 'Side by side: price, tier, upgrades, variants, video',
   'Máy chủ Riot phản hồi quá lâu, thử lại sau.': 'Riot servers took too long to respond. Try again later.',

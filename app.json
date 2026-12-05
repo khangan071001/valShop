@@ -215,6 +215,12 @@
             }
           ]
         }
+      ],
+      [
+        "@sentry/react-native",
+        {
+          "disableAutoUpload": true
+        }
       ]
     ],
     "experiments": {

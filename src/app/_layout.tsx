@@ -23,6 +23,10 @@ import { recordAppOpen } from '@/services/streak';
 import { configureNotificationHandler, runWishlistCheck, syncBackgroundTask } from '@/services/wishlistAlert';
 import { useAuthStore } from '@/store/useAuthStore';
 import { anyShopAlertEnabled, useWishlistStore } from '@/store/useWishlistStore';
+import { initCrashReporting } from '@/services/crashReporting';
+
+// Báo lỗi ẩn danh (chỉ bản phát hành có DSN) — khởi tạo sớm nhất để bắt cả lỗi lúc mở app.
+initCrashReporting();
 
 configureNotificationHandler();
 
