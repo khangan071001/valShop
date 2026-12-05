@@ -1,6 +1,7 @@
 {
   "name": "valo-shop-tracker",
   "version": "1.0.0",
+  "license": "UNLICENSED",
   "main": "index.ts",
   "dependencies": {
     "@expo/ui": "~58.0.30",

@@ -1,21 +1,35 @@
-The MIT License (MIT)
+Copyright (c) 2026 khangan071001. All rights reserved.
 
-Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)
+Valo Shop Tracker — source code, assets, designs and documentation in this repository
+(the "Software") are proprietary.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+The Software is made publicly visible for reference only. Viewing the source code on
+GitHub is permitted as provided by the GitHub Terms of Service. No other rights are
+granted. Without prior written permission from the copyright holder, you may NOT:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+  - copy, reproduce or redistribute the Software, in whole or in part;
+  - modify, adapt, translate or create derivative works based on the Software;
+  - build, publish or distribute the app (or any app based on it) on any store or platform;
+  - use the Software, or any part of it, for commercial purposes;
+  - remove or alter this notice.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Third-party libraries used by the Software remain under their own licenses.
+
+VALORANT, Riot Games and all associated properties are trademarks or registered
+trademarks of Riot Games, Inc. This project is not endorsed by Riot Games and does not
+reflect the views or opinions of Riot Games or anyone officially involved in producing
+or managing Riot Games properties.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO
+EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+For permission requests: annn071001@gmail.com
+
+---
+
+Bản quyền (c) 2026 khangan071001. Bảo lưu mọi quyền.
+
+Mã nguồn được công khai chỉ để tham khảo. Không được sao chép, chỉnh sửa, phát hành lại,
+build / đăng ứng dụng lên bất kỳ cửa hàng nào hay dùng cho mục đích thương mại khi chưa có
+sự cho phép bằng văn bản của chủ sở hữu. Liên hệ xin phép: annn071001@gmail.com

@@ -28,3 +28,7 @@ npx tsc --noEmit && npx expo lint
 | [SECURITY_AUDIT.md](SECURITY_AUDIT.md) | Kiểm tra bảo mật và trạng thái sửa |
 
 Valo Shop Tracker không được Riot Games xác nhận và không phản ánh quan điểm của Riot Games hay bất kỳ ai tham gia sản xuất, quản lý các sản phẩm của Riot Games. Riot Games và mọi tài sản liên quan là thương hiệu hoặc thương hiệu đã đăng ký của Riot Games, Inc.
+
+## Giấy phép
+
+Bản quyền © 2026 khangan071001. **Bảo lưu mọi quyền** — mã nguồn công khai chỉ để tham khảo; không được sao chép, chỉnh sửa, phát hành lại hay build / đăng ứng dụng khi chưa được cho phép. Xem [LICENSE](LICENSE).
