@@ -7,6 +7,7 @@ Cập nhật lần cuối: 03/12/2026. Khi app thêm/bớt dữ liệu xử lý,
 
 Tóm tắt nội dung:
 - Không có máy chủ riêng; dữ liệu đi thẳng giữa thiết bị và Riot Games / valorant-api.com, lưu trên thiết bị.
+- Đọc trang tin công khai playvalorant.com (tối đa 2 lần/ngày) để biết ngày Riot công bố Chợ Đêm; không gửi dữ liệu người dùng.
 - Không đọc/lưu mật khẩu Riot; token phiên trong Keychain/Keystore, chỉ trên máy, không sao lưu.
 - Dữ liệu tài khoản, lịch sử shop (tối đa 366 ngày), yêu thích, mục tiêu, chuỗi ngày: lưu mã hóa AES-256.
 - Widget lưu tên skin, giá, giờ đổi shop, Riot ID ở vùng widget (không mã hóa, để widget đọc được).

@@ -7,6 +7,7 @@ import { describeRiotError } from '@/api/riotClient';
 import { CountdownPill } from '@/components/CountdownPill';
 import { LoginGate } from '@/components/LoginGate';
 import { NightMarketCard } from '@/components/NightMarketCard';
+import { NightMarketNewsCard } from '@/components/NightMarketNewsCard';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/StateView';
 import { VpSummary } from '@/components/VpCalc';
@@ -76,6 +77,8 @@ function NightMarketContent() {
           title={t('CHỢ ĐÊM ĐANG ĐÓNG')}
           body={t('Chợ Đêm chỉ mở vài lần mỗi năm. App sẽ hiển thị ngay khi Riot mở lại.')}
         />
+        {/* Riot đã đăng bài công bố đợt sắp tới → ngày dự kiến + đếm ngược. */}
+        <NightMarketNewsCard />
       </ScrollView>
     );
   }
@@ -183,7 +186,7 @@ const styles = StyleSheet.create({
   title: { ...Type.display, paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg },
   content: { padding: Spacing.lg, gap: Spacing.lg, paddingBottom: Spacing.xxl * 3 },
   center: { flex: 1, justifyContent: 'center', padding: Spacing.lg },
-  closed: { flexGrow: 1, justifyContent: 'center', padding: Spacing.lg },
+  closed: { flexGrow: 1, justifyContent: 'center', padding: Spacing.lg, gap: Spacing.lg },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.md },
   progress: { ...Type.caption, flexShrink: 1 },
   revealAll: {

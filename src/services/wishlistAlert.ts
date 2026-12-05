@@ -2,9 +2,10 @@ import * as BackgroundTask from 'expo-background-task';
 import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 
-import { formatNumber, translate } from '@/i18n';
+import { formatNumber, getLang, translate } from '@/i18n';
 import { riotEndpoints } from '@/api/riotEndpoints';
 import { getBundle, getSkinByLevelUuid, requireIndex, resolveItemDisplay } from '@/services/assetMapper';
+import { formatNewsDate, refreshNightMarketNews } from '@/services/riotNews';
 import { fetchAndRecordStorefront, shopDateKey, storeShopDate } from '@/services/shopHistory';
 import { appStorage, readJSON, writeJSON } from '@/services/storage';
 import { formatRiotId, getAccounts, type RiotAccount } from '@/store/useAuthStore';
@@ -347,6 +348,9 @@ async function runWishlistCheckOnce(force: boolean): Promise<CheckResult> {
     rules: isProNow() ? getShopRulesSnapshot() : [],
     accessories: new Set(isProNow() ? getAccessoryWishlistSnapshot() : []),
   };
+  // Tin Riot công bố Chợ Đêm (đọc trang tin chính thức, tối đa 12 giờ/lần) — không phụ thuộc tài khoản nào.
+  const newsSent = !force && opts.nightMarketOn ? await notifyNightMarketNews().catch(() => false) : false;
+
   const results = await Promise.allSettled(accounts.map((a) => checkAccount(a, opts)));
   const checked = results
     .filter((r): r is PromiseFulfilledResult<AccountAlerts | null> => r.status === 'fulfilled')
@@ -356,12 +360,13 @@ async function runWishlistCheckOnce(force: boolean): Promise<CheckResult> {
   if (checked.length === 0) {
     const firstError = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
     if (firstError && results.every((r) => r.status === 'rejected')) throw firstError.reason;
+    if (newsSent) return 'notified';
     return results.length > 0 && results.every((r) => r.status === 'fulfilled' && r.value === null) ? 'skipped' : 'no-match';
   }
 
   const multi = accounts.length > 1;
   const prefix = (account: RiotAccount, title: string) => (multi ? `[${formatRiotId(account)}] ${title}` : title);
-  let sent = false;
+  let sent = newsSent;
 
   for (const m of checked) {
     const ids = [...m.daily, ...m.night];
@@ -423,6 +428,47 @@ async function runWishlistCheckOnce(force: boolean): Promise<CheckResult> {
   }
   if (!force && notifyMonthlyRecap()) sent = true;
   return sent ? 'notified' : 'no-match';
+}
+
+const NEWS_NOTIFIED_KEY = 'alerts.nightMarketNews';
+const NEWS_EVE_KEY = 'alerts.nightMarketEve';
+
+
+/**
+ * Riot đăng bài công bố Chợ Đêm → báo một lần cho mỗi bài (chỉ bài trong 7 ngày gần đây, tránh báo bài cũ khi vừa bật).
+ * Bài có ngày mở → nhắc thêm một lần khi còn dưới 24 giờ.
+ */
+async function notifyNightMarketNews(): Promise<boolean> {
+  const now = Date.now();
+  const a = await refreshNightMarketNews(now);
+  if (!a) return false;
+  const id = a.url ?? a.title;
+  let sent = false;
+  if (appStorage.getString(NEWS_NOTIFIED_KEY) !== id) {
+    appStorage.set(NEWS_NOTIFIED_KEY, id);
+    if (now - a.publishedAt <= 7 * DAY_MS) {
+      await notify(
+        translate('📰 Riot vừa công bố Chợ Đêm'),
+        a.startsAt
+          ? a.endsAt
+            ? translate('Dự kiến mở {start} – {end}. Chạm để xem.', { start: formatNewsDate(a.startsAt, getLang()), end: formatNewsDate(a.endsAt, getLang()) })
+            : translate('Dự kiến mở {start}. Chạm để xem.', { start: formatNewsDate(a.startsAt, getLang()) })
+          : a.title,
+        { url: '/night-market' },
+      );
+      sent = true;
+    }
+  }
+  if (a.startsAt && now < a.startsAt && a.startsAt - now <= DAY_MS && appStorage.getString(NEWS_EVE_KEY) !== id) {
+    appStorage.set(NEWS_EVE_KEY, id);
+    await notify(
+      translate('🌙 Chợ Đêm sắp mở'),
+      translate('Theo thông báo của Riot, Chợ Đêm mở ngày {start} — chuẩn bị VP nhé!', { start: formatNewsDate(a.startsAt, getLang()) }),
+      { url: '/night-market' },
+    );
+    sent = true;
+  }
+  return sent;
 }
 
 /**

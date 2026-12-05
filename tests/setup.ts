@@ -91,3 +91,8 @@ jest.mock('@/services/cookies', () => ({
 }));
 
 export { mockKeychain, mockStores };
+
+// Không gọi mạng thật trong test: test nào cần thì tự giả lập fetch.
+globalThis.fetch = jest.fn(async () => {
+  throw new Error('network disabled in tests');
+}) as unknown as typeof fetch;

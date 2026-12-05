@@ -119,6 +119,24 @@ describe('runWishlistCheck', () => {
     expect(schedule).toHaveBeenCalledTimes(1);
   });
 
+  it('Riot đăng bài công bố Chợ Đêm → báo 1 lần; còn < 24 giờ → nhắc 1 lần', async () => {
+    useWishlistStore.setState({ skinLevelUuids: [] });
+    const html = `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({
+      items: [{ title: 'VALORANT Night Market returns December 11', publishedAt: '2026-12-04T17:00:00.000Z', action: { payload: { url: '/en-us/news/nm' } } }],
+    })}</script>`;
+    (globalThis.fetch as jest.Mock).mockResolvedValue({ ok: true, text: async () => html });
+    await runWishlistCheck();
+    expect(titles().filter((t) => t.includes('công bố Chợ Đêm'))).toHaveLength(1);
+    now += 4 * 3600_000; // vài giờ sau: không báo lại
+    await runWishlistCheck();
+    expect(titles().filter((t) => t.includes('công bố Chợ Đêm'))).toHaveLength(1);
+    now = Date.UTC(2026, 11, 10, 12); // còn 12 giờ tới 11/12
+    await runWishlistCheck();
+    expect(titles().filter((t) => t.includes('sắp mở'))).toHaveLength(1);
+    await runWishlistCheck();
+    expect(titles().filter((t) => t.includes('sắp mở'))).toHaveLength(1);
+  });
+
   it('bản miễn phí không gửi thông báo Chợ Đêm (tính năng Pro)', async () => {
     useProStore.setState({ isPro: false });
     useWishlistStore.setState({ skinLevelUuids: [] });
