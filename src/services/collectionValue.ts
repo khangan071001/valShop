@@ -5,8 +5,8 @@ import { readHistory } from '@/services/shopHistory';
 import { getAccounts } from '@/store/useAuthStore';
 
 /**
- * Giá niêm yết phổ biến theo bậc (VP). Riot đã tắt API bảng giá nên đây là ước tính;
- * skin từng xuất hiện trong shop của bạn thì dùng đúng giá đã thấy.
+ * Common list prices by tier (VP). Riot disabled the price list API so these are estimates;
+ * skins that have appeared in your shop use the exact price seen.
  */
 const GUN_PRICE: Record<string, number> = {
   [CONTENT_TIER.SELECT.uuid]: 875,
@@ -23,13 +23,13 @@ const MELEE_PRICE: Record<string, number> = {
   [CONTENT_TIER.ULTRA.uuid]: 4950,
 };
 
-/** Giá niêm yết ước tính theo bậc (VP); null nếu skin không bán bằng VP (mặc định / Battle Pass). */
+/** Estimated list price by tier (VP); null if the skin isn't sold for VP (default / Battle Pass). */
 export function estimateSkinPrice(contentTierUuid: string | null | undefined, weaponCategory: string): number | null {
   if (!contentTierUuid) return null;
   return (weaponCategory === 'Melee' ? MELEE_PRICE : GUN_PRICE)[contentTierUuid] ?? null;
 }
 
-/** Giá thật đã thấy trong shop hằng ngày của mọi tài khoản trên máy (levelUuid → VP). */
+/** Real prices seen in the daily shop of all accounts on the device (levelUuid → VP). */
 function seenPrices(): Map<string, number> {
   const map = new Map<string, number>();
   for (const account of getAccounts()) {
@@ -51,16 +51,16 @@ export interface ValuedSkin {
 export interface CollectionValue {
   total: number;
   count: number;
-  /** Số skin dùng giá thật từ lịch sử shop. */
+  /** Number of skins using real prices from shop history. */
   exact: number;
   byTier: Map<string, { count: number; vp: number }>;
-  /** Mọi skin trả phí đã sở hữu, đắt nhất trước. */
+  /** All owned paid skins, most expensive first. */
   items: ValuedSkin[];
-  /** Tiền nạp ZaloPay tương đương (VND). */
+  /** Equivalent ZaloPay top-up amount (VND). */
   money: number;
 }
 
-/** Định giá kho skin: chỉ skin trả phí (có bậc); bỏ skin mặc định / Battle Pass / hợp đồng. */
+/** Value the skin collection: paid skins only (with a tier); skip default / Battle Pass / contract skins. */
 export function computeCollectionValue(index: AssetIndex, ownedLevels: Set<string>): CollectionValue {
   const seen = seenPrices();
   const byTier = new Map<string, { count: number; vp: number }>();

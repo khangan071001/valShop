@@ -21,7 +21,7 @@ import { appStorage, readJSON, writeJSON } from '@/services/storage';
 
 const REVEALED_KEY = 'nightMarket.revealed';
 
-/** Lưu các thẻ đã lật (theo BonusOfferID) để mở lại app vẫn giữ trạng thái. */
+/** Save revealed cards (by BonusOfferID) so the state persists when the app is reopened. */
 function useRevealed() {
   const [revealed, setRevealed] = useState<string[]>(() => {
     const saved = readJSON<unknown>(appStorage, REVEALED_KEY);
@@ -44,7 +44,7 @@ function NightMarketContent() {
   const wallet = useWallet();
   const onReset = useShopResetHandler();
   const { revealed, reveal } = useRevealed();
-  // Skin này từng ra ở shop THƯỜNG mấy lần (lịch sử mọi tài khoản) — giúp quyết định có nên mua giá giảm.
+  // How many times this skin appeared in the REGULAR daily shop (history across all accounts) — helps decide whether to buy at the discount.
   const appearance = useAppearanceStats();
   const dailyNote = (levelUuid: string) => {
     const s = appearance.bySkin.get(levelUuid);
@@ -77,7 +77,7 @@ function NightMarketContent() {
           title={t('CHỢ ĐÊM ĐANG ĐÓNG')}
           body={t('Chợ Đêm chỉ mở vài lần mỗi năm. App sẽ hiển thị ngay khi Riot mở lại.')}
         />
-        {/* Riot đã đăng bài công bố đợt sắp tới → ngày dự kiến + đếm ngược. */}
+        {/* Riot has posted an announcement for the next one → expected date + countdown. */}
         <NightMarketNewsCard />
       </ScrollView>
     );
@@ -155,7 +155,7 @@ function NightMarketContent() {
   );
 }
 
-/** Khung giữ chỗ đúng bố cục Chợ Đêm khi đang tải. */
+/** Placeholder matching the Night Market layout while loading. */
 function NightMarketSkeleton() {
   return (
     <View style={styles.content}>

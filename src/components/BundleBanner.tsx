@@ -23,20 +23,20 @@ import type { StoreBundle } from '@/types/riot';
 
 interface Props {
   bundle: StoreBundle;
-  /** Unix ms khi Storefront được tải (để quy đổi số giây còn lại). */
+  /** Unix ms when the Storefront was loaded (to convert remaining seconds). */
   fetchedAt: number;
   onExpire?: () => void;
 }
 
-/** Bundle đã được ép tải lại dữ liệu game trong phiên này (tránh tải lặp). */
+/** Bundles already force-reloaded with game data in this session (avoids repeat reloads). */
 const resyncedBundles = new Set<string>();
 
-/** Banner gói Bundle đang mở bán: ảnh, giá trọn gói, đồng hồ và danh sách vật phẩm. */
+/** Banner for the Bundle on sale: image, bundle price, timer and item list. */
 export function BundleBanner({ bundle, fetchedAt, onExpire }: Props) {
   const t = useT();
   const { data: index } = useAssetIndex();
   const cachedInfo = getBundle(bundle.DataAssetID, index);
-  // Bundle mới ra có thể chưa nằm trong bộ dữ liệu đã lưu (chỉ tải lại khi có patch) → tra riêng bundle đó.
+  // A newly released Bundle may not be in the saved dataset yet (only reloaded on patch) → look up that bundle separately.
   const { data: fetchedInfo } = useQuery({
     queryKey: ['bundle-info', bundle.DataAssetID, index?.meta.language],
     queryFn: () => valorantApi.getBundleById(bundle.DataAssetID),
@@ -45,7 +45,7 @@ export function BundleBanner({ bundle, fetchedAt, onExpire }: Props) {
   });
   const info = cachedInfo ?? fetchedInfo ?? undefined;
   const queryClient = useQueryClient();
-  // valorant-api đã có bundle nhưng dữ liệu đã lưu thì chưa → tải lại toàn bộ (skin trong gói cũng mới), mỗi bundle một lần.
+  // valorant-api has the bundle but saved data doesn't → reload everything (the bundle's skins are new too), once per bundle.
   useEffect(() => {
     if (!fetchedInfo || cachedInfo || resyncedBundles.has(bundle.DataAssetID)) return;
     resyncedBundles.add(bundle.DataAssetID);
@@ -75,7 +75,7 @@ export function BundleBanner({ bundle, fetchedAt, onExpire }: Props) {
     [bundle, index],
   );
 
-  // Dự phòng khi vẫn chưa có dữ liệu bundle: tên = phần chung của tên skin (bỏ tên súng), ảnh = skin đầu tiên.
+  // Fallback when bundle data is still missing: name = common part of the skin names (weapon name removed), image = first skin.
   const fallback = useMemo(() => {
     const counts = new Map<string, number>();
     let image: string | null = null;

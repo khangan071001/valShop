@@ -21,7 +21,7 @@ function scoreColor(score: number) {
   return Colors.textMuted;
 }
 
-/** Thẻ "Điểm shop hôm nay" (Pro): điểm 0–10 cho vui, chạm để xem điểm được tính từ đâu. */
+/** "Today's shop score" card (Pro): a just-for-fun 0–10 score; tap to see how it's calculated. */
 function ShopScoreCardBase({ result }: { result: ShopScore }) {
   const t = useT();
   const isPro = useProStore((s) => s.isPro);

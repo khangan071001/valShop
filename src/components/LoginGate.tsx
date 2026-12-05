@@ -18,7 +18,7 @@ const FEATURES: [string, string][] = [
   ['📊', 'Lịch sử shop, trận đấu, rank và kho skin'],
 ];
 
-/** Màn chào khi chưa đăng nhập: app làm được gì, cam kết bảo mật, nút đăng nhập Riot. */
+/** Welcome screen when signed out: what the app does, privacy promise, Riot sign-in button. */
 export function LoginGate({ title, children }: Props) {
   const t = useT();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);

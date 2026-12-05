@@ -18,7 +18,7 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { AppLockCover } from '@/components/AppLock';
 
-/** Domain được phép hiển thị ở trang chính của WebView đăng nhập. */
+/** Domains allowed to be shown in the login WebView's main frame. */
 const TRUSTED_LOGIN_HOSTS = [/(^|\.)riotgames\.com$/i, /(^|\.)playvalorant\.com$/i, /(^|\.)riotcdn\.net$/i];
 
 function isTrustedLoginUrl(url: string): boolean {
@@ -36,16 +36,16 @@ type Phase = 'webview' | 'verifying' | 'error';
 function LoginScreen() {
   const t = useT();
   const queryClient = useQueryClient();
-  // Chặn chụp/quay màn hình khi đang nhập mật khẩu Riot (Android: FLAG_SECURE; iOS: che khi quay màn hình).
+  // Block screenshots/recording while entering the Riot password (Android: FLAG_SECURE; iOS: cover during screen recording).
   usePreventScreenCapture('riot-login');
-  // Khu vực chỉ áp dụng cho tài khoản SẮP đăng nhập (null = tự phát hiện) — không đụng tài khoản hiện tại.
+  // Region applies only to the account ABOUT to log in (null = auto-detect) — doesn't touch the current account.
   const [pendingShard, setPendingShard] = useState<Shard | null>(null);
 
   const [phase, setPhase] = useState<Phase>('webview');
   const [error, setError] = useState<string | null>(null);
   const [webViewKey, setWebViewKey] = useState(0);
   const handled = useRef(false);
-  // Nonce mới cho mỗi lần mở trang đăng nhập (kể cả khi bấm Thử lại).
+  // New nonce each time the login page opens (including when Retry is tapped).
   const [nonce, setNonce] = useState(createNonce);
 
   const handleRedirect = useCallback(
@@ -55,7 +55,7 @@ function LoginScreen() {
       setPhase('verifying');
       try {
         await completeLogin(url, nonce, pendingShard);
-        // Thông báo Wishlist bật sẵn → xin quyền ngay sau lần đăng nhập đầu (không chặn điều hướng).
+        // Wishlist notifications on by default → request permission right after the first login (doesn't block navigation).
         if (anyShopAlertEnabled(useWishlistStore.getState())) {
           ensureNotificationPermission().catch(() => undefined);
         }
@@ -71,10 +71,10 @@ function LoginScreen() {
   );
 
   /**
-   * - Chặn trang playvalorant.com (chỉ cần token trong URL).
-   * - Bảo mật: trang chính (top frame) chỉ được thuộc domain của Riot; domain khác (link điều khoản,
-   *   đăng nhập Google/Apple...) mở bằng trình duyệt hệ thống, tránh phishing bên trong khung "Đăng nhập Riot".
-   *   iframe (captcha, 2FA) vẫn được tải bình thường.
+   * - Block the playvalorant.com page (we only need the token in the URL).
+   * - Security: the main page (top frame) may only be on a Riot domain; other domains (terms links,
+   *   Google/Apple sign-in...) open in the system browser, preventing phishing inside the "Riot login" frame.
+   *   iframes (captcha, 2FA) still load normally.
    */
   const onShouldStart = useCallback(
     (request: ShouldStartLoadRequest) => {
@@ -89,7 +89,7 @@ function LoginScreen() {
     [handleRedirect],
   );
 
-  /** Dự phòng: một số luồng (VNG/2FA) chỉ báo URL qua onNavigationStateChange. */
+  /** Fallback: some flows (VNG/2FA) only report the URL via onNavigationStateChange. */
   const onNavigationStateChange = useCallback(
     (nav: WebViewNavigation) => {
       if (isRedirectUrl(nav.url)) handleRedirect(nav.url);
@@ -208,11 +208,11 @@ const styles = StyleSheet.create({
   },
 });
 
-/** Bản miễn phí dùng tối đa FREE_ACCOUNT_LIMIT tài khoản; thêm tài khoản nữa cần Pro. */
+/** The free tier allows up to FREE_ACCOUNT_LIMIT accounts; adding more requires Pro. */
 export default function LoginRoute() {
   const t = useT();
   const isPro = useProStore((s) => s.isPro);
-  // Đọc một lần khi mở màn: số tài khoản đã lưu trên máy (không tính tài khoản đang đăng nhập dở).
+  // Read once when the screen opens: number of accounts saved on the device (excluding the account mid-login).
   const [count] = useState(() => getAccounts().length);
   return (
     <View style={styles.screen}>
@@ -226,7 +226,7 @@ export default function LoginRoute() {
       ) : (
         <LoginScreen />
       )}
-      {/* iOS: màn modal nằm đè lên lớp khóa ở root → che ngay trong màn này. */}
+      {/* iOS: the modal screen sits above the lock overlay at root → cover it right in this screen. */}
       <AppLockCover />
     </View>
   );

@@ -3,10 +3,10 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { mmkvStateStorage } from '@/services/storage';
 
-/** Mục tiêu mua skin (Pro): theo dõi số VP còn thiếu và báo khi ví đủ tiền. */
+/** Skin purchase goals (Pro): track how much VP is still needed and alert when the wallet has enough. */
 export interface SkinGoal {
   levelUuid: string;
-  /** Giá VP: lấy từ lịch sử shop của bạn hoặc do bạn nhập (Riot không còn API bảng giá). */
+  /** VP price: taken from your shop history or entered by you (Riot no longer has a price list API). */
   price: number;
   setAt: number;
 }
@@ -15,7 +15,7 @@ export const MAX_GOALS = 10;
 
 interface GoalState {
   goals: SkinGoal[];
-  /** Thêm (hoặc cập nhật giá nếu đã có). Trả về false khi đã đủ MAX_GOALS. */
+  /** Add (or update the price if it already exists). Returns false once MAX_GOALS is reached. */
   addGoal: (goal: SkinGoal) => boolean;
   removeGoal: (levelUuid: string) => void;
 }
@@ -37,7 +37,7 @@ export const useGoalStore = create<GoalState>()(
       version: 2,
       storage: createJSONStorage(() => mmkvStateStorage),
       partialize: (s) => ({ goals: s.goals }),
-      // v1 chỉ có MỘT mục tiêu ({ goal }) → chuyển thành danh sách, giữ nguyên mục tiêu cũ.
+      // v1 had only ONE goal ({ goal }) → convert to a list, keeping the old goal.
       migrate: (persisted, version) => {
         if (version < 2) {
           const old = persisted as { goal?: SkinGoal | null } | undefined;

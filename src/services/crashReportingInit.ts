@@ -1,4 +1,4 @@
-// Import có tác dụng phụ: khởi tạo báo lỗi càng sớm càng tốt (index.ts import file này đầu tiên).
+// Side-effect import: initializes crash reporting as early as possible (index.ts imports this file first).
 import { initCrashReporting } from '@/services/crashReporting';
 
 initCrashReporting();

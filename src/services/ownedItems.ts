@@ -7,23 +7,23 @@ import { appStorage, readJSON, writeJSON } from '@/services/storage';
 import { getAuthSnapshot, useAuthStore } from '@/store/useAuthStore';
 
 export interface OwnedItems {
-  /** Mọi UUID cấp độ skin đã mở khóa (gồm cả cấp 2–5). Sở hữu skin ⇔ có levels[0].uuid. */
+  /** Every unlocked skin level UUID (including levels 2–5). Owning a skin ⇔ having levels[0].uuid. */
   skinLevels: string[];
-  /** UUID biến thể màu đã mở khóa. */
+  /** Unlocked color variant (chroma) UUIDs. */
   chromas: string[];
   fetchedAt: number;
 }
 
 const ownedKey = (puuid: string) => `owned:${puuid}`;
 
-/** puuid được ghim từ lúc bắt đầu → kết quả luôn lưu đúng tài khoản dù người dùng đổi acc giữa chừng. */
+/** puuid is pinned from the start → results are always saved to the right account even if the user switches accounts midway. */
 async function fetchOwnedItems(puuid: string): Promise<OwnedItems> {
   const [skinLevels, chromas] = await Promise.all([
     riotEndpoints.getOwnedItems(ITEM_TYPE.SKIN_LEVEL, puuid),
     riotEndpoints.getOwnedItems(ITEM_TYPE.SKIN_CHROMA, puuid),
   ]);
   const result: OwnedItems = { skinLevels, chromas, fetchedAt: Date.now() };
-  // Tài khoản đã đăng xuất trong lúc đang tải → không ghi lại dữ liệu vừa bị xóa.
+  // Account signed out while loading → don't rewrite the data that was just deleted.
   if (getAuthSnapshot().accounts[puuid]) writeJSON(appStorage, ownedKey(puuid), result);
   return result;
 }
@@ -32,7 +32,7 @@ export function useOwnedItems() {
   const puuid = useAuthStore((s) => s.puuid);
   const shard = useAuthStore((s) => s.shard);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  // Chỉ đọc cache MMKV khi đổi tài khoản (không parse lại danh sách hàng nghìn UUID mỗi lần render).
+  // Only read the MMKV cache when the account changes (don't re-parse a list of thousands of UUIDs on every render).
   const cached = useMemo(
     () => (puuid ? readJSON<OwnedItems>(appStorage, ownedKey(puuid)) : undefined),
     [puuid],
@@ -57,7 +57,7 @@ export function useOwnedItems() {
 
   return {
     ...query,
-    /** true khi đã có dữ liệu (từ cache hoặc API) và đang đăng nhập. */
+    /** true once data is available (from cache or API) and signed in. */
     ready: isAuthenticated && !!query.data,
     ownedLevels: sets.levels,
     ownedChromas: sets.chromas,

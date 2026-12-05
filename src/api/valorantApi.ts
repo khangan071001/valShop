@@ -19,7 +19,7 @@ import type {
   Weapon,
 } from '@/types/valorant';
 
-/** Ngôn ngữ dữ liệu theo cài đặt của người dùng (vi-VN / en-US). */
+/** Data language per the user's setting (vi-VN / en-US). */
 const language = () => API_LANGUAGE[getLang()];
 
 const http = create({
@@ -34,7 +34,7 @@ async function get<T>(path: string, localized = true): Promise<T> {
   return res.data.data;
 }
 
-// Các hàm pick* loại bỏ trường thừa (assetPath, weaponStats...) để giảm dung lượng cache.
+// The pick* functions drop unneeded fields (assetPath, weaponStats...) to reduce cache size.
 
 function pickWeapon(w: Weapon): Weapon {
   return {
@@ -73,12 +73,12 @@ function pickWeapon(w: Weapon): Weapon {
 }
 
 export const valorantApi = {
-  /** Phiên bản game hiện tại — dùng `riotClientVersion` cho header X-Riot-ClientVersion. */
+  /** Current game version — use `riotClientVersion` for the X-Riot-ClientVersion header. */
   getVersion: () => get<VersionInfo>('/version', false),
 
   /**
-   * Toàn bộ súng kèm skin. Endpoint này chứa đúng dữ liệu của /v1/weapons/skins
-   * nhưng có thêm thông tin súng, giúp lọc Arsenal mà không phải tải hai lần.
+   * All weapons with their skins. This endpoint contains exactly the data of /v1/weapons/skins
+   * plus weapon info, which lets the Arsenal filter without downloading twice.
    */
   getWeapons: async () => (await get<Weapon[]>('/weapons')).map(pickWeapon),
 
@@ -95,19 +95,19 @@ export const valorantApi = {
       verticalPromoImage: b.verticalPromoImage,
     })),
 
-  /** Một bundle theo UUID — dùng khi bundle mới chưa có trong bộ dữ liệu đã lưu. Null nếu chưa có (404). */
+  /** A bundle by UUID — used when a new bundle isn't in the saved dataset yet. Null if not available (404). */
   getBundleById: async (uuid: string): Promise<Bundle | null> => {
     try {
       return await get<Bundle>(`/bundles/${uuid}`);
     } catch (err) {
-      // Chỉ 404 mới là "chưa có dữ liệu"; lỗi mạng / timeout ném tiếp để truy vấn tự thử lại
-      // (trả null ở đây sẽ bị lưu như dữ liệu thật suốt 6 giờ).
+      // Only a 404 means "no data yet"; network errors / timeouts are rethrown so the query retries itself
+      // (returning null here would be cached as real data for 6 hours).
       if (isAxiosError(err) && err.response?.status === 404) return null;
       throw err;
     }
   },
 
-  /** Tên các chủ đề skin (Prime, Reaver...) — dùng cho màn Bộ sưu tập theo chủ đề. */
+  /** Skin theme names (Prime, Reaver...) — used for the Collections-by-theme screen. */
   getThemes: async () =>
     (await get<{ uuid: string; displayName: string }[]>('/themes')).map((t) => ({
       uuid: t.uuid,
@@ -164,7 +164,7 @@ export const valorantApi = {
       isHiddenIfNotOwned: t.isHiddenIfNotOwned,
     })),
 
-  /** Bảng rank mới nhất (phần tử cuối của /v1/competitivetiers). */
+  /** Latest rank table (last element of /v1/competitivetiers). */
   getLatestCompetitiveTiers: async () => {
     const tables = await get<CompetitiveTierTable[]>('/competitivetiers');
     const latest = tables[tables.length - 1];

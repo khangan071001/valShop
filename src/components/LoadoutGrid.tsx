@@ -13,7 +13,7 @@ import { useAssetIndex } from '@/services/assetMapper';
 import { useLoadout } from '@/services/riotQueries';
 import { AssetLoadError, useAssetLoadFailed } from '@/components/AssetLoadError';
 
-/** Trang bị hiện tại: thẻ người chơi, danh hiệu và skin đang dùng cho từng súng. */
+/** Current loadout: player card, title and the skin equipped on each weapon. */
 export function LoadoutGrid() {
   const t = useT();
   const { data: index } = useAssetIndex();
@@ -37,7 +37,7 @@ export function LoadoutGrid() {
         category: weapon?.category ?? '',
         isDefault: isDefaultSkin(g.SkinID, weapon?.defaultSkinUuid, skin?.themeUuid),
         levelUuid,
-        // Skin không có trong dữ liệu valorant-api (Riot vừa phát hành) → ghi rõ, không lấy tên súng làm tên skin.
+        // Skin missing from valorant-api data (just released by Riot) → say so, don't use the weapon name as the skin name.
         skinName: skin?.displayName ?? (levelUuid ? weapon?.displayName : translate('Skin mới — chưa có dữ liệu')) ?? '?',
         image: chroma?.fullRender ?? chroma?.displayIcon ?? skin?.displayIcon ?? weapon?.displayIcon ?? null,
         tierColor: getTierMeta(skin?.contentTierUuid)?.color,
@@ -49,8 +49,8 @@ export function LoadoutGrid() {
         a.weaponName.localeCompare(b.weaponName),
     );
 
-    // Chia theo nhóm súng để dễ nhìn (danh sách đã sắp theo nhóm ở trên).
-    // Chỉ hiện súng đang dùng skin; súng "Mặc định" và nhóm không có skin nào được ẩn cho gọn.
+    // Split by weapon group for readability (the list is already sorted by group above).
+    // Only show weapons with a skin equipped; "Default" weapons and groups with no skins are hidden to keep it tidy.
     const groups = CATEGORY_ORDER.map((category) => {
       const all = guns.filter((g) => g.category === category);
       return { category, total: all.length, guns: all.filter((g) => !g.isDefault) };
@@ -80,7 +80,7 @@ export function LoadoutGrid() {
 
   return (
     <View style={styles.container}>
-      {/* Player card, danh hiệu và cấp độ đã hiển thị ở đầu trang Hồ sơ (ProfileHeader). */}
+      {/* Player card, title and level are already shown at the top of the Profile page (ProfileHeader). */}
       {view.groups.length === 0 && <Text style={styles.empty}>{t('Chưa trang bị skin nào — đang dùng toàn bộ súng mặc định.')}</Text>}
       {view.groups.map(({ category, guns, total }) => {
         return (

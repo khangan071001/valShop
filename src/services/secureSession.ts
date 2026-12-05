@@ -1,12 +1,12 @@
 import * as SecureStore from 'expo-secure-store';
 
-/** Toàn bộ bí mật của một phiên Riot — chỉ lưu trong iOS Keychain, tách riêng theo tài khoản. */
+/** All secrets of a Riot session — stored only in the iOS Keychain, separated per account. */
 export interface RiotSession {
   accessToken: string;
   idToken: string;
   entitlementsToken: string;
   ssid: string;
-  /** Unix ms khi access_token hết hạn. */
+  /** Unix ms when the access_token expires. */
   expiresAt: number;
 }
 
@@ -21,14 +21,14 @@ const FIELD_KEY: Record<Field, string> = {
   expiresAt: 'expires_at',
 };
 
-/** Khóa Keychain theo tài khoản: riot.<puuid>.<field> (puuid chỉ chứa a-z0-9 và "-"). */
+/** Per-account Keychain key: riot.<puuid>.<field> (puuid only contains a-z0-9 and "-"). */
 const keyFor = (puuid: string, field: Field) => `riot.${puuid}.${FIELD_KEY[field]}`;
-/** Khóa cũ (bản 1 tài khoản) — chỉ dùng để chuyển dữ liệu. */
+/** Old key (single-account version) — only used for data migration. */
 const legacyKey = (field: Field) => `riot.${FIELD_KEY[field]}`;
 
 /**
- * AFTER_FIRST_UNLOCK: cho phép tác vụ nền đọc token khi máy đang khóa màn hình.
- * THIS_DEVICE_ONLY: không đồng bộ token qua iCloud Keychain / bản sao lưu.
+ * AFTER_FIRST_UNLOCK: lets background tasks read the token while the screen is locked.
+ * THIS_DEVICE_ONLY: don't sync tokens via iCloud Keychain / backups.
  */
 const OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
@@ -54,8 +54,8 @@ async function readFields(getKey: (f: Field) => string): Promise<RiotSession | n
 }
 
 /**
- * Đếm số lần xóa phiên của mỗi tài khoản. Đọc / ghi Keychain là bất đồng bộ: nếu người dùng đăng xuất trong lúc đó
- * thì KHÔNG đưa token trở lại bộ nhớ (và không trả về token của tài khoản vừa đăng xuất).
+ * Counts session clears per account. Keychain reads / writes are async: if the user signs out in the meantime
+ * do NOT put the token back into memory (and don't return the token of the account that just signed out).
  */
 const clearGen = new Map<string, number>();
 const genOf = (puuid: string) => clearGen.get(puuid) ?? 0;
@@ -65,7 +65,7 @@ export async function saveSession(puuid: string, session: RiotSession): Promise<
   const record = toRecord(session);
   await Promise.all(FIELDS.map((f) => SecureStore.setItemAsync(keyFor(puuid, f), record[f], OPTIONS)));
   if (genOf(puuid) !== gen) {
-    // Đã đăng xuất trong lúc ghi → xóa lại phần vừa ghi.
+    // Signed out while writing → delete what was just written.
     await Promise.all(FIELDS.map((f) => SecureStore.deleteItemAsync(keyFor(puuid, f), OPTIONS))).catch(() => undefined);
     return;
   }
@@ -79,14 +79,14 @@ export async function loadSession(puuid: string): Promise<RiotSession | null> {
 
   let session = await readFields((f) => keyFor(puuid, f));
   if (!session) {
-    // Chuyển phiên từ phiên bản 1 tài khoản sang khóa theo puuid.
+    // Migrate the session from the single-account version to puuid-based keys.
     session = await readFields(legacyKey);
     if (session) {
       await saveSession(puuid, session);
       await Promise.all(FIELDS.map((f) => SecureStore.deleteItemAsync(legacyKey(f), OPTIONS)));
     }
   }
-  if (genOf(puuid) !== gen) return null; // đã đăng xuất trong lúc đọc
+  if (genOf(puuid) !== gen) return null; // signed out while reading
   if (session) memory.set(puuid, session);
   return session;
 }
@@ -97,7 +97,7 @@ export async function clearSession(puuid: string): Promise<void> {
   await Promise.all(FIELDS.map((f) => SecureStore.deleteItemAsync(keyFor(puuid, f), OPTIONS)));
 }
 
-/** Xóa sạch mọi khóa đã biết (gồm cả khóa cũ). */
+/** Wipe every known key (including old keys). */
 export async function clearAllSessions(puuids: string[]): Promise<void> {
   await Promise.all([
     ...puuids.map(clearSession),

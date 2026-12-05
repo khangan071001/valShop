@@ -1,14 +1,14 @@
 import type { TextStyle } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 
-/** Màu nhấn người dùng chọn được (Pro). Màu mặc định là đỏ VALORANT. */
+/** User-selectable accent colors (Pro). The default is VALORANT red. */
 export const ACCENTS = [
   { id: 'red', name: 'Đỏ', color: '#FF4655' },
   { id: 'blue', name: 'Xanh dương', color: '#3DA5FF' },
   { id: 'purple', name: 'Tím', color: '#A77BFF' },
   { id: 'gold', name: 'Vàng', color: '#F5B83D' },
   { id: 'pink', name: 'Hồng', color: '#FF5FA2' },
-  // Bảng màu lấy cảm hứng từ các dòng skin (chỉ dùng màu — không dùng tên, hình ảnh hay logo của Riot).
+  // Palette inspired by skin lines (colors only — no Riot names, images or logos).
   { id: 'crimson', name: 'Đỏ thẫm', color: '#E0294A' },
   { id: 'teal', name: 'Ngọc', color: '#3FE0C5' },
   { id: 'lime', name: 'Neon', color: '#B6F23E' },
@@ -16,7 +16,7 @@ export const ACCENTS = [
 ] as const;
 export type AccentId = (typeof ACCENTS)[number]['id'];
 
-/** Tùy chọn giao diện (không nhạy cảm) — store riêng, không mã hóa, đọc được ngay khi nạp module. */
+/** UI preferences (non-sensitive) — separate store, unencrypted, readable as soon as the module loads. */
 const prefs = createMMKV({ id: 'valo-prefs' });
 const ACCENT_KEY = 'accent';
 
@@ -25,7 +25,7 @@ export function getAccentId(): AccentId {
   return ACCENTS.some((a) => a.id === id) ? (id as AccentId) : 'red';
 }
 
-/** Lưu màu nhấn. Áp dụng sau khi tải lại app (style được tạo một lần lúc khởi động). */
+/** Save the accent color. Applies after reloading the app (styles are created once at startup). */
 export function setAccentId(id: AccentId): void {
   if (id === 'red') prefs.remove(ACCENT_KEY);
   else prefs.set(ACCENT_KEY, id);
@@ -33,21 +33,21 @@ export function setAccentId(id: AccentId): void {
 
 const AMOLED_KEY = 'amoled';
 export const getAmoled = () => prefs.getBoolean(AMOLED_KEY) === true;
-/** Bật nền đen tuyền (AMOLED). Áp dụng sau khi tải lại app. */
+/** Enable pure black background (AMOLED). Applies after reloading the app. */
 export function setAmoled(on: boolean): void {
   if (on) prefs.set(AMOLED_KEY, true);
   else prefs.remove(AMOLED_KEY);
 }
 
 const AMOLED = getAmoled();
-/** Nền và các lớp bề mặt: mặc định xanh đen VALORANT, hoặc đen tuyền cho màn OLED (tiết kiệm pin). */
+/** Background and surface layers: VALORANT dark navy by default, or pure black for OLED screens (saves battery). */
 const PALETTE = AMOLED
   ? { background: '#000000', surface: '#0D1116', surfaceAlt: '#161C23', border: '#232D38' }
   : { background: '#0F1923', surface: '#1A2733', surfaceAlt: '#223241', border: '#2C3D4C' };
 const BACKGROUND = PALETTE.background;
 const ACCENT = ACCENTS.find((a) => a.id === getAccentId())?.color ?? '#FF4655';
 
-/** Trộn màu nhấn 20% lên nền (không alpha). */
+/** Blend 20% of the accent color onto the background (no alpha). */
 function mixOnBackground(hex: string, ratio: number): string {
   const ch = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
   return (
@@ -59,7 +59,7 @@ function mixOnBackground(hex: string, ratio: number): string {
   );
 }
 
-/** Bảng màu Dark Mode theo phong cách VALORANT. */
+/** VALORANT-style Dark Mode palette. */
 export const Colors = {
   background: BACKGROUND,
   surface: PALETTE.surface,
@@ -67,20 +67,20 @@ export const Colors = {
   border: PALETTE.border,
   accent: ACCENT,
   accentMuted: ACCENT + '33',
-  /** accentMuted đã trộn sẵn trên nền (không alpha) — dùng cho vùng cần chụp ảnh. */
+  /** accentMuted pre-blended on the background (no alpha) — for areas that get captured as images. */
   accentMutedSolid: mixOnBackground(ACCENT, 0.2),
   text: '#ECE8E1',
   textMuted: '#8B978F',
   textDim: '#5D6B74',
   white: '#FFFFFF',
   owned: '#4CD3A1',
-  /** Kết quả trận: thắng / thua / hòa. */
+  /** Match result: win / loss / draw. */
   win: '#4CD3A1',
   loss: '#FF4655',
   draw: '#8B978F',
 } as const;
 
-/** Lưới 4pt. */
+/** 4pt grid. */
 export const Spacing = {
   xs: 4,
   sm: 8,
@@ -97,8 +97,8 @@ export const Radius = {
 } as const;
 
 /**
- * Thang chữ dùng chung. Con số (giá, đồng hồ, KDA) dùng chữ số đều nhau (tabular-nums)
- * để không bị "nhảy" chiều rộng khi giá trị thay đổi.
+ * Shared type scale. Numbers (prices, clocks, KDA) use evenly spaced digits (tabular-nums)
+ * so their width doesn't "jump" when the value changes.
  */
 export const Type = {
   display: { fontSize: 30, fontWeight: '900', letterSpacing: 2, color: Colors.text },
@@ -110,7 +110,7 @@ export const Type = {
   number: { fontWeight: '900', fontVariant: ['tabular-nums'], color: Colors.text },
 } as const satisfies Record<string, TextStyle>;
 
-/** Thời lượng animation (chỉ transform / opacity). */
+/** Animation durations (transform / opacity only). */
 export const Motion = {
   fast: 150,
   base: 220,

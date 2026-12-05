@@ -25,7 +25,7 @@ interface Entry {
   skin: IndexedSkin;
 }
 
-/** Danh sách chọn skin thứ hai: mặc định cùng loại súng với skin A, tìm theo tên. */
+/** Picker for the second skin: defaults to the same weapon type as skin A, searchable by name. */
 function Picker({ base, onPick }: { base: Entry; onPick: (levelUuid: string) => void }) {
   const t = useT();
   const { data: index } = useAssetIndex();
@@ -93,7 +93,7 @@ function useSkinFacts(entry: Entry | undefined) {
     const { skin, levelUuid } = entry;
     let seenPrice: number | null = null;
     for (const snap of history) {
-      // Chỉ giá shop hằng ngày — giá Chợ Đêm là giá đã giảm, không phải giá thật của skin.
+      // Daily shop prices only — Night Market prices are discounted, not the skin's real price.
       const o = snap.offers.find((x) => x.levelUuid === levelUuid);
       if (o) {
         seenPrice = o.price;
@@ -118,7 +118,7 @@ function useSkinFacts(entry: Entry | undefined) {
 
 type Facts = NonNullable<ReturnType<typeof useSkinFacts>>;
 
-/** Cột một skin: ảnh, tên, mẫu màu biến thể; chạm để mở trang chi tiết (xem video). */
+/** Single skin column: image, name, variant swatches; tap to open the detail page (watch the video). */
 function SkinColumn({ e, facts }: { e: Entry; facts: Facts }) {
   const t = useT();
   const tier = getTierMeta(e.skin.contentTierUuid);
@@ -169,7 +169,7 @@ function CompareContent() {
       label: t('Giá'),
       a: fa.price ? `${fa.price.toLocaleString('vi-VN')} VP${fa.priceExact ? '' : '*'}` : no,
       b: fb.price ? `${fb.price.toLocaleString('vi-VN')} VP${fb.priceExact ? '' : '*'}` : no,
-      better: cmp(fb.price ?? undefined, fa.price ?? undefined), // rẻ hơn = tốt hơn
+      better: cmp(fb.price ?? undefined, fa.price ?? undefined), // cheaper = better
     },
     { label: t('Cấp nâng cấp'), a: String(fa.levels), b: String(fb.levels), better: cmp(fa.levels, fb.levels) },
     { label: t('Biến thể màu'), a: String(fa.chromas.length), b: String(fb.chromas.length), better: cmp(fa.chromas.length, fb.chromas.length) },
@@ -210,7 +210,7 @@ function CompareContent() {
   );
 }
 
-/** Bên nào "hơn": số lớn hơn thắng. Bằng nhau / thiếu dữ liệu → không tô. */
+/** Which side "wins": the larger number wins. Equal / missing data → no highlight. */
 function cmp(x: number | undefined, y: number | undefined): 'a' | 'b' | null {
   if (x === undefined || y === undefined || x === y) return null;
   return x > y ? 'a' : 'b';

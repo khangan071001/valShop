@@ -5,13 +5,13 @@ import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 
 interface Props {
   label: string;
-  /** Chú thích nhỏ dưới nhãn, ví dụ "Làm mới sau". */
+  /** Small caption under the label, e.g. "Refreshes in". */
   caption: string;
   endAt: number;
   onExpire?: () => void;
 }
 
-/** Thanh đếm ngược nổi bật (nền đỏ nhạt, số lớn). Chỉ phần chữ số vẽ lại mỗi giây. */
+/** Prominent countdown pill (light red background, large digits). Only the digits re-render every second. */
 export function CountdownPill({ label, caption, endAt, onExpire }: Props) {
   return (
     <View style={styles.pill}>
@@ -32,8 +32,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: Spacing.md,
-    // Màu đặc = accentMuted (đỏ 20%) phủ trên nền app. Không dùng màu có alpha: khi chụp ảnh (view-shot)
-    // Android vẽ nền bán trong suốt thành đỏ đặc và che mất đồng hồ.
+    // Solid color = accentMuted (20% red) over the app background. No alpha colors: when capturing an image (view-shot)
+    // Android renders the semi-transparent background as solid red and hides the clock.
     backgroundColor: Colors.accentMutedSolid,
     borderWidth: 1,
     borderColor: Colors.accent,

@@ -1,9 +1,9 @@
 /**
- * Bảng dịch tiếng Anh. Khóa = chuỗi tiếng Việt nguyên văn trong code (kể cả {tham số}).
- * Thiếu khóa → hiển thị tiếng Việt.
+ * English translations. Key = the exact Vietnamese string used in the code (including {params}).
+ * Missing key → the Vietnamese text is shown.
  */
 export const EN: Record<string, string> = {
-  // Chung (dùng ở nhiều màn hình)
+  // Common (used on many screens)
   'Thử lại': 'Retry',
   'THỬ LẠI': 'RETRY',
   'Lỗi': 'Error',
@@ -15,7 +15,7 @@ export const EN: Record<string, string> = {
   'LÀM MỚI SAU': 'RESETS IN',
   '{n} ngày trước': '{n}d ago',
 
-  // Tab & tiêu đề màn hình (app/(tabs)/_layout.tsx, app/_layout.tsx)
+  // Tabs & screen titles (app/(tabs)/_layout.tsx, app/_layout.tsx)
   'Cửa hàng': 'Shop',
   'Chợ Đêm': 'Night Market',
   'Kho skin': 'Arsenal',
@@ -28,7 +28,7 @@ export const EN: Record<string, string> = {
   'Battle Pass & Nhiệm vụ': 'Battle Pass & Missions',
   'Cài đặt': 'Settings',
 
-  // Lỗi Riot / API (api/riotAuth.ts, api/riotClient.ts, api/riotEndpoints.ts, api/valorantApi.ts)
+  // Riot / API errors (api/riotAuth.ts, api/riotClient.ts, api/riotEndpoints.ts, api/valorantApi.ts)
   'Phiên Riot đã hết hạn, vui lòng đăng nhập lại.': 'Your Riot session has expired. Please sign in again.',
   'Không đọc được token từ Riot. Vui lòng thử lại.': 'Couldn\'t read the token from Riot. Please try again.',
   'Không đọc được cookie phiên (ssid). Vui lòng thử lại.': 'Couldn\'t read the session cookie (ssid). Please try again.',
@@ -40,13 +40,13 @@ export const EN: Record<string, string> = {
   'Đã xảy ra lỗi không xác định.': 'An unknown error occurred.',
   'Không có dữ liệu rank.': 'No rank data available.',
 
-  // Khu vực (constants/riotHeaders.ts — SHARD_LABEL)
+  // Regions (constants/riotHeaders.ts — SHARD_LABEL)
   'Châu Á - TBD (Việt Nam)': 'Asia-Pacific (Vietnam)',
   'Bắc Mỹ': 'North America',
   'Châu Âu': 'Europe',
   'Hàn Quốc': 'Korea',
 
-  // Đăng nhập (app/(auth)/login.tsx, components/LoginGate.tsx)
+  // Sign-in (app/(auth)/login.tsx, components/LoginGate.tsx)
   'KHU VỰC': 'REGION',
   'Tự động': 'Auto',
   'Đang xác thực với Riot…': 'Verifying with Riot…',
@@ -275,14 +275,14 @@ export const EN: Record<string, string> = {
   'CÒN': 'ENDS IN',
   '{days}n {time}': '{days}d {time}',
 
-  // Chợ Đêm (app/(tabs)/night-market.tsx, components/NightMarketCard.tsx)
+  // Night Market (app/(tabs)/night-market.tsx, components/NightMarketCard.tsx)
   'CHỢ ĐÊM ĐANG ĐÓNG': 'NIGHT MARKET IS CLOSED',
   'Chợ Đêm chỉ mở vài lần mỗi năm. App sẽ hiển thị ngay khi Riot mở lại.':
     'The Night Market only opens a few times a year. It will show up here as soon as Riot reopens it.',
   'Lật tất cả': 'Flip all',
   'NHẤN ĐỂ LẬT': 'TAP TO FLIP',
 
-  // Phụ kiện (app/accessories.tsx, components/ItemTile.tsx — KIND_LABEL, services/assetMapper.ts)
+  // Accessories (app/accessories.tsx, components/ItemTile.tsx — KIND_LABEL, services/assetMapper.ts)
   'Hiện chưa có phụ kiện nào được bán.': 'No accessories are on sale right now.',
   'SỐ DƯ': 'BALANCE',
   'Phụ kiện': 'Accessories',
@@ -630,7 +630,7 @@ export const EN: Record<string, string> = {
   'Mọi súng': 'All weapons',
   'Không tìm thấy skin phù hợp.': 'No matching skins found.',
 
-  // Chi tiết skin (app/skin/[uuid].tsx — gồm LEVEL_ITEM_LABEL)
+  // Skin details (app/skin/[uuid].tsx — includes LEVEL_ITEM_LABEL)
   'Không tìm thấy skin.': 'Skin not found.',
   '✓ Đã sở hữu': '✓ Owned',
   ' · đã nâng cấp {owned}/{total} cấp': ' · upgraded {owned}/{total} levels',
@@ -655,7 +655,7 @@ export const EN: Record<string, string> = {
   'Ngẫu nhiên': 'Randomizer',
   'Lồng tiếng': 'Voiceover',
 
-  // Lịch sử shop (app/(tabs)/history.tsx — gồm WEEKDAYS)
+  // Shop history (app/(tabs)/history.tsx — includes WEEKDAYS)
   'HÔM NAY': 'TODAY',
   '♥ Có skin Wishlist': '♥ Has Wishlist skin',
   'Theo ngày': 'By day',
@@ -671,7 +671,7 @@ export const EN: Record<string, string> = {
   'T6': 'Fri',
   'T7': 'Sat',
 
-  // Thống kê shop (components/ShopStats.tsx)
+  // Shop stats (components/ShopStats.tsx)
   'Chưa có dữ liệu. Thống kê sẽ xuất hiện sau vài ngày app ghi lại shop.':
     'No data yet. Stats will appear after the app has recorded your shop for a few days.',
   'Ngày đã ghi': 'Days recorded',
@@ -686,7 +686,7 @@ export const EN: Record<string, string> = {
   'BẬC HIẾM TRONG SHOP': 'RARITY IN SHOP',
   'XUẤT HIỆN NHIỀU NHẤT': 'MOST FREQUENT',
 
-  // Hồ sơ (app/(tabs)/profile.tsx, components/AccountSwitcher.tsx, RankCard, CollectionCard, LoadoutGrid)
+  // Profile (app/(tabs)/profile.tsx, components/AccountSwitcher.tsx, RankCard, CollectionCard, LoadoutGrid)
   'HỒ SƠ': 'PROFILE',
   '⚙ Cài đặt': '⚙ Settings',
   'LỊCH SỬ ĐẤU': 'MATCH HISTORY',
@@ -705,7 +705,7 @@ export const EN: Record<string, string> = {
   'Xem bộ sưu tập trong Arsenal ›': 'View collection in Arsenal ›',
   'Cấp {n}': 'Level {n}',
 
-  // Battle Pass & nhiệm vụ (app/contracts.tsx — gồm MISSION_GROUP)
+  // Battle Pass & missions (app/contracts.tsx — includes MISSION_GROUP)
   'NHIỆM VỤ NGÀY': 'DAILY MISSIONS',
   'NHIỆM VỤ TUẦN': 'WEEKLY MISSIONS',
   'Nhiệm vụ': 'Mission',
@@ -716,7 +716,7 @@ export const EN: Record<string, string> = {
   'HỢP ĐỒNG ĐANG KÍCH HOẠT': 'ACTIVE CONTRACT',
   'Làm mới sau': 'Resets in',
 
-  // Lịch sử đấu (app/matches.tsx — gồm RESULT_STYLE, services/matches.ts — QUEUE_LABEL)
+  // Match history (app/matches.tsx — includes RESULT_STYLE, services/matches.ts — QUEUE_LABEL)
   'THẮNG': 'VICTORY',
   'THUA': 'DEFEAT',
   'HÒA': 'DRAW',
@@ -739,7 +739,7 @@ export const EN: Record<string, string> = {
   'Ném Tuyết': 'Snowball Fight',
   'Tùy chỉnh': 'Custom',
 
-  // Cài đặt (app/settings.tsx)
+  // Settings (app/settings.tsx)
   'NGÔN NGỮ': 'LANGUAGE',
   'Đang tải dữ liệu game theo ngôn ngữ mới…': 'Downloading game data in the new language…',
   'Không tải được dữ liệu game theo ngôn ngữ mới. Dữ liệu cũ vẫn được giữ nguyên.':
@@ -777,7 +777,7 @@ export const EN: Record<string, string> = {
   ' · đang dùng': ' · active',
   '＋ Thêm tài khoản': '＋ Add account',
 
-  // Wishlist & thông báo (components/WishlistButton.tsx, services/wishlistAlert.ts)
+  // Wishlist & notifications (components/WishlistButton.tsx, services/wishlistAlert.ts)
   'Bỏ khỏi Wishlist': 'Remove from Wishlist',
   'Thêm vào Wishlist': 'Add to Wishlist',
   'Skin trong Wishlist': 'Wishlist skin',
@@ -785,15 +785,15 @@ export const EN: Record<string, string> = {
   '🎯 Skin bạn thích đang chờ bạn!': '🎯 A skin you love is waiting!',
   ' (có trong Chợ Đêm)': ' (in the Night Market)',
 
-  // Widget màn hình chính (services/widgetSync.ts)
+  // Home-screen widgets (services/widgetSync.ts)
   'Mở app để tải shop hôm nay': 'Open the app to load today\'s shop',
   'Mở app để làm mới': 'Open the app to refresh',
 
-  // Phiên hết hạn (app/_layout.tsx)
+  // Session expired (app/_layout.tsx)
   'Phiên đăng nhập hết hạn': 'Session expired',
   'Tài khoản {account} đã bị đăng xuất. Vui lòng đăng nhập lại.': '{account} has been signed out. Please sign in again.',
 
-  // Tab Yêu thích (app/(tabs)/favorites.tsx) + lối tắt Lịch sử trong Cửa hàng
+  // Wishlist tab (app/(tabs)/favorites.tsx) + History shortcut on the Shop tab
   'Yêu thích': 'Favorites',
   'YÊU THÍCH': 'FAVORITES',
   'Chưa thấy trong shop': 'Not seen in your shop yet',
@@ -808,7 +808,7 @@ export const EN: Record<string, string> = {
   'Lịch sử shop': 'Shop History',
   'Shop được tự lưu mỗi ngày': 'Your shop is saved automatically every day',
 
-  // Bộ lọc Kho skin (app/(tabs)/arsenal.tsx, components/ArsenalFilterSheet.tsx)
+  // Arsenal filters (app/(tabs)/arsenal.tsx, components/ArsenalFilterSheet.tsx)
   'Xóa tìm kiếm': 'Clear search',
   'Bộ lọc': 'Filters',
   'Lọc': 'Filter',
@@ -830,14 +830,14 @@ export const EN: Record<string, string> = {
   'Súng máy': 'Machine guns',
   'Cận chiến': 'Melee',
 
-  // Shop (thiết kế lại)
+  // Shop (redesign)
   'đến': 'up to',
 
-  // Lịch sử đấu (thiết kế lại)
+  // Match history (redesign)
   '{w}T · {l}B': '{w}W · {l}L',
   'PHONG ĐỘ': 'FORM',
   'Chơi vài trận rồi kéo xuống để làm mới.': 'Play a few matches, then pull down to refresh.',
 
-  // Trang bị (Hồ sơ)
+  // Loadout (Profile)
   'Chưa trang bị skin nào — đang dùng toàn bộ súng mặc định.': 'No skins equipped — every weapon uses its default skin.',
 };

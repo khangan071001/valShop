@@ -12,7 +12,7 @@ import { formatRiotId, useAuthStore, type RiotAccount } from '@/store/useAuthSto
 import type { MMRResponse } from '@/types/riot';
 import type { RankWidgetProps } from '@/widgets/AndroidRankWidget';
 
-/** Rank + RR của Act hiện tại (chưa đánh trận nào trong Act thì dùng lần cập nhật gần nhất). */
+/** Rank + RR for the current Act (if no matches played this Act, use the latest update). */
 export function summarizeMMR(mmr: MMRResponse, index: AssetIndex | undefined) {
   const actUuid = getCurrentActUuid(undefined, index);
   const seasonal = actUuid ? mmr.QueueSkills.competitive?.SeasonalInfoBySeasonID?.[actUuid] : undefined;
@@ -27,7 +27,7 @@ export function summarizeMMR(mmr: MMRResponse, index: AssetIndex | undefined) {
   };
 }
 
-/** Dựng dữ liệu widget Rank (nhãn dịch sẵn theo ngôn ngữ app). */
+/** Build the Rank widget data (labels pre-translated into the app language). */
 export function buildRankWidgetProps(
   mmr: MMRResponse,
   index: AssetIndex,
@@ -42,7 +42,7 @@ export function buildRankWidgetProps(
     color: tier ? `#${tier.color.slice(0, 6)}` : '#ECE8E1',
     icon: tier?.largeIcon ?? null,
     rr: s.rr,
-    uncapped: s.tier >= 24, // Bất Tử 1 trở lên
+    uncapped: s.tier >= 24, // Immortal 1 and above
     lastDelta: s.lastDelta ?? null,
     locked: !isPro,
     labels: {
@@ -54,8 +54,8 @@ export function buildRankWidgetProps(
 }
 
 /**
- * Giữ widget Rank (Android) luôn mới: mỗi lần mở / quay lại app, NẾU đang có widget Rank trên màn hình chính
- * thì tải rank (dùng chung cache với tab Hồ sơ) rồi vẽ lại — không cần mở tab Hồ sơ. Không có widget → không gọi API.
+ * Keep the Rank widget (Android) fresh: every time the app is opened / resumed, IF a Rank widget is on the home screen,
+ * fetch the rank (sharing the cache with the Profile tab) and redraw — no need to open the Profile tab. No widget → no API call.
  */
 export function useRankWidgetSync() {
   const queryClient = useQueryClient();
@@ -71,10 +71,10 @@ export function useRankWidgetSync() {
     if (Platform.OS !== 'android' || !index || !isAuthenticated || !puuid || !account) return;
     let cancelled = false;
     const sync = async () => {
-      // Widget Rank tên 'RankWidget' (xem app.json) — so sánh chuỗi để khỏi nạp module widget khi không cần.
+      // The Rank widget is named 'RankWidget' (see app.json) — compare strings to avoid loading the widget module when not needed.
       if (!(await hasAndroidWidget('RankWidget')) || cancelled) return;
       if (!isPro) {
-        // Không phải Pro: chỉ vẽ trạng thái khóa, không gọi API Riot.
+        // Not Pro: only draw the locked state, don't call the Riot API.
         updateRankWidget({
           account: formatRiotId(account),
           tierName: '',

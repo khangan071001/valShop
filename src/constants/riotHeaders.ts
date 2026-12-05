@@ -1,5 +1,5 @@
 /**
- * X-Riot-ClientPlatform (Base64 của JSON):
+ * X-Riot-ClientPlatform (Base64 of JSON):
  * { "platformType": "PC", "platformOS": "Windows",
  *   "platformOSVersion": "10.0.19042.1.256.64bit", "platformChipset": "Unknown" }
  */
@@ -17,15 +17,15 @@ export const SHARD_LABEL: Record<Shard, string> = {
   kr: 'Hàn Quốc',
 };
 
-/** Base URL cho các API PD (Storefront, Wallet, Loadout, MMR). */
+/** Base URL for the PD APIs (Storefront, Wallet, Loadout, MMR). */
 export const pdUrl = (shard: Shard) => `https://pd.${shard}.a.pvp.net`;
 
 export const RIOT_AUTH = {
-  /** Trang đăng nhập Riot (thêm `&nonce=` ngẫu nhiên bằng `authorizeUrl`). */
+  /** Riot login page (a random `&nonce=` is added by `authorizeUrl`). */
   AUTHORIZE_BASE_URL:
     'https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in&client_id=play-valorant-web-prod&response_type=token%20id_token&scope=account%20openid',
   REDIRECT_PREFIX: 'https://playvalorant.com/opt_in',
-  /** Endpoint JSON để gia hạn phiên bằng cookie ssid (token nằm trong JSON, không qua chuyển hướng). */
+  /** JSON endpoint to refresh the session with the ssid cookie (token is in the JSON, no redirect). */
   AUTHORIZATION_API_URL: 'https://auth.riotgames.com/api/v1/authorization',
   AUTHORIZATION_BODY: {
     client_id: 'play-valorant-web-prod',
@@ -38,9 +38,9 @@ export const RIOT_AUTH = {
   USERINFO_URL: 'https://auth.riotgames.com/userinfo',
 } as const;
 
-/** URL trang đăng nhập với nonce dùng một lần (chống gắn phiên của người khác — login CSRF). */
+/** Login page URL with a one-time nonce (prevents binding someone else's session — login CSRF). */
 export const authorizeUrl = (nonce: string) => `${RIOT_AUTH.AUTHORIZE_BASE_URL}&nonce=${encodeURIComponent(nonce)}`;
 
-/** User-Agent Safari Mobile iOS để trang Riot / VNG / 2FA hiển thị chuẩn. */
+/** iOS Mobile Safari User-Agent so Riot / VNG / 2FA pages render properly. */
 export const IOS_SAFARI_USER_AGENT =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';

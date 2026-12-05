@@ -9,7 +9,7 @@ import { useLocale, useT } from '@/i18n';
 import type { WeaponSummary } from '@/types/valorant';
 
 export type OwnedFilter = 'all' | 'owned' | 'missing';
-/** Lọc theo một khẩu súng cụ thể, hoặc cả một nhóm súng (vd. mọi súng trường). */
+/** Filter by a specific weapon, or a whole weapon group (e.g. all rifles). */
 export type WeaponFilter = { kind: 'weapon'; uuid: string } | { kind: 'category'; category: string } | null;
 
 export interface ArsenalFilters {
@@ -22,7 +22,7 @@ export const EMPTY_FILTERS: ArsenalFilters = { owned: 'all', tierUuid: null, wea
 
 export const CATEGORY_ORDER = ['Sidearm', 'SMG', 'Shotgun', 'Rifle', 'Sniper', 'Heavy', 'Melee'];
 
-/** Tên nhóm súng (tiếng Việt là khóa dịch). */
+/** Weapon group names (Vietnamese text is the translation key). */
 export const CATEGORY_LABEL: Record<string, string> = {
   Sidearm: 'Súng lục',
   SMG: 'Tiểu liên',
@@ -35,7 +35,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
 
 export const TIERS = Object.values(CONTENT_TIER).sort((a, b) => b.rank - a.rank);
 
-/** Icon bóng trắng của súng (PNG trong suốt ~3KB) — tô màu theo trạng thái chip. */
+/** White silhouette icon of the weapon (transparent PNG ~3KB) — tinted by chip state. */
 export const weaponIconUrl = (weaponUuid: string) =>
   `https://media.valorant-api.com/weapons/${weaponUuid}/killstreamicon.png`;
 
@@ -48,11 +48,11 @@ interface Props {
   onClose: () => void;
   filters: ArsenalFilters;
   onChange: (next: ArsenalFilters) => void;
-  /** false khi chưa đăng nhập / chưa có dữ liệu sở hữu. */
+  /** false when not logged in / no ownership data yet. */
   ownedAvailable: boolean;
-  /** Đã sắp xếp theo nhóm. */
+  /** Sorted by group. */
   weapons: WeaponSummary[];
-  /** Đếm số skin khớp một bộ lọc (rẻ: chỉ lọc mảng, không vẽ lại lưới). */
+  /** Count skins matching a filter (cheap: only filters an array, doesn't redraw the grid). */
   countResults: (filters: ArsenalFilters) => number;
 }
 
@@ -95,21 +95,21 @@ function Chip({
   );
 }
 
-/** Bảng bộ lọc Kho skin trượt từ dưới lên (Modal có sẵn của React Native, không thêm thư viện). */
+/** Arsenal filter sheet sliding up from the bottom (React Native's built-in Modal, no extra library). */
 /**
- * Bảng giữ BẢN NHÁP bộ lọc: bấm chip chỉ vẽ lại bảng; lưới skin phía sau chỉ cập nhật một lần khi đóng
- * bảng / bấm "Xem". Trước đây mỗi lần bấm chip, FlashList phía sau phải dựng lại toàn bộ ô → giật, trễ.
+ * The sheet holds a DRAFT of the filters: tapping a chip only redraws the sheet; the skin grid behind updates only once when
+ * the sheet is closed / "View" is tapped. Previously every chip tap made the FlashList behind rebuild all cells → janky, laggy.
  *
- * Không dùng <Modal>: trên Android mỗi lần mở Modal tạo một cửa sổ Dialog mới và dựng lại toàn bộ nội dung.
- * Bảng này được dựng MỘT lần (lần mở đầu) rồi giữ sẵn trong màn hình; mở/đóng chỉ là animation Reanimated
- * chạy trên luồng UI (trượt + làm tối nền), không phải dựng lại view nào.
+ * Doesn't use <Modal>: on Android every Modal open creates a new Dialog window and rebuilds all content.
+ * This sheet is built ONCE (on first open) and kept in the screen; open/close is just a Reanimated animation
+ * running on the UI thread (slide + dim background), no views are rebuilt.
  */
 export function ArsenalFilterSheet({ visible, onClose, filters, onChange, ownedAvailable, weapons, countResults }: Props) {
   const t = useT();
   const locale = useLocale();
 
   const [draft, setDraft] = useState(filters);
-  // Chỉ dựng bảng từ lần mở đầu tiên; mỗi lần mở lấy bộ lọc đang áp dụng làm bản nháp (cập nhật lúc render).
+  // Only build the sheet from the first open; each open takes the applied filters as the draft (updated during render).
   const [hasOpened, setHasOpened] = useState(visible);
   const [wasVisible, setWasVisible] = useState(visible);
   if (visible !== wasVisible) {
@@ -120,7 +120,7 @@ export function ArsenalFilterSheet({ visible, onClose, filters, onChange, ownedA
     }
   }
 
-  // Animation mở/đóng trên luồng UI.
+  // Open/close animation on the UI thread.
   const progress = useSharedValue(0);
   const sheetHeight = useSharedValue(900);
   useEffect(() => {
@@ -136,13 +136,13 @@ export function ArsenalFilterSheet({ visible, onClose, filters, onChange, ownedA
 
   const set = (patch: Partial<ArsenalFilters>) => setDraft((d) => ({ ...d, ...patch }));
   const resultCount = useMemo(() => countResults(draft), [countResults, draft]);
-  /** Đóng bảng bằng bất kỳ cách nào (✕, nền tối, nút Back, "Xem") đều áp dụng lựa chọn. */
+  /** Closing the sheet any way (✕, dimmed background, Back button, "View") applies the selection. */
   const apply = () => {
     onChange(draft);
     onClose();
   };
 
-  // Nút Back của Android đóng bảng (và áp dụng) thay vì rời màn hình.
+  // Android's Back button closes the sheet (and applies) instead of leaving the screen.
   const applyRef = useRef(apply);
   useEffect(() => {
     applyRef.current = apply;

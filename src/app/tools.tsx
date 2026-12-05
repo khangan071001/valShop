@@ -16,12 +16,12 @@ import {
 } from '@/services/crosshair';
 import { useProStore } from '@/services/pro';
 
-/** Góc quay mỗi "count" chuột (độ) — hằng số của từng game, dùng để quy đổi độ nhạy chính xác. */
+/** Rotation per mouse "count" (degrees) — a per-game constant, used to convert sensitivity exactly. */
 const YAW = { valorant: 0.07, cs2: 0.022, apex: 0.022, overwatch: 0.0066 } as const;
 type Game = keyof typeof YAW;
 const GAME_LABEL: Record<Game, string> = { valorant: 'VALORANT', cs2: 'CS2', apex: 'Apex', overwatch: 'Overwatch 2' };
 
-/** Màu tâm ngắm có sẵn trong game (chỉ số dùng trong mã crosshair). */
+/** Built-in crosshair colors in the game (index used in the crosshair code). */
 const CROSSHAIR_COLORS = [
   { index: 0, hex: '#FFFFFF', label: 'Trắng' },
   { index: 1, hex: '#00FF00', label: 'Xanh lá' },
@@ -38,7 +38,7 @@ function toNumber(text: string): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-/** Ô nhập số có nhãn. */
+/** Labeled number input. */
 function NumberField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
     <View style={styles.field}>
@@ -55,7 +55,7 @@ function NumberField({ label, value, onChange }: { label: string; value: string;
   );
 }
 
-/** Nút − / + chỉnh một thông số tâm ngắm trong khoảng cho phép. */
+/** − / + buttons to adjust one crosshair setting within the allowed range. */
 function Stepper({
   label,
   value,
@@ -105,7 +105,7 @@ function SensitivityCard() {
     const d = toNumber(dpi);
     const s = toNumber(sens);
     if (!d || !s) return null;
-    // Quy đổi theo góc quay: cùng một cú kéo chuột phải quay cùng một góc ở cả hai game.
+    // Convert by rotation angle: the same mouse swipe must rotate the same angle in both games.
     const valSens = (s * YAW[from]) / YAW.valorant;
     const cm360 = (360 / (d * valSens * YAW.valorant)) * 2.54;
     return { valSens, edpi: d * valSens, cm360 };
@@ -155,7 +155,7 @@ function SensitivityCard() {
   );
 }
 
-/** Xem trước tâm ngắm: mỗi đơn vị trong game ≈ 1 điểm ảnh ở 1080p, phóng to theo `k`. */
+/** Crosshair preview: each in-game unit ≈ 1 pixel at 1080p, scaled by `k`. */
 function CrosshairPreview({ ch, k = 3, height = 150 }: { ch: Crosshair; k?: number; height?: number }) {
   const hex = CROSSHAIR_COLORS.find((c) => c.index === ch.color)?.hex ?? '#FFFFFF';
   const lineStyle = (horizontal: boolean, length: number, thickness: number, offset: number, side: 1 | -1, opacity = 1) => {
@@ -192,7 +192,7 @@ function CrosshairPreview({ ch, k = 3, height = 150 }: { ch: Crosshair; k?: numb
   );
 }
 
-/** Thư viện tâm ngắm (Pro): nhập mã có sẵn, lưu nhiều mẫu, mở lại để sửa hoặc chia sẻ. */
+/** Crosshair library (Pro): import existing codes, save multiple presets, reopen to edit or share. */
 function CrosshairLibrary({ current, onLoad }: { current: Crosshair; onLoad: (ch: Crosshair) => void }) {
   const t = useT();
   const isPro = useProStore((s) => s.isPro);

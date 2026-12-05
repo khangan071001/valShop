@@ -20,33 +20,33 @@ import { resetAppIconQuietly } from '@/services/appIcon';
 import { getAccounts } from '@/store/useAuthStore';
 
 /**
- * Mã sản phẩm "Pro trọn đời" (Non-Consumable). Phải tạo đúng mã này trong App Store Connect
- * (và Google Play Console nếu phát hành Android). Giá do cửa hàng trả về, app không tự ghi giá.
+ * Product ID for "Pro lifetime" (Non-Consumable). This exact ID must be created in App Store Connect
+ * (and Google Play Console if shipping on Android). The price comes from the store; the app never hardcodes it.
  */
 export const PRO_PRODUCT_ID = 'com.valoshoptracker.app.pro';
 
-/** Bản miễn phí: số tài khoản Riot tối đa và số ngày lịch sử shop được xem. */
+/** Free tier: max number of Riot accounts and number of days of shop history that can be viewed. */
 export const FREE_ACCOUNT_LIMIT = 2;
 export const FREE_HISTORY_DAYS = 30;
 
-/** Bản ghi gần nhất "đã xác minh là Pro" — chỉ để mở app offline không bị khóa tạm thời. */
+/** Last record "verified as Pro" — only so opening the app offline doesn't get temporarily locked. */
 const CACHE_KEY = 'pro.entitled';
-/** Chỉ bản dev: bật Pro giả để thử giao diện khi không có cửa hàng (máy ảo). Không có tác dụng ở bản phát hành. */
+/** Dev builds only: enable fake Pro to test the UI without a store (emulator). Has no effect in release builds. */
 const DEV_OVERRIDE_KEY = 'pro.devOverride';
-/** Số lần kiểm tra liên tiếp cửa hàng không trả về giao dịch Pro (đếm theo phiên chạy app). */
+/** Number of consecutive checks where the store returned no Pro transaction (counted per app run). */
 const MISS_KEY = 'pro.missCount';
 let missCountedThisSession = false;
 
 type StoreStatus = 'idle' | 'connecting' | 'ready' | 'unavailable';
 
 interface ProState {
-  /** Quyền Pro hiện tại (đã xác minh với cửa hàng, hoặc bản ghi gần nhất khi offline). */
+  /** Current Pro entitlement (verified with the store, or the last record when offline). */
   isPro: boolean;
   status: StoreStatus;
-  /** Giá hiển thị theo quốc gia của tài khoản App Store / Play (vd. "99.000 ₫"). */
+  /** Display price for the App Store / Play account's country (e.g. "99.000 ₫"). */
   price: string | null;
   busy: 'purchase' | 'restore' | null;
-  /** Thông báo lỗi gần nhất (để hiện cho người dùng), null nếu không có. */
+  /** Latest error message (to show to the user), null if none. */
   error: string | null;
 }
 
@@ -59,8 +59,8 @@ export const useProStore = create<ProState>(() => ({
 }));
 
 /**
- * Tài khoản có được dùng không: Pro → mọi tài khoản; bản miễn phí → FREE_ACCOUNT_LIMIT tài khoản thêm sớm nhất
- * (hết Pro mà vẫn còn nhiều tài khoản đã lưu).
+ * Whether an account is usable: Pro → every account; free tier → the FREE_ACCOUNT_LIMIT earliest-added accounts
+ * (Pro expired but many saved accounts remain).
  */
 export function isAccountUsable(puuid: string): boolean {
   if (useProStore.getState().isPro) return true;
@@ -70,13 +70,13 @@ export function isAccountUsable(puuid: string): boolean {
     .some((a) => a.puuid === puuid);
 }
 
-/** Đọc quyền Pro ngoài React (tác vụ nền, service). */
+/** Read the Pro entitlement outside React (background task, services). */
 export const isProNow = () => useProStore.getState().isPro;
 
 function setEntitled(value: boolean) {
   appStorage.set(CACHE_KEY, value);
   if (value) appStorage.set(MISS_KEY, 0);
-  // Mất quyền Pro (hoàn tiền) → lần mở app sau trở về màu mặc định.
+  // Lost Pro (refunded) → the next app launch reverts to the default color.
   if (!value) {
     setAccentId('red');
     setAmoled(false);
@@ -91,8 +91,8 @@ const isProProduct = (p: Purchase) =>
 const isProPurchase = (p: Purchase) => isProProduct(p) && p.purchaseState === 'purchased';
 
 /**
- * Đối chiếu với cửa hàng: StoreKit 2 / Play Billing chỉ trả về giao dịch đã được nền tảng xác minh chữ ký.
- * Không thấy giao dịch Pro → thu hồi quyền (vd. đã hoàn tiền).
+ * Reconcile with the store: StoreKit 2 / Play Billing only return transactions whose signature the platform verified.
+ * No Pro transaction found → revoke the entitlement (e.g. refunded).
  */
 async function refreshEntitlement(): Promise<void> {
   const purchases = (await getAvailablePurchases()) ?? [];
@@ -100,21 +100,21 @@ async function refreshEntitlement(): Promise<void> {
     appStorage.set(MISS_KEY, 0);
     setEntitled(true);
   } else {
-    // Danh sách rỗng có thể chỉ là tạm thời (đổi tài khoản Google Play, cửa hàng chưa đồng bộ xong) →
-    // chỉ thu hồi Pro đã lưu sau 2 lần kiểm tra liên tiếp đều không thấy giao dịch (vd. đã hoàn tiền).
+    // An empty list may only be temporary (switched Google Play account, store not finished syncing) →
+    // only revoke saved Pro after 2 consecutive checks that both find no transaction (e.g. refunded).
     if (appStorage.getBoolean(CACHE_KEY) !== true) {
-      setEntitled(false); // vốn không có Pro — không cần đếm
+      setEntitled(false); // never had Pro — no need to count
       return;
     }
-    // Mỗi phiên chạy app chỉ đếm tối đa MỘT lần (Khôi phục nhiều lần liền không được cộng dồn).
+    // Each app run counts at most ONCE (tapping Restore repeatedly doesn't accumulate).
     if (!missCountedThisSession) {
       missCountedThisSession = true;
       appStorage.set(MISS_KEY, (appStorage.getNumber(MISS_KEY) ?? 0) + 1);
     }
     if ((appStorage.getNumber(MISS_KEY) ?? 0) >= 2) setEntitled(false);
   }
-  // Google tự HOÀN TIỀN giao dịch chưa được xác nhận sau 3 ngày (vd. app bị tắt ngay sau khi mua,
-  // trước khi kịp finishTransaction) → xác nhận bù ở đây.
+  // Google automatically REFUNDS transactions not acknowledged within 3 days (e.g. app killed right after purchase,
+  // before finishTransaction could run) → acknowledge them here to catch up.
   for (const p of purchases) {
     if (isProPurchase(p) && (p as { isAcknowledgedAndroid?: boolean | null }).isAcknowledgedAndroid === false) {
       await finishTransaction({ purchase: p, isConsumable: false }).catch(() => undefined);
@@ -125,12 +125,12 @@ async function refreshEntitlement(): Promise<void> {
 let started = false;
 let subs: { remove: () => void }[] = [];
 
-/** Kết nối cửa hàng, lấy giá, kiểm tra quyền Pro. Gọi một lần sau khi app đã hiện màn đầu tiên. */
+/** Connect to the store, fetch the price, check the Pro entitlement. Call once after the app has shown its first screen. */
 export function startPro(): Promise<void> {
-  // Gọi trùng lúc (mở app + mở màn Pro + bấm Khôi phục) dùng chung một lần kết nối.
+  // Concurrent calls (app launch + opening the Pro screen + tapping Restore) share a single connection.
   if (startPromise) return startPromise;
   startPromise = startProOnce().finally(() => {
-    // Kết nối thất bại → cho phép thử lại lần sau.
+    // Connection failed → allow retrying next time.
     if (!started) startPromise = null;
   });
   return startPromise;
@@ -144,7 +144,7 @@ async function startProOnce(): Promise<void> {
   try {
     await initConnection();
   } catch {
-    // Không có cửa hàng (máy ảo không có Google Play, chưa đăng nhập App Store…): giữ quyền đã lưu.
+    // No store available (emulator without Google Play, not signed in to the App Store…): keep the saved entitlement.
     started = false;
     useProStore.setState({ status: 'unavailable' });
     return;
@@ -154,13 +154,13 @@ async function startProOnce(): Promise<void> {
     purchaseUpdatedListener(async (purchase) => {
       if (!isProProduct(purchase)) return;
       if (purchase.purchaseState !== 'purchased') {
-        // Thanh toán đang chờ (vd. trả tiền mặt tại cửa hàng tiện lợi): mở lại nút mua, Pro tự mở khi Google xác nhận.
+        // Payment pending (e.g. paying cash at a convenience store): re-enable the buy button; Pro unlocks once Google confirms.
         useProStore.setState({ busy: null, error: translate('Giao dịch đang chờ thanh toán — Pro sẽ tự mở khi hoàn tất.') });
         return;
       }
       setEntitled(true);
       useProStore.setState({ busy: null, error: null });
-      // Lỗi xác nhận không làm mất Pro: lần mở app sau refreshEntitlement() sẽ xác nhận bù.
+      // An acknowledge error doesn't lose Pro: on the next launch refreshEntitlement() will acknowledge it.
       await finishTransaction({ purchase, isConsumable: false }).catch(() => undefined);
     }),
     purchaseErrorListener((error) => {
@@ -183,11 +183,11 @@ async function startProOnce(): Promise<void> {
 }
 
 /**
- * Mở màn Pro / bấm Khôi phục: nếu lần kết nối cửa hàng lúc mở app thất bại (offline, Play chưa sẵn sàng)
- * hoặc chưa lấy được giá thì thử lại — không bắt người dùng phải tắt app mở lại.
+ * Opening the Pro screen / tapping Restore: if the store connection at app launch failed (offline, Play not ready)
+ * or the price wasn't fetched yet, retry — don't make the user kill and reopen the app.
  */
 export async function ensureStoreReady(): Promise<void> {
-  // Đang kết nối (lần mở app) → đợi xong rồi mới khôi phục / mua, không chạy trước khi cửa hàng sẵn sàng.
+  // Still connecting (from app launch) → wait for it before restoring / buying; don't run before the store is ready.
   if (startPromise) await startPromise.catch(() => undefined);
   if (!started) {
     await startPro();
@@ -200,12 +200,12 @@ export async function ensureStoreReady(): Promise<void> {
       const product = (products ?? []).find((p) => p.id === PRO_PRODUCT_ID);
       if (product) useProStore.setState({ price: product.displayPrice ?? null });
     } catch {
-      // vẫn chưa có mạng — giữ nguyên
+      // still offline — leave as is
     }
   }
 }
 
-/** Mở bảng thanh toán của Apple / Google. Kết quả đến qua purchaseUpdatedListener. */
+/** Open the Apple / Google payment sheet. The result arrives via purchaseUpdatedListener. */
 export async function buyPro(): Promise<void> {
   if (useProStore.getState().busy) return;
   useProStore.setState({ busy: 'purchase', error: null });
@@ -222,7 +222,7 @@ export async function buyPro(): Promise<void> {
   }
 }
 
-/** "Khôi phục giao dịch" (Apple bắt buộc có): đồng bộ lại các giao dịch đã mua bằng Apple ID / Google. */
+/** "Restore purchases" (required by Apple): resync transactions bought with the Apple ID / Google account. */
 export async function restorePro(): Promise<boolean> {
   useProStore.setState({ busy: 'restore', error: null });
   try {
@@ -238,7 +238,7 @@ export async function restorePro(): Promise<boolean> {
   }
 }
 
-/** Chỉ bản dev: bật/tắt Pro giả để thử giao diện. */
+/** Dev builds only: toggle fake Pro to test the UI. */
 export function setDevPro(enabled: boolean): void {
   if (!__DEV__) return;
   appStorage.set(DEV_OVERRIDE_KEY, enabled);
@@ -249,6 +249,6 @@ export async function stopPro(): Promise<void> {
   subs.forEach((s) => s.remove());
   subs = [];
   started = false;
-  startPromise = null; // lần startPro() sau phải kết nối lại thật
+  startPromise = null; // the next startPro() must actually reconnect
   await endConnection().catch(() => undefined);
 }

@@ -1,4 +1,4 @@
-/** Mẹo xoay vòng mỗi ngày ở cuối tab Cửa hàng. Chỉ ghi điều đúng với app / game. */
+/** Tips rotating daily at the bottom of the Store tab. Only state things that are true for the app / game. */
 export const DAILY_TIPS = [
   'Shop hằng ngày đổi lúc 00:00 giờ UTC (7:00 sáng giờ Việt Nam).',
   'Kéo xuống để làm mới shop bất cứ lúc nào.',
@@ -11,7 +11,7 @@ export const DAILY_TIPS = [
   'Thêm skin vào Yêu thích để được báo ngay khi nó lên shop.',
 ] as const;
 
-/** Mẹo của ngày (theo ngày trong năm) — cả ngày giống nhau, mỗi ngày một mẹo khác. */
+/** Tip of the day (by day of year) — same all day, a different tip each day. */
 export function tipOfTheDay(now = new Date()): string {
   const start = new Date(now.getFullYear(), 0, 0).getTime();
   const day = Math.floor((now.getTime() - start) / 86_400_000);

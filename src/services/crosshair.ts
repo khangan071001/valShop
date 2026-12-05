@@ -4,20 +4,20 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { translate } from '@/i18n';
 import { mmkvStateStorage } from '@/services/storage';
 
-/** Thông số tâm ngắm chính (phần "P" trong mã crosshair của VALORANT) mà app hỗ trợ. */
+/** Primary crosshair settings (the "P" section of a VALORANT crosshair code) supported by the app. */
 export interface Crosshair {
-  /** Chỉ số màu trong game (0 trắng, 1 xanh lá, 4 vàng, 5 xanh ngọc, 6 hồng, 7 đỏ). */
+  /** In-game color index (0 white, 1 green, 4 yellow, 5 cyan, 6 pink, 7 red). */
   color: number;
   outline: boolean;
   dot: boolean;
-  /** 0 = tắt vạch trong. */
+  /** 0 = inner lines off. */
   innerLength: number;
   innerThickness: number;
   innerOffset: number;
   outer: boolean;
 }
 
-/** Giá trị MẶC ĐỊNH của game — mã crosshair bỏ qua các khóa đang ở giá trị mặc định. */
+/** The game's DEFAULT values — crosshair codes omit keys that are at their default value. */
 const GAME_DEFAULT: Crosshair = {
   color: 0,
   outline: true,
@@ -28,7 +28,7 @@ const GAME_DEFAULT: Crosshair = {
   outer: true,
 };
 
-/** Tâm ngắm khởi đầu của app (gọn, dễ nhìn). */
+/** The app's starting crosshair (compact, easy to see). */
 export const APP_DEFAULT: Crosshair = {
   color: 1,
   outline: true,
@@ -41,7 +41,7 @@ export const APP_DEFAULT: Crosshair = {
 
 const SUPPORTED_COLORS = new Set([0, 1, 2, 3, 4, 5, 6, 7]);
 
-/** Mã crosshair (Cài đặt › Tâm ngắm › Nhập hồ sơ). Ghi rõ mọi thông số để không phụ thuộc giá trị mặc định. */
+/** Crosshair code (Settings › Crosshair › Import profile). Writes every setting explicitly so it doesn't depend on defaults. */
 export function buildCrosshairCode(ch: Crosshair): string {
   return [
     '0;P',
@@ -73,8 +73,8 @@ export function buildCrosshairCode(ch: Crosshair): string {
 export type ParseResult = { ok: true; crosshair: Crosshair; customColor: boolean } | { ok: false };
 
 /**
- * Đọc mã crosshair của VALORANT (dạng "0;P;c;1;h;0;0l;4;…"). Chỉ đọc phần tâm ngắm chính (P);
- * khóa vắng mặt = giá trị mặc định của game. Màu tùy chỉnh (c;8 + u;HEX) quy về trắng và báo cho người dùng.
+ * Parse a VALORANT crosshair code (like "0;P;c;1;h;0;0l;4;…"). Only reads the primary crosshair section (P);
+ * missing keys = the game's default values. Custom colors (c;8 + u;HEX) fall back to white and the user is told.
  */
 export function parseCrosshairCode(input: string): ParseResult {
   const parts = input.trim().replace(/\s+/g, '').split(';').filter(Boolean);
@@ -129,12 +129,12 @@ export function parseCrosshairCode(input: string): ParseResult {
     }
   }
   if (!innerOn) ch.innerLength = 0;
-  // "0;P" trống vẫn là mã hợp lệ (toàn mặc định); chuỗi chỉ có "0" thì không.
+  // An empty "0;P" is still a valid code (all defaults); a string with just "0" isn't.
   if (seen === 0 && !parts.includes('P')) return { ok: false };
   return { ok: true, crosshair: ch, customColor };
 }
 
-// ---------- Thư viện tâm ngắm (Pro) ----------
+// ---------- Crosshair library (Pro) ----------
 
 export interface SavedCrosshair {
   id: string;

@@ -32,7 +32,7 @@ import { computeShopScore } from '@/services/shopScore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
 
-/** Danh sách skin lạ đã thử tải lại dữ liệu trong phiên này (tránh tải lại liên tục). */
+/** Unknown skins already retried for data reload in this session (avoids reloading repeatedly). */
 const resyncedUnknown = new Set<string>();
 
 function ShopContent() {
@@ -47,18 +47,18 @@ function ShopContent() {
   const isPro = useProStore((s) => s.isPro);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [sharing, setSharing] = useState(false);
-  // Đang chụp ảnh chia sẻ: ẩn số dư ví, tên tài khoản và các nút để ảnh không lộ thông tin cá nhân.
+  // Capturing a share image: hide wallet balance, account name and buttons so the image doesn't leak personal info.
   const [capturing, setCapturing] = useState(false);
 
-  /** Chụp toàn bộ nội dung Shop thành ảnh PNG rồi mở bảng chia sẻ của iOS. */
+  /** Capture the whole Shop content as a PNG then open the iOS share sheet. */
   const shareShop = async () => {
     if (!scrollRef.current || sharing) return;
     setSharing(true);
     setCapturing(true);
     try {
-      // Chờ 2 khung hình để giao diện đã ẩn phần riêng tư trước khi chụp.
+      // Wait 2 frames so the UI has hidden the private parts before capturing.
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-      // ScrollView của RN 0.88 là function component — ép kiểu cho API kiểu cũ của view-shot.
+      // RN 0.88's ScrollView is a function component — cast for view-shot's legacy API.
       const uri = await captureRef(scrollRef as unknown as Parameters<typeof captureRef>[0], {
         format: 'png',
         quality: 0.95,
@@ -91,7 +91,7 @@ function ShopContent() {
     }));
   }, [data, index]);
 
-  // Tính VP: số dư hiện có so với từng skin và cả 4 skin hôm nay. Ẩn khi chụp ảnh (lộ số dư).
+  // VP calculator: current balance against each skin and all 4 of today's skins. Hidden while capturing (would reveal the balance).
   const balance = capturing ? undefined : wallet.data?.VP;
   const totalDaily = dailyOffers.reduce((sum, o) => sum + (o.price ?? 0), 0);
   const wishlist = useWishlistStore((s) => s.skinLevelUuids);
@@ -100,7 +100,7 @@ function ShopContent() {
     [dailyOffers, wishlist],
   );
   const dailyPrices = useMemo(() => dailyOffers.map((o) => o.price ?? 0), [dailyOffers]);
-  // Huy hiệu "lần đầu thấy" / "lâu mới ra lại" từ lịch sử shop đã lưu (mọi tài khoản trên máy).
+  // "First time seen" / "Back after a long time" badges from saved shop history (all accounts on the device).
   const appearance = useAppearanceStats();
   const badges = useMemo(() => {
     const today = shopDateKey();
@@ -113,7 +113,7 @@ function ShopContent() {
     return map;
   }, [appearance, dailyOffers, t]);
 
-  // Điểm shop hôm nay: so tổng giá với các ngày trước của chính tài khoản này.
+  // Today's shop score: compare the total price with this account's own previous days.
   const activePuuid = useAuthStore((s) => s.puuid);
   const history = useShopHistory(activePuuid);
   const shopScore = useMemo(() => {
@@ -132,7 +132,7 @@ function ShopContent() {
 
   const bundles = data ? (data.FeaturedBundle.Bundles?.length ? data.FeaturedBundle.Bundles : [data.FeaturedBundle.Bundle]) : [];
 
-  // Chỉ để hiển thị: mức giảm cao nhất trong Chợ Đêm.
+  // Display only: highest discount in the Night Market.
   const maxDiscount = data?.BonusStore
     ? Math.max(0, ...data.BonusStore.BonusStoreOffers.map((o) => o.DiscountPercent))
     : 0;
@@ -143,7 +143,7 @@ function ShopContent() {
     if (!index) assets.refetch();
   };
 
-  // Skin vừa ra trong ngày patch chưa có trên valorant-api lúc app tải dữ liệu → tải lại dữ liệu skin MỘT lần.
+  // Skins released on patch day may not be on valorant-api when the app loaded data → reload skin data ONCE.
   const unknownIds = dailyOffers.filter((o) => !o.skin).map((o) => o.levelUuid).join(',');
   useEffect(() => {
     if (!unknownIds || resyncedUnknown.has(unknownIds)) return;
@@ -185,7 +185,7 @@ function ShopContent() {
           </Pressable>
         )}
         {!capturing && <WalletHeader />}
-        {/* Lối tắt: Lịch sử shop (đã gộp vào tab Cửa hàng) và Phụ kiện. */}
+        {/* Shortcuts: Shop history (merged into the Store tab) and Accessories. */}
         {!capturing && (
           <View style={styles.quickRow}>
             <Pressable style={({ pressed }) => [styles.quickButton, pressed && styles.pressed]} onPress={() => router.push('/history')}>
@@ -288,7 +288,7 @@ function ShopContent() {
   );
 }
 
-/** Khung giữ chỗ đúng bố cục Shop khi đang tải (thay cho vòng xoay). */
+/** Placeholder matching the Shop layout while loading (instead of a spinner). */
 function ShopSkeleton() {
   return (
     <View style={styles.dailyList}>
@@ -312,7 +312,7 @@ export default function ShopScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
-  // Nền đặt trên content để ảnh "Chụp shop" có nền app thay vì nền đen.
+  // Background set on the content so the "Capture shop" image has the app background instead of black.
   content: { padding: Spacing.lg, gap: Spacing.lg, paddingBottom: Spacing.xxl * 3, backgroundColor: Colors.background },
   quickRow: { flexDirection: 'row', gap: Spacing.md },
   tip: { ...Type.caption, fontSize: 12, lineHeight: 18, textAlign: 'center', paddingHorizontal: Spacing.md },
@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   shareText: { color: Colors.text, fontWeight: '700' },
-  // Tên dài 2 dòng trên máy hẹp: chữ nhỏ hơn tiêu đề các tab khác một chút.
+  // Long names wrap to 2 lines on narrow devices: slightly smaller text than the other tabs' titles.
   title: { ...Type.display, fontSize: 26, lineHeight: 30, flexShrink: 1 },
   dailyList: { gap: Spacing.md },
   unknown: {

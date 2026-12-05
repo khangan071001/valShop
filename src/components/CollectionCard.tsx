@@ -13,7 +13,7 @@ import { ProBadge } from '@/components/ProUpsell';
 
 const TIERS = Object.values(CONTENT_TIER).sort((a, b) => b.rank - a.rank);
 
-/** Thống kê bộ sưu tập skin: tổng số đã có và theo từng bậc hiếm. */
+/** Skin collection stats: total owned and per rarity tier. */
 export function CollectionCard() {
   const t = useT();
   const locale = useLocale();

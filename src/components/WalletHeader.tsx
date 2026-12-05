@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useWallet } from '@/services/riotQueries';
 
-/** Thanh số dư VP / Radianite / Kingdom Credits. */
+/** VP / Radianite / Kingdom Credits balance bar. */
 export function WalletHeader() {
   const { data, isPending } = useWallet();
 

@@ -6,16 +6,16 @@ import { mmkvStateStorage } from '@/services/storage';
 import type { IndexedSkin } from '@/types/valorant';
 
 /**
- * Luật báo shop tùy chỉnh (Pro): báo khi shop có skin khớp điều kiện, không cần thêm từng skin vào Yêu thích.
- * Ví dụ: "mọi skin Cận chiến", "Vandal từ Exclusive trở lên, chưa sở hữu".
+ * Custom shop alert rules (Pro): alert when the shop has a skin matching the conditions, without adding each skin to the Wishlist.
+ * Examples: "every Melee skin", "Vandal Exclusive or higher, not owned".
  */
 export interface ShopRule {
   id: string;
-  /** UUID súng (gồm cả Cận chiến); null = mọi súng. */
+  /** Weapon UUID (including Melee); null = any weapon. */
   weaponUuid: string | null;
-  /** Bậc tối thiểu theo CONTENT_TIER.rank (0 Select … 4 Ultra); null = mọi bậc. */
+  /** Minimum tier by CONTENT_TIER.rank (0 Select … 4 Ultra); null = any tier. */
   minTierRank: number | null;
-  /** Chỉ báo skin bạn chưa sở hữu. */
+  /** Only alert for skins you don't own yet. */
   onlyUnowned: boolean;
 }
 
@@ -54,9 +54,9 @@ export const useShopRulesStore = create<RulesState>()(
 
 export const getShopRulesSnapshot = () => useShopRulesStore.getState().rules;
 
-/** Skin có khớp luật không. `owned` = tập UUID cấp 1 đã sở hữu (null nếu chưa có dữ liệu → bỏ qua điều kiện này). */
+/** Whether a skin matches the rule. `owned` = set of owned level-1 UUIDs (null if no data yet → skip this condition). */
 export function ruleMatches(rule: ShopRule, skin: IndexedSkin, levelUuid: string, owned: Set<string> | null): boolean {
-  // Chỉ skin trả phí (có bậc): bỏ skin mặc định / Battle Pass.
+  // Paid skins only (with a tier): exclude default / Battle Pass skins.
   const tier = getTierMeta(skin.contentTierUuid);
   if (!tier) return false;
   if (rule.weaponUuid && skin.weaponUuid !== rule.weaponUuid) return false;

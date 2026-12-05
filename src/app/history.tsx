@@ -26,7 +26,7 @@ function formatDate(date: string) {
   return `${weekday}, ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
 }
 
-/** memo: bật/tắt bộ lọc hay đổi tab không vẽ lại những ngày không đổi. */
+/** memo: toggling a filter or switching tabs doesn't redraw unchanged days. */
 const DayCard = memo(function DayCard({
   snapshot,
   index,
@@ -87,7 +87,7 @@ function HistoryContent() {
   const wishlistIds = useWishlistStore((s) => s.skinLevelUuids);
   const allSnapshots = useShopHistory(puuid);
   const isPro = useProStore((s) => s.isPro);
-  // Bản miễn phí xem FREE_HISTORY_DAYS ngày gần nhất; dữ liệu cũ hơn vẫn được lưu, mua Pro là thấy ngay.
+  // The free version shows the last FREE_HISTORY_DAYS days; older data is still saved and appears as soon as Pro is bought.
   const cutoff = useMemo(
     () => shopDateKey(Date.parse(`${shopDateKey()}T00:00:00Z`) - (FREE_HISTORY_DAYS - 1) * 86_400_000),
     [],
@@ -103,7 +103,7 @@ function HistoryContent() {
   const wishlist = useMemo(() => new Set(wishlistIds), [wishlistIds]);
   const today = shopDateKey();
 
-  // Lịch: tra snapshot theo ngày; mặc định chọn hôm nay (nếu đã lưu) hoặc ngày gần nhất có dữ liệu.
+  // Calendar: look up snapshots by date; defaults to today (if saved) or the most recent day with data.
   const byDate = useMemo(() => Object.fromEntries(snapshots.map((s) => [s.date, s])), [snapshots]);
   const [picked, setPicked] = useState<string | null>(null);
   const selected = picked ?? (byDate[today] ? today : (snapshots[0]?.date ?? today));
@@ -122,7 +122,7 @@ function HistoryContent() {
   );
 
   return (
-    // Màn hình con của Cửa hàng: thanh tiêu đề (có nút quay lại) do Stack lo, nên không cần chừa vùng an toàn phía trên.
+    // Child screen of the Store: the Stack handles the header (with back button), so no top safe area is needed.
     <SafeAreaView style={styles.safe} edges={[]}>
       <View style={styles.header}>
         <Text style={styles.subtitle}>{t('Shop được tự lưu mỗi ngày')}</Text>
@@ -178,7 +178,7 @@ function HistoryContent() {
           {selectedSnapshot ? (
             <DayCard snapshot={selectedSnapshot} index={index} wishlist={wishlist} isToday={selected === today} />
           ) : !isPro && selected < cutoff && allSnapshots.some((s) => s.date === selected) ? (
-            // Ngày này CÓ dữ liệu nhưng nằm ngoài giới hạn bản miễn phí — không báo nhầm là "chưa lưu".
+            // This day HAS data but is outside the free version's limit — don't wrongly say "not saved".
             <ProUpsell
               compact
               title={formatDate(selected)}

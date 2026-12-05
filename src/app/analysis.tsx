@@ -55,7 +55,7 @@ function kdColor(kd: number) {
   return Colors.text;
 }
 
-/** Một dòng thống kê theo map / đặc vụ. */
+/** One stats row per map / agent. */
 function GroupRow({ g }: { g: Group }) {
   const t = useT();
   const wr = winRateOf(g);
@@ -107,7 +107,7 @@ function AnalysisContent() {
   const view = useMemo(() => {
     if (filtered.length === 0) return null;
     const all = aggregate(filtered, () => 'all')[0]!;
-    // Xu hướng: 5 trận gần nhất so với các trận trước đó (cần ít nhất 6 trận).
+    // Trend: last 5 matches compared with the earlier ones (needs at least 6 matches).
     const recent = filtered.slice(0, 5);
     const older = filtered.slice(5);
     const trend =
@@ -128,7 +128,7 @@ function AnalysisContent() {
       })
       .sort((a, b) => b.games - a.games || kdOf(b) - kdOf(a));
 
-    // Map/đặc vụ tốt nhất: chỉ xét nhóm có ít nhất 2 trận để tránh kết luận từ 1 trận may mắn.
+    // Best map/agent: only consider groups with at least 2 matches to avoid conclusions from 1 lucky match.
     const best = (list: Group[]) =>
       [...list].filter((g) => g.games >= 2).sort((a, b) => acsOf(b) - acsOf(a))[0] ?? null;
 

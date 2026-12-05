@@ -20,7 +20,7 @@ import { useProStore } from '@/services/pro';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { MatchDetailsResponse } from '@/types/riot';
 
-/** Ký hiệu cách thắng round: hạ hết đối thủ, nổ bom, gỡ bom, hết giờ. */
+/** Round win type symbols: elimination, detonate, defuse, time out. */
 const ROUND_CODE: Record<string, string> = { Elimination: '✕', Detonate: '✹', Defuse: '◆', '': '⏱' };
 
 interface PlayerRow {
@@ -44,7 +44,7 @@ function buildView(details: MatchDetailsResponse, puuid: string, index: AssetInd
   const rounds = details.roundResults ?? [];
   const roundCount = Math.max(1, rounds.length);
 
-  // Sát thương gây ra và số phát trúng đầu/thân/chân của từng người, cộng qua mọi round.
+  // Damage dealt and head/body/leg hits for each player, summed over all rounds.
   const dmg = new Map<string, { damage: number; head: number; body: number; leg: number }>();
   for (const r of rounds) {
     for (const ps of r.playerStats ?? []) {
@@ -91,7 +91,7 @@ function buildView(details: MatchDetailsResponse, puuid: string, index: AssetInd
   const isTeamGame = teams.length === 2 && !!me;
   const myTeam = isTeamGame ? teams.find((t) => t.teamId === me!.teamId) : undefined;
   const enemyTeam = isTeamGame ? teams.find((t) => t.teamId !== me!.teamId) : undefined;
-  // Xét cờ thắng trước: trận đầu hàng có thể kết thúc khi tỉ số đang hòa.
+  // Check the win flag first: a surrendered match can end while the score is tied.
   const result = !myTeam || !enemyTeam ? null : myTeam.won ? 'win' : enemyTeam.won ? 'loss' : 'draw';
 
   return {
@@ -126,11 +126,11 @@ function MatchDetailContent() {
   const puuid = useAuthStore((s) => s.puuid);
   const { data: index } = useAssetIndex();
 
-  // Trận đã kết thúc không đổi → không tải lại; dữ liệu gốc rất nặng nên chỉ giữ trong RAM vài phút.
+  // Finished matches never change → don't refetch; raw data is very heavy so only keep it in RAM for a few minutes.
   const query = useQuery({
     queryKey: ['riot', 'matchDetails', puuid, id],
     queryFn: () => riotEndpoints.getMatchDetails(id, puuid, true),
-    // Chỉ nhận mã trận dạng UUID (link lạ / bị chỉnh sửa không được ghép vào đường dẫn API).
+    // Only accept UUID match IDs (odd / tampered links aren't spliced into the API path).
     enabled: !!puuid && typeof id === 'string' && UUID_RE.test(id),
     staleTime: Infinity,
     gcTime: 5 * 60 * 1000,
@@ -141,7 +141,7 @@ function MatchDetailContent() {
     [query.data, puuid, index],
   );
 
-  // Mã trận không hợp lệ (link lạ / bị chỉnh sửa): không tải gì cả → báo luôn, không hiện khung chờ mãi.
+  // Invalid match ID (odd / tampered link): load nothing → report immediately, don't show the loading skeleton forever.
   if (typeof id !== 'string' || !UUID_RE.test(id)) {
     return (
       <View style={styles.center}>
@@ -244,7 +244,7 @@ function MatchDetailContent() {
                 )}
                 <View style={styles.nameText}>
                   <Text style={[styles.playerName, p.isMe && styles.meText]} numberOfLines={1}>
-                    {/* Riot ẩn Riot ID của người chơi khác → hiện tên đặc vụ. */}
+                    {/* Riot hides other players' Riot IDs → show the agent name. */}
                     {p.isMe ? t('Bạn') : p.name || p.agentName || t('Người chơi')}
                   </Text>
                   {p.rankIcon ? <Image source={p.rankIcon} style={styles.rank} cachePolicy="memory-disk" /> : null}

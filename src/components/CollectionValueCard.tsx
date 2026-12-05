@@ -18,7 +18,7 @@ import { describeRiotError } from '@/api/riotClient';
 const TIERS = Object.values(CONTENT_TIER).sort((a, b) => b.rank - a.rank);
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
 
-/** Thẻ "Định giá kho skin" (Pro): tổng VP ước tính, quy ra tiền nạp ZaloPay, theo bậc, top skin đắt nhất. */
+/** "Collection value" card (Pro): estimated total VP, converted to ZaloPay top-up money, by tier, top most expensive skins. */
 export function CollectionValueCard() {
   const t = useT();
   const isPro = useProStore((s) => s.isPro);

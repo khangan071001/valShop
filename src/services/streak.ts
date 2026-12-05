@@ -5,8 +5,8 @@ import { shopDateKey } from '@/services/shopHistory';
 import { appStorage } from '@/services/storage';
 
 /**
- * Chuỗi ngày người dùng TỰ mở app (theo ngày shop: đổi lúc 07:00 giờ VN).
- * Không dựa vào lịch sử shop vì tác vụ nền cũng tải shop mỗi ngày → sẽ đếm khống.
+ * Streak of days the user opened the app THEMSELVES (by shop day: resets at 07:00 Vietnam time).
+ * Not based on shop history since the background task also fetches the shop daily → it would over-count.
  */
 const KEY = 'streak.days';
 const MAX_DAYS = 400;
@@ -22,7 +22,7 @@ function readDays(raw: string | undefined): string[] {
   }
 }
 
-/** Ghi nhận hôm nay đã mở app (gọi khi app hiện lên). Ghi tối đa 1 lần/ngày. */
+/** Record that the app was opened today (called when the app comes to the foreground). Writes at most once a day. */
 export function recordAppOpen(now = Date.now()): void {
   const today = shopDateKey(now);
   const days = readDays(appStorage.getString(KEY));
@@ -31,7 +31,7 @@ export function recordAppOpen(now = Date.now()): void {
 }
 
 export interface StreakInfo {
-  /** Số ngày liên tiếp tính tới hôm nay (hoặc hôm qua — chưa mất chuỗi nếu hôm nay chưa mở). */
+  /** Consecutive days up to today (or yesterday — the streak isn't lost if not opened yet today). */
   current: number;
   best: number;
   totalDays: number;

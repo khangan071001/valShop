@@ -1,4 +1,4 @@
-// Widget được dựng thành cây mô tả (không phải component React thật) → tắt React Compiler cho file này.
+// The widget is built as a description tree (not a real React component) → disable React Compiler for this file.
 'use no memo';
 
 import { createMMKV } from 'react-native-mmkv';
@@ -7,8 +7,8 @@ import { FlexWidget, TextWidget, type FlexWidgetStyle } from 'react-native-andro
 import { battlePassPace } from '@/services/battlePassPace';
 
 /**
- * Widget "Battle Pass" cho Android (Pro): cấp hiện tại, XP còn thiếu, số ngày còn lại của Act,
- * XP/ngày cần cày và nhiệm vụ tuần. Số ngày + XP/ngày tính lại lúc vẽ (tác vụ nền vẽ lại mỗi 30 phút).
+ * Android "Battle Pass" widget (Pro): current level, XP remaining, days left in the Act,
+ * XP/day needed and weekly missions. Days + XP/day are recomputed at render time (the background task redraws every 30 minutes).
  */
 export const BP_WIDGET_NAME = 'BattlePassWidget';
 
@@ -22,21 +22,21 @@ export interface BattlePassWidgetProps {
   weeklyDone: number;
   weeklyTotal: number;
   locked: boolean;
-  /** Dấu phân cách hàng nghìn theo ngôn ngữ app ('.' hoặc ','). */
+  /** Thousands separator for the app language ('.' or ','). */
   sep: string;
   labels: {
     empty: string;
     locked: string;
-    /** Chứa {level} và {max}. */
+    /** Contains {level} and {max}. */
     level: string;
     remaining: string;
-    /** Chứa {n}. */
+    /** Contains {n}. */
     days: string;
-    /** Chứa {xp}. */
+    /** Contains {xp}. */
     perDay: string;
     done: string;
     ended: string;
-    /** Chứa {done}, {total}, {xp}. */
+    /** Contains {done}, {total}, {xp}. */
     weekly: string;
     weeklyDone: string;
   };
@@ -108,7 +108,7 @@ export function AndroidBattlePassWidget({
   const { labels, sep } = props;
   const finished = props.maxLevel > 0 && props.level >= props.maxLevel;
   const ratio = props.maxLevel ? Math.min(1, props.level / props.maxLevel) : 0;
-  // Thanh tiến trình = 2 khối chia theo trọng số (widget không có % chiều rộng).
+  // Progress bar = 2 blocks split by weight (widgets have no % width).
   const filled = Math.round(ratio * 1000);
   const { daysLeft, perDay } = battlePassPace(props.remainingXp, props.pendingWeeklyXp, props.endsAt, now);
   const ended = daysLeft === 0;
@@ -128,7 +128,7 @@ export function AndroidBattlePassWidget({
     paceText = '';
   }
 
-  // Đã full thì số ngày còn lại không còn ý nghĩa → chỉ hiện "✓ Đã hoàn thành".
+  // Once maxed, days remaining no longer matter → only show "✓ Completed".
   const daysText = daysLeft !== null && !ended && !finished ? fill(labels.days, { n: daysLeft }) : '';
   const remainingText = finished ? '' : `${fmt(props.remainingXp, sep)} ${labels.remaining}`;
   const weeklyText =
@@ -165,7 +165,7 @@ export function AndroidBattlePassWidget({
           style={{ color: TEXT, fontSize: 12, fontWeight: '700' }}
         />
       ) : (
-        // Widget không hỗ trợ Fragment (<>…</>) → bọc bằng FlexWidget.
+        // Widgets don't support Fragment (<>…</>) → wrap in a FlexWidget.
         <FlexWidget style={{ flexDirection: 'column', width: 'match_parent', flexGap: 5 }}>
           <TextWidget
             text={[remainingText, daysText].filter(Boolean).join(' · ') || paceText}

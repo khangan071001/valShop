@@ -19,7 +19,7 @@ import { onStorefrontFetched } from '@/services/shopHistory';
 import { useRankWidgetSync } from '@/services/rankWidget';
 import { isAccountUsable, startPro } from '@/services/pro';
 import { recordAppOpen } from '@/services/streak';
-// Import ở phạm vi module: đăng ký TaskManager.defineTask trước khi iOS đánh thức app ở nền.
+// Import at module scope: registers TaskManager.defineTask before iOS wakes the app in the background.
 import { configureNotificationHandler, runWishlistCheck, syncBackgroundTask } from '@/services/wishlistAlert';
 import { useAuthStore } from '@/store/useAuthStore';
 import { anyShopAlertEnabled, useWishlistStore } from '@/store/useWishlistStore';
@@ -39,10 +39,10 @@ const valorantTheme: Theme = {
   },
 };
 
-/** Đồng bộ kho dữ liệu offline ngay khi mở app (cache MMKV hiển thị tức thì). */
+/** Sync the offline data store as soon as the app opens (MMKV cache shows instantly). */
 function AssetBootstrap() {
   useAssetIndex();
-  // Shop tải từ lần kiểm tra thông báo (mở / quay lại app) → đưa luôn vào cache của màn Shop.
+  // Shop fetched by the notification check (opening / returning to the app) → put it straight into the Shop screen's cache.
   const queryClient = useQueryClient();
   useEffect(
     () =>
@@ -56,17 +56,17 @@ function AssetBootstrap() {
   );
   useBattlePassWidgetSync();
   useRankWidgetSync();
-  // Kết nối App Store / Google Play để kiểm tra quyền Pro — trễ 2,5 giây, không làm chậm lúc mở app.
+  // Connect to App Store / Google Play to check the Pro entitlement — delayed 2.5 seconds so app launch isn't slowed.
   useEffect(() => {
     const id = setTimeout(() => {
       startPro().catch(() => undefined);
     }, 2_500);
-    // Dọn cache trận cũ khi app đã rảnh (tối đa 1 lần/ngày).
+    // Clean up old match cache once the app is idle (at most once a day).
     const prune = setTimeout(() => {
       try {
         pruneMatchCache();
       } catch {
-        // bỏ qua
+        // ignore
       }
     }, 15_000);
     return () => {
@@ -74,7 +74,7 @@ function AssetBootstrap() {
       clearTimeout(prune);
     };
   }, []);
-  // Chuỗi ngày: ghi nhận mỗi lần người dùng mở app (tác vụ nền không đi qua đây).
+  // Day streak: record each time the user opens the app (background tasks don't go through here).
   useEffect(() => {
     recordAppOpen();
     const sub = AppState.addEventListener('change', (state) => {
@@ -87,9 +87,9 @@ function AssetBootstrap() {
 
 /**
  * Wishlist alert:
- * - Đăng ký / hủy tác vụ nền khi đăng nhập hoặc đổi cài đặt.
- * - Kiểm tra lại mỗi khi app trở về foreground (dự phòng vì iOS không đảm bảo giờ chạy nền).
- * - Nhấn thông báo → mở đúng màn hình.
+ * - Register / unregister the background task on sign-in or when settings change.
+ * - Re-check every time the app returns to the foreground (fallback since iOS doesn't guarantee background run times).
+ * - Tapping a notification → opens the right screen.
  */
 function WishlistAlertBootstrap() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -103,7 +103,7 @@ function WishlistAlertBootstrap() {
     const check = () => {
       runWishlistCheck().catch(() => undefined);
     };
-    // Lúc mở app: chờ màn hình đầu tiên tải xong rồi mới kiểm tra (không tranh mạng/CPU với Shop).
+    // On app launch: wait for the first screen to finish loading before checking (don't compete with Shop for network/CPU).
     const startup = setTimeout(check, 4_000);
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') check();
@@ -114,9 +114,9 @@ function WishlistAlertBootstrap() {
     };
   }, []);
 
-  // Nhấn thông báo → mở đúng tài khoản + màn hình. Hook này xử lý cả khi app đang chạy lẫn khi
-  // thông báo làm app khởi động từ trạng thái tắt hẳn (cold start).
-  // Tài khoản bị gỡ vì phiên hết hạn → báo rõ cho người dùng thay vì lặng lẽ chuyển màn hình.
+  // Tapping a notification → opens the right account + screen. This hook handles both when the app is running and when
+  // the notification launches the app from a fully closed state (cold start).
+  // Account removed because the session expired → tell the user clearly instead of silently switching screens.
   useEffect(
     () =>
       onSessionExpired((riotId) =>
@@ -143,7 +143,7 @@ function WishlistAlertBootstrap() {
     handledId.current = id;
     const data = lastResponse.notification.request.content.data;
     if (typeof data?.puuid === 'string' && isAccountUsable(data.puuid)) useAuthStore.getState().switchAccount(data.puuid);
-    // Đợi một nhịp để navigator sẵn sàng khi app vừa khởi động.
+    // Wait a tick so the navigator is ready when the app has just started.
     setTimeout(() => {
       if (data?.url === '/night-market') router.navigate('/night-market');
       else if (data?.url === '/contracts') router.navigate('/contracts');
@@ -159,7 +159,7 @@ function WishlistAlertBootstrap() {
   return null;
 }
 
-// Lỗi khi vẽ ở bất kỳ màn nào → màn báo lỗi + thử lại (không trắng màn / đóng app).
+// Render error on any screen → error screen + retry (no blank screen / app crash).
 export { ScreenErrorBoundary as ErrorBoundary } from '@/components/ScreenErrorBoundary';
 
 export default function RootLayout() {
@@ -170,8 +170,8 @@ export default function RootLayout() {
         defaultOptions: {
           queries: {
             refetchOnWindowFocus: false,
-            // Chỉ thử lại lỗi mạng / 5xx. Lỗi 4xx (401 đã có interceptor, 403/404/429) thử lại không giúp gì
-            // mà còn dồn request vào API không chính thức của Riot → dễ bị gắn cờ tài khoản.
+            // Only retry network errors / 5xx. Retrying 4xx errors (401 already has an interceptor, 403/404/429) doesn't help
+            // and just piles requests onto Riot's unofficial API → easy to get the account flagged.
             retry: (failureCount, error) => {
               const status = isAxiosError(error) ? error.response?.status : undefined;
               if (status !== undefined && status < 500) return false;

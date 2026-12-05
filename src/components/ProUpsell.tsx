@@ -6,7 +6,7 @@ import { useT } from '@/i18n';
 
 export const PRO_GOLD = '#FAD663';
 
-/** Nhãn nhỏ "PRO" đặt cạnh tính năng trả phí. */
+/** Small "PRO" badge placed next to paid features. */
 export function ProBadge() {
   return (
     <View style={styles.badge}>
@@ -15,7 +15,7 @@ export function ProBadge() {
   );
 }
 
-/** Thẻ khóa tính năng: giải thích lợi ích và dẫn tới màn nâng cấp. */
+/** Feature lock card: explains the benefits and leads to the upgrade screen. */
 export function ProUpsell({ title, body, compact }: { title: string; body: string; compact?: boolean }) {
   const t = useT();
   return (

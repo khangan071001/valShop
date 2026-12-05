@@ -2,19 +2,19 @@ import { appStorage, readJSON, writeJSON } from '@/services/storage';
 import { getAuthSnapshot } from '@/store/useAuthStore';
 
 /**
- * Cache bền (MMKV, đã mã hóa) cho dữ liệu Riot để mở app là thấy ngay dữ liệu lần trước,
- * React Query tự tải bản mới ở nền khi dữ liệu đã cũ (stale-while-revalidate).
- * Khóa chứa PUUID → tự bị xóa khi đăng xuất (purgeAccountData xóa mọi khóa chứa PUUID).
+ * Persistent cache (MMKV, encrypted) for Riot data so opening the app shows the previous data instantly;
+ * React Query fetches fresh data in the background once it's stale (stale-while-revalidate).
+ * Keys contain the PUUID → deleted automatically on sign-out (purgeAccountData deletes every key containing the PUUID).
  */
 interface Entry<T> {
-  /** Thời điểm tải (ms) — dùng làm dataUpdatedAt để đồng hồ đếm ngược và staleTime tính đúng. */
+  /** Fetch time (ms) — used as dataUpdatedAt so the countdown timer and staleTime are computed correctly. */
   t: number;
   data: T;
 }
 
 const key = (kind: string, puuid: string, shard: string) => `qcache:${kind}:${puuid}:${shard}`;
 
-/** Bản đã đọc trong phiên chạy này (tránh parse JSON lại mỗi lần render). */
+/** Copies already read during this run (avoids re-parsing JSON on every render). */
 const memo = new Map<string, Entry<unknown> | null>();
 
 export function readQueryCache<T>(kind: string, puuid: string | null, shard: string): Entry<T> | undefined {
@@ -24,13 +24,13 @@ export function readQueryCache<T>(kind: string, puuid: string | null, shard: str
   return (memo.get(k) ?? undefined) as Entry<T> | undefined;
 }
 
-/** Xóa bản đã đọc trong bộ nhớ của một tài khoản (gọi khi xóa dữ liệu tài khoản lúc đăng xuất). */
+/** Clear an account's in-memory read copies (called when deleting account data on sign-out). */
 export function clearQueryMemo(puuid: string): void {
   for (const k of memo.keys()) if (k.includes(puuid)) memo.delete(k);
 }
 
 export function writeQueryCache<T>(kind: string, puuid: string | null, shard: string, data: T): void {
-  // Request trả về SAU khi tài khoản đã đăng xuất → không ghi lại dữ liệu vừa bị xóa.
+  // Request returned AFTER the account signed out → don't rewrite the data that was just deleted.
   if (!puuid || !getAuthSnapshot().accounts[puuid]) return;
   const k = key(kind, puuid, shard);
   const entry: Entry<T> = { t: Date.now(), data };
@@ -38,7 +38,7 @@ export function writeQueryCache<T>(kind: string, puuid: string | null, shard: st
   writeJSON(appStorage, k, entry);
 }
 
-/** Tùy chọn initialData cho useQuery từ cache bền. `usable` loại bỏ bản đã hết hiệu lực. */
+/** initialData option for useQuery from the persistent cache. `usable` filters out expired copies. */
 export function persistedInitial<T>(
   kind: string,
   puuid: string | null,

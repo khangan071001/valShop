@@ -10,8 +10,8 @@ import { useLoadout } from '@/services/riotQueries';
 import { useAuthStore } from '@/store/useAuthStore';
 
 /**
- * Đầu trang Hồ sơ: player card làm ảnh nền, Riot ID lớn, danh hiệu, cấp độ, khu vực.
- * Dùng chung truy vấn Loadout đã có (không gọi thêm API).
+ * Profile header: player card as background image, large Riot ID, title, level, region.
+ * Reuses the existing Loadout query (no extra API calls).
  */
 export function ProfileHeader() {
   const t = useT();
@@ -24,7 +24,7 @@ export function ProfileHeader() {
   const identity = loadout.data?.Identity;
   const card = identity ? index?.playerCards[identity.PlayerCardID] : undefined;
   const title = identity ? index?.playerTitles[identity.PlayerTitleID] : undefined;
-  // Không có ảnh player card (Loadout lỗi / chưa có) → khung gọn, có dải màu nhấn thay vì khoảng trống.
+  // No player card image (Loadout error / not available) → compact frame with an accent color strip instead of empty space.
   const hasArt = !!card?.wideArt;
   const compact = !hasArt && !loadout.isPending;
 
@@ -37,7 +37,7 @@ export function ProfileHeader() {
       ) : null}
       {hasArt && <View style={styles.shade} />}
       <View style={styles.content}>
-        {/* Loadout v3 có thể trả AccountLevel = 0 (không còn cấp thật) → ẩn thay vì hiện "Cấp 0". */}
+        {/* Loadout v3 may return AccountLevel = 0 (no real level anymore) → hide instead of showing "Level 0". */}
         {identity && !identity.HideAccountLevel && identity.AccountLevel > 0 ? (
           <View style={styles.level}>
             <Text style={styles.levelText}>{t('Cấp {n}', { n: identity.AccountLevel })}</Text>

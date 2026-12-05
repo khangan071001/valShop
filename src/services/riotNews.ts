@@ -4,20 +4,20 @@ import { useMMKVString } from 'react-native-mmkv';
 import { appStorage, readJSON, writeJSON } from '@/services/storage';
 
 /**
- * Tin "Riot công bố Chợ Đêm" từ trang tin chính thức playvalorant.com.
+ * "Riot announces the Night Market" news from the official playvalorant.com news page.
  *
- * API của Riot không cho biết trước ngày Chợ Đêm → app đọc trang tin công khai (dữ liệu bài viết nhúng sẵn trong trang,
- * không cần đăng nhập), tìm bài nhắc tới Night Market và cố lấy ngày mở / đóng từ tiêu đề + mô tả.
- * Đây KHÔNG phải API chính thức: Riot đổi trang thì chỉ là không còn phát hiện được (không lỗi, không crash).
+ * Riot's API doesn't announce Night Market dates in advance → the app reads the public news page (article data is embedded in the page,
+ * no sign-in needed), looks for posts mentioning Night Market and tries to get the open / close dates from the title + description.
+ * This is NOT an official API: if Riot changes the page, detection simply stops working (no error, no crash).
  */
 
 export const NEWS_URL = 'https://playvalorant.com/en-us/news/';
 const SITE = 'https://playvalorant.com';
 const STORE_KEY = 'nightMarket.news';
 const DAY_MS = 86_400_000;
-/** Bài cũ hơn mức này không còn coi là thông báo cho đợt sắp tới. */
+/** Posts older than this are no longer considered an announcement for the upcoming event. */
 const MAX_AGE_MS = 45 * DAY_MS;
-/** Đọc trang tin tối đa mỗi 12 giờ (mỗi lần ~500 KB). */
+/** Read the news page at most every 12 hours (~500 KB each time). */
 export const NEWS_REFRESH_MS = 12 * 60 * 60 * 1000;
 
 export interface NewsArticle {
@@ -31,7 +31,7 @@ export interface NightMarketAnnouncement {
   title: string;
   url: string | null;
   publishedAt: number;
-  /** Unix ms (00:00 UTC của ngày mở / đóng) — null nếu bài không ghi ngày. */
+  /** Unix ms (00:00 UTC of the open / close day) — null if the post has no date. */
   startsAt: number | null;
   endsAt: number | null;
 }
@@ -41,11 +41,11 @@ interface StoredNews {
   announcement: NightMarketAnnouncement | null;
 }
 
-// ---------- Đọc trang tin ----------
+// ---------- Read the news page ----------
 
 const stripHtml = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
-/** Lấy danh sách bài viết từ HTML trang tin (dữ liệu JSON nhúng trong thẻ __NEXT_DATA__). Trả [] nếu không đọc được. */
+/** Get the list of posts from the news page HTML (JSON data embedded in the __NEXT_DATA__ tag). Returns [] if it can't be read. */
 export function parseNewsHtml(html: string): NewsArticle[] {
   const m = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
   if (!m) return [];
@@ -57,7 +57,7 @@ export function parseNewsHtml(html: string): NewsArticle[] {
   }
   const out: NewsArticle[] = [];
   const seen = new Set<unknown>();
-  // Duyệt tìm mọi object có title + publishedAt (không phụ thuộc chính xác vào vị trí trong cây dữ liệu).
+  // Walk to find every object with title + publishedAt (doesn't depend on the exact position in the data tree).
   const walk = (node: unknown, depth: number) => {
     if (!node || typeof node !== 'object' || depth > 12 || seen.has(node)) return;
     seen.add(node);
@@ -87,14 +87,14 @@ export function parseNewsHtml(html: string): NewsArticle[] {
   return out;
 }
 
-// ---------- Nhận diện Chợ Đêm + lấy ngày ----------
+// ---------- Detect Night Market + extract dates ----------
 
 const MONTHS: Record<string, number> = {
   jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, sept: 8, oct: 9, nov: 10, dec: 11,
 };
 const MONTH_RE = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
 
-/** Các ngày (tháng + ngày) xuất hiện trong văn bản, theo thứ tự: "December 11", "Dec. 11", "11 December", "11/12" (ngày/tháng). */
+/** Dates (month + day) appearing in the text, in order: "December 11", "Dec. 11", "11 December", "11/12" (day/month). */
 export function extractDates(text: string): { month: number; day: number }[] {
   const found: { index: number; month: number; day: number }[] = [];
   const push = (index: number, month: number, day: number) => {
@@ -102,14 +102,14 @@ export function extractDates(text: string): { month: number; day: number }[] {
   };
   const monthFirst = new RegExp(`\\b${MONTH_RE}\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b`, 'gi');
   const dayFirst = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH_RE}\\b`, 'gi');
-  const numeric = /\b(\d{1,2})\/(\d{1,2})\b/g; // dạng ngày/tháng (bài tiếng Việt)
+  const numeric = /\b(\d{1,2})\/(\d{1,2})\b/g; // day/month format (Vietnamese posts)
   for (const m of text.matchAll(monthFirst)) push(m.index ?? 0, MONTHS[m[1].toLowerCase().slice(0, 3)], Number(m[2]));
   for (const m of text.matchAll(dayFirst)) push(m.index ?? 0, MONTHS[m[2].toLowerCase().slice(0, 3)], Number(m[1]));
   for (const m of text.matchAll(numeric)) push(m.index ?? 0, Number(m[2]) - 1, Number(m[1]));
   return found.sort((a, b) => a.index - b.index).map(({ month, day }) => ({ month, day }));
 }
 
-/** Gắn năm cho ngày (không có năm) sao cho gần với ngày đăng bài nhất: không sớm hơn ngày đăng quá 7 ngày. */
+/** Assign a year to a (yearless) date so it is closest to the post date: no more than 7 days before the post date. */
 function toTimestamp({ month, day }: { month: number; day: number }, after: number): number {
   const base = new Date(after);
   for (const year of [base.getUTCFullYear(), base.getUTCFullYear() + 1]) {
@@ -121,7 +121,7 @@ function toTimestamp({ month, day }: { month: number; day: number }, after: numb
 
 const NIGHT_MARKET_RE = /night\s*market|chợ\s*đêm/i;
 
-/** Bài công bố Chợ Đêm mới nhất (trong 45 ngày gần đây), kèm ngày mở / đóng nếu đọc được. */
+/** Latest Night Market announcement (within the last 45 days), with open / close dates if readable. */
 export function findNightMarketAnnouncement(articles: NewsArticle[], now: number): NightMarketAnnouncement | null {
   const recent = articles
     .filter((a) => now - a.publishedAt <= MAX_AGE_MS && a.publishedAt <= now + DAY_MS)
@@ -129,24 +129,24 @@ export function findNightMarketAnnouncement(articles: NewsArticle[], now: number
   for (const a of recent) {
     const text = `${a.title} ${a.description}`;
     const dates = extractDates(text).map((d) => toTimestamp(d, a.publishedAt));
-    // Tiêu đề nhắc Chợ Đêm → chắc chắn là bài công bố. Chỉ mô tả nhắc (vd. patch notes sửa lỗi Chợ Đêm) → cần có ngày.
+    // Title mentions Night Market → definitely an announcement. Only the description mentions it (e.g. patch notes fixing a Night Market bug) → a date is required.
     const isAnnouncement = NIGHT_MARKET_RE.test(a.title) || (NIGHT_MARKET_RE.test(a.description) && dates.length > 0);
     if (!isAnnouncement) continue;
     const startsAt = dates[0] ?? null;
-    // Ngày đóng = ngày đầu tiên sau ngày mở (bỏ qua ngày lặp / đọc nhầm).
+    // Close date = first date after the open date (skip repeated / misread dates).
     const endsAt = startsAt === null ? null : (dates.find((d) => d > startsAt) ?? null);
     return { title: a.title, url: a.url, publishedAt: a.publishedAt, startsAt, endsAt };
   }
   return null;
 }
 
-// ---------- Tải + lưu ----------
+// ---------- Fetch + save ----------
 
 export function readStoredAnnouncement(): NightMarketAnnouncement | null {
   return readJSON<StoredNews>(appStorage, STORE_KEY)?.announcement ?? null;
 }
 
-/** Tải trang tin (nếu đã quá 12 giờ, hoặc `force`), lưu bài công bố Chợ Đêm tìm được. Lỗi mạng → giữ dữ liệu cũ. */
+/** Fetch the news page (if more than 12 hours have passed, or `force`), save any Night Market announcement found. Network error → keep old data. */
 export async function refreshNightMarketNews(now = Date.now(), force = false): Promise<NightMarketAnnouncement | null> {
   const stored = readJSON<StoredNews>(appStorage, STORE_KEY);
   if (!force && stored && now - stored.checkedAt < NEWS_REFRESH_MS) return stored.announcement;
@@ -165,7 +165,7 @@ export async function refreshNightMarketNews(now = Date.now(), force = false): P
   }
 }
 
-/** Bài công bố Chợ Đêm cho giao diện: hiện ngay bản đã lưu, tự tải lại khi cũ. */
+/** Night Market announcement for the UI: shows the saved copy immediately, refetches automatically when stale. */
 export function useNightMarketNews(): NightMarketAnnouncement | null {
   const [raw] = useMMKVString(STORE_KEY, appStorage);
   useQuery({
@@ -183,7 +183,7 @@ export function useNightMarketNews(): NightMarketAnnouncement | null {
 
 const MONTH_SHORT_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** Ngày Riot ghi trong bài (mốc 00:00 UTC, không đổi theo múi giờ máy): "11/12" (vi) hoặc "Dec 11" (en). */
+/** Date Riot wrote in the post (00:00 UTC mark, not shifted by the device time zone): "11/12" (vi) or "Dec 11" (en). */
 export function formatNewsDate(t: number, lang: 'vi' | 'en'): string {
   const d = new Date(t);
   return lang === 'en'
@@ -191,7 +191,7 @@ export function formatNewsDate(t: number, lang: 'vi' | 'en'): string {
     : `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
-/** Số ngày từ ngày shop hôm nay (YYYY-MM-DD) tới mốc 00:00 UTC `t` (âm nếu đã qua). */
+/** Number of days from today's shop date (YYYY-MM-DD) to the 00:00 UTC mark `t` (negative if already past). */
 export function daysUntil(t: number, todayKey: string): number {
   return Math.round((t - Date.parse(`${todayKey}T00:00:00Z`)) / DAY_MS);
 }

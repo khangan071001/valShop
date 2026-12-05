@@ -1,11 +1,11 @@
-/** Kiểu dữ liệu cho các API nội bộ của Riot (auth + pd.{shard}.a.pvp.net). */
+/** Types for Riot's internal APIs (auth + pd.{shard}.a.pvp.net). */
 
 // ---------- Auth ----------
 
 export interface RiotTokens {
   accessToken: string;
   idToken: string;
-  /** Unix ms khi access_token hết hạn. */
+  /** Unix ms when the access_token expires. */
   expiresAt: number;
 }
 
@@ -76,7 +76,7 @@ export interface FeaturedBundle {
 }
 
 export interface SkinsPanelLayout {
-  /** UUID cấp độ 1 (levels[0].uuid) của 4 skin. */
+  /** Level-1 UUIDs (levels[0].uuid) of the 4 skins. */
   SingleItemOffers: string[];
   SingleItemStoreOffers: StoreOffer[];
   SingleItemOffersRemainingDurationInSeconds: number;
@@ -111,12 +111,12 @@ export interface StorefrontResponse {
   SkinsPanelLayout: SkinsPanelLayout;
   AccessoryStore?: AccessoryStore;
   BonusStore?: BonusStore;
-  /** Cửa hàng phụ của Riot — hiện là cửa hàng E-sports (gói đội tuyển VCT). */
+  /** Riot's secondary stores — currently the E-sports store (VCT team bundles). */
   PluginStores?: PluginStore[];
 }
 
 export interface PurchaseInformation {
-  /** UUID gói (bundle) trên valorant-api. */
+  /** Bundle UUID on valorant-api. */
   DataAssetID: string;
   OfferID: string;
   Cost: CostMap;
@@ -125,7 +125,7 @@ export interface PurchaseInformation {
   Rewards: StoreReward[] | null;
 }
 
-/** Một gói đội tuyển: thông tin gói + từng món bên trong (SubOffers). */
+/** A team bundle: bundle info + each item inside (SubOffers). */
 export interface EsportsOffer {
   PurchaseInformation: PurchaseInformation;
   SubOffers: { PurchaseInformation: PurchaseInformation }[] | null;
@@ -165,9 +165,9 @@ export interface PlayerLoadoutResponse {
   Subject: string;
   Version: number;
   Guns: LoadoutGun[];
-  /** Chỉ có ở v2 (đã bị Riot bỏ). */
+  /** Only in v2 (dropped by Riot). */
   Sprays?: LoadoutSpray[];
-  /** v3: hình xịt / biểu cảm đang trang bị. */
+  /** v3: equipped sprays / expressions. */
   ActiveExpressions?: unknown[];
   Identity: {
     PlayerCardID: string;
@@ -196,7 +196,7 @@ export interface SeasonalInfo {
   TotalWinsNeededForRank: number;
 }
 
-/** Một trận xếp hạng trong GET /mmr/v1/players/{puuid}/competitiveupdates. */
+/** A ranked match in GET /mmr/v1/players/{puuid}/competitiveupdates. */
 export interface CompetitiveUpdate {
   MatchID: string;
   MapID: string;
@@ -246,7 +246,7 @@ export interface MMRResponse {
   IsActRankBadgeHidden: boolean;
 }
 
-// ---------- Entitlements (vật phẩm đã sở hữu) ----------
+// ---------- Entitlements (owned items) ----------
 
 export interface OwnedEntitlement {
   TypeID: string;
@@ -292,11 +292,11 @@ export interface MatchDetailsResponse {
   roundResults?: MatchRound[] | null;
 }
 
-/** Một round trong chi tiết trận. */
+/** A round in the match details. */
 export interface MatchRound {
   roundNum: number;
   roundResult: string;
-  /** "Elimination" | "Detonate" | "Defuse" | "" (hết giờ). */
+  /** "Elimination" | "Detonate" | "Defuse" | "" (time ran out). */
   roundResultCode: string;
   winningTeam: string;
   playerStats:
@@ -305,27 +305,27 @@ export interface MatchRound {
         score: number;
         damage: { receiver: string; damage: number; legshots: number; bodyshots: number; headshots: number }[] | null;
         kills?: MatchKill[] | null;
-        /** Trang bị mua trong round: `weapon` là UUID súng chính (chữ HOA). */
+        /** Gear bought in the round: `weapon` is the primary weapon UUID (UPPERCASE). */
         economy?: { weapon?: string | null; armor?: string | null; loadoutValue?: number; spent?: number } | null;
-        /** Người chơi AFK trong round này. */
+        /** Player was AFK this round. */
         wasAfk?: boolean;
       }[]
     | null;
-  /** Vai trò của đội thắng round: "Attacker" | "Defender". */
+  /** Role of the round-winning team: "Attacker" | "Defender". */
   winningTeamRole?: string | null;
-  /** PUUID người hạ gục đầu tiên trong round. */
+  /** PUUID of the player who got the round's first kill. */
   firstBloodPlayer?: string | null;
 }
 
 export interface MatchKill {
-  /** ms tính từ đầu round. */
+  /** ms since the start of the round. */
   roundTime: number;
   killer: string;
   victim: string;
   finishingDamage?: { damageType: string; damageItem: string; isSecondaryFireMode?: boolean } | null;
 }
 
-// ---------- Contracts (Battle Pass & nhiệm vụ) ----------
+// ---------- Contracts (Battle Pass & missions) ----------
 
 export interface ContractsResponse {
   Subject: string;

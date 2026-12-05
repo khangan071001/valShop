@@ -23,12 +23,12 @@ function useAccountKey() {
   return { puuid, shard, enabled: isAuthenticated && !!puuid };
 }
 
-/** Shop đã lưu vẫn còn đang bán (chưa tới giờ đổi shop). Chỉ gọi khi React Query lấy initialData. */
+/** The saved shop is still on sale (shop reset time not reached yet). Only called when React Query reads initialData. */
 function storefrontStillValid(entry: { t: number; data: StorefrontResponse }): boolean {
   return entry.t + entry.data.SkinsPanelLayout.SingleItemOffersRemainingDurationInSeconds * 1000 > Date.now();
 }
 
-/** Storefront dùng chung cho Shop, Chợ Đêm và Phụ kiện; mỗi lần tải đều tự lưu lịch sử. */
+/** Storefront shared by Shop, Night Market and Accessories; every fetch saves history automatically. */
 export function useStorefront() {
   const { puuid, shard, enabled } = useAccountKey();
   const query = useQuery({
@@ -38,7 +38,7 @@ export function useStorefront() {
       writeQueryCache('storefront', puuid, shard, data);
       return data;
     },
-    // Hiện ngay shop lần trước nếu shop đó CHƯA hết hạn (chưa qua giờ đổi shop), rồi tải lại ở nền.
+    // Show the previous shop immediately if it has NOT expired yet (shop reset not passed), then refetch in the background.
     ...persistedInitial<StorefrontResponse>(
       'storefront',
       puuid,
@@ -49,8 +49,8 @@ export function useStorefront() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Đổi tài khoản mà shop lấy từ cache (không gọi mạng) → vẫn cập nhật widget theo tài khoản đang xem.
-  // Vẽ lại cả khi dữ liệu skin vừa tải xong (lần đầu: shop về trước dữ liệu skin → tên "Skin mới") hoặc đổi ngôn ngữ.
+  // Account switched and the shop came from cache (no network call) → still update the widget for the viewed account.
+  // Also redraw when skin data just finished loading (first run: shop arrives before skin data → "New skin" names) or the language changes.
   const { data, dataUpdatedAt } = query;
   const { data: assetIndex } = useAssetIndex();
   const lang = useLanguageStore((s) => s.lang);
@@ -107,10 +107,10 @@ export function useMMR() {
   });
 }
 
-/** Tiến trình RR 20 trận xếp hạng gần nhất (có cache bền → mở Hồ sơ là thấy ngay). */
+/** RR progression over the last 20 ranked matches (persistently cached → shows instantly when opening Profile). */
 export function useRRHistory() {
   const { puuid, shard, enabled: loggedIn } = useAccountKey();
-  // Tính năng Pro: bản miễn phí không gọi API này.
+  // Pro feature: the free version doesn't call this API.
   const isPro = useProStore((s) => s.isPro);
   const enabled = loggedIn && isPro;
   return useQuery({
@@ -127,21 +127,21 @@ export function useRRHistory() {
 }
 
 /**
- * Làm mới shop + ví khi đồng hồ về 00:00:00.
- * Đợi vài giây vì máy chủ Riot thường xoay shop trễ một chút.
+ * Refresh the shop + wallet when the countdown hits 00:00:00.
+ * Waits a few seconds since Riot's servers usually rotate the shop a bit late.
  */
-/** Chống vòng lặp: nhiều đồng hồ cùng hết giờ / Riot xoay shop trễ → chỉ làm mới tối đa 1 lần mỗi 30 giây. */
+/** Loop guard: several countdowns expiring together / Riot rotating late → refresh at most once every 30 seconds. */
 let lastResetAt = 0;
 let pendingReset: ReturnType<typeof setTimeout> | null = null;
-/** Số lần làm mới liên tiếp (cách nhau < 2 phút) — Riot cứ trả về thời gian ≈ 0 thì dừng sau 10 lần, không gọi mãi. */
+/** Consecutive refreshes (< 2 minutes apart) — if Riot keeps returning ≈ 0 time left, stop after 10 instead of calling forever. */
 let resetStreak = 0;
 const MAX_RESET_STREAK = 10;
 
 export function useShopResetHandler() {
   const queryClient = useQueryClient();
   return useCallback(() => {
-    // Đã có lần làm mới đang chờ → thôi. Trong vòng 30 giây kể từ lần trước (Riot xoay shop trễ, tải lại vẫn ra shop cũ
-    // với thời gian còn lại ≈ 0) thì HẸN lại đúng mốc 30 giây — không bỏ luôn, kẻo kẹt shop hôm qua với 00:00:00.
+    // A refresh is already pending → skip. Within 30 seconds of the last one (Riot rotates late, refetching still returns the old shop
+    // with ≈ 0 time left) RESCHEDULE at the 30-second mark — don't just drop it, or we'd get stuck on yesterday's shop at 00:00:00.
     if (pendingReset) return;
     resetStreak = Date.now() - lastResetAt < 120_000 ? resetStreak + 1 : 0;
     if (resetStreak > MAX_RESET_STREAK) return;

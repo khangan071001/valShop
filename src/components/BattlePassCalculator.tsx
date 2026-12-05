@@ -8,8 +8,8 @@ import { battlePassPace } from '@/services/battlePassPace';
 import { useProStore } from '@/services/pro';
 
 /**
- * XP trung bình mỗi trận theo chế độ — CHỈ LÀ ƯỚC TÍNH (Riot không trả XP từng trận qua API).
- * Người dùng chọn mức gần với thực tế của mình (xem màn tổng kết XP sau trận trong game).
+ * Average XP per match by mode — ESTIMATES ONLY (Riot doesn't expose per-match XP via the API).
+ * The user picks the rate closest to their own (see the post-match XP summary in game).
  */
 const PRESETS: { label: string; xp: number }[] = [
   { label: 'Thường / Cạnh tranh', xp: 4000 },
@@ -20,15 +20,15 @@ const PRESETS: { label: string; xp: number }[] = [
 interface Props {
   levelXp: number[];
   level: number;
-  /** XP đã có trong cấp hiện tại. */
+  /** XP already earned in the current level. */
   progress: number;
-  /** Unix ms lúc Act kết thúc (null nếu không biết). */
+  /** Unix ms when the Act ends (null if unknown). */
   endsAt: number | null;
-  /** XP còn nhận được từ nhiệm vụ tuần đang mở chưa xong. */
+  /** XP still obtainable from open, unfinished weekly missions. */
   pendingWeeklyXp: number;
 }
 
-/** "Máy tính Battle Pass" (Pro): còn bao nhiêu XP, mỗi ngày cần bao nhiêu, ước tính số trận/ngày để kịp full. */
+/** "Battle Pass calculator" (Pro): XP remaining, XP needed per day, estimated matches/day to finish in time. */
 export function BattlePassCalculator({ levelXp, level, progress, endsAt, pendingWeeklyXp }: Props) {
   const t = useT();
   const locale = useLocale();
@@ -50,8 +50,8 @@ export function BattlePassCalculator({ levelXp, level, progress, endsAt, pending
   if (level >= maxLevel) return null;
 
   const remaining = Math.max(0, levelXp.slice(level).reduce((s, x) => s + x, 0) - progress);
-  // Nhiệm vụ tuần đang mở đem lại XP "miễn phí" khi chơi — trừ ra để ra phần còn phải cày bằng trận.
-  // eslint-disable-next-line react-hooks/purity -- số ngày còn lại phải tính theo thời điểm hiện tại
+  // Open weekly missions give "free" XP while playing — subtract it to get what must be ground out through matches.
+  // eslint-disable-next-line react-hooks/purity -- days left must be computed from the current time
   const { daysLeft, perDay, afterMissions } = battlePassPace(remaining, pendingWeeklyXp, endsAt, Date.now());
   const xpPerMatch = PRESETS[preset].xp;
   const matchesPerDay = perDay !== null ? perDay / xpPerMatch : null;

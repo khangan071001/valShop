@@ -6,45 +6,45 @@ import { useAuthStore } from '@/store/useAuthStore';
 const DAY_MS = 86_400_000;
 
 export interface AppearanceStat {
-  /** Số lần trong shop hằng ngày (mỗi tài khoản mỗi ngày tính 1 lần). */
+  /** Times in the daily shop (each account counts once per day). */
   daily: number;
-  /** Số lần trong Chợ Đêm. */
+  /** Times in the Night Market. */
   night: number;
-  /** Ngày shop (YYYY-MM-DD) đầu tiên / gần nhất skin xuất hiện. */
+  /** First / most recent shop date (YYYY-MM-DD) the skin appeared. */
   first: string;
   last: string;
-  /** Ngày xuất hiện liền trước `last` (null nếu mới thấy 1 ngày). */
+  /** Appearance date right before `last` (null if only seen on 1 day). */
   prev: string | null;
-  /** Số tài khoản trên máy đã từng được bán skin này. */
+  /** Number of accounts on the device that have been offered this skin. */
   accounts: number;
-  /** Trung bình bao nhiêu ngày skin ra một lần (cần ≥ 2 ngày khác nhau). */
+  /** On average, how many days between appearances (needs ≥ 2 different days). */
   everyDays: number | null;
 }
 
 export interface AppearanceStats {
   bySkin: Map<string, AppearanceStat>;
-  /** Số ngày shop khác nhau đã lưu (gộp mọi tài khoản). */
+  /** Number of distinct shop days saved (across all accounts). */
   trackedDays: number;
-  /** Ngày đầu tiên có dữ liệu. */
+  /** First day with data. */
   since: string | null;
 }
 
-/** Huy hiệu cho skin đang bán hôm nay: lần đầu thấy, hoặc lâu lắm mới ra lại. Null nếu không đáng chú ý. */
+/** Badge for a skin on sale today: first time seen, or back after a long time. Null if not noteworthy. */
 export function appearanceBadge(
   stats: AppearanceStats,
   levelUuid: string,
   today: string,
 ): { kind: 'new' } | { kind: 'return'; days: number } | null {
   const s = stats.bySkin.get(levelUuid);
-  // Cần đủ lịch sử để "lần đầu" có ý nghĩa (người mới cài thì skin nào cũng là lần đầu).
+  // Need enough history for "first time" to mean something (for a fresh install every skin is a first).
   if (!s) return null;
-  // Đã từng gặp ở Chợ Đêm thì không còn là "lần đầu thấy".
+  // Already seen in the Night Market → no longer "first time seen".
   if (!s.prev) return stats.trackedDays >= 7 && s.last === today && s.night === 0 ? { kind: 'new' } : null;
   const days = Math.round((Date.parse(today) - Date.parse(s.prev)) / DAY_MS);
   return days >= 60 ? { kind: 'return', days } : null;
 }
 
-/** Phần tính toán thuần (để test): lịch sử shop của từng tài khoản (mới nhất trước) → thống kê. */
+/** Pure computation (for tests): each account's shop history (newest first) → stats. */
 export function buildAppearanceStats(histories: Record<string, ShopSnapshot[]>): AppearanceStats {
   type Raw = { daily: number; night: number; days: Set<string>; nightDays: Set<string>; accounts: Set<string> };
   const raw = new Map<string, Raw>();
@@ -56,7 +56,7 @@ export function buildAppearanceStats(histories: Record<string, ShopSnapshot[]>):
     return s;
   };
   for (const [id, history] of Object.entries(histories)) {
-    // Cũ → mới, để biết một thẻ Chợ Đêm đã có từ ngày trước chưa (một đợt Chợ Đêm kéo dài nhiều ngày = 1 lần).
+    // Old → new, to know whether a Night Market card was already there on a previous day (one Night Market spanning several days = 1 time).
     let prevNight = new Set<string>();
     for (const snap of [...history].reverse()) {
       allDays.add(snap.date);
@@ -77,12 +77,12 @@ export function buildAppearanceStats(histories: Record<string, ShopSnapshot[]>):
 
   const bySkin = new Map<string, AppearanceStat>();
   for (const [levelUuid, s] of raw) {
-    // Lần đầu / gần nhất: tính cả Chợ Đêm (vd. "đang bán hôm nay" khi skin đang ở Chợ Đêm).
+    // First / most recent: includes the Night Market (e.g. "on sale today" when the skin is in the Night Market).
     const seen = [...new Set([...s.days, ...s.nightDays])].sort();
     const first = seen[0];
     const last = seen[seen.length - 1];
-    // "Bao lâu ra lại" / huy hiệu "lâu mới ra lại" chỉ xét shop hằng ngày (Chợ Đêm kéo dài nhiều ngày làm sai nhịp);
-    // skin chỉ từng gặp ở Chợ Đêm thì dùng ngày Chợ Đêm.
+    // "How often it returns" / the "back after a long time" badge only consider the daily shop (the multi-day Night Market skews the rhythm);
+    // skins only ever seen in the Night Market use the Night Market dates.
     const days = [...(s.days.size > 0 ? s.days : s.nightDays)].sort();
     const everyDays =
       days.length >= 2
@@ -97,7 +97,7 @@ export function buildAppearanceStats(histories: Record<string, ShopSnapshot[]>):
 
 let lastStats: { lists: (readonly [string, ShopSnapshot[]])[]; result: AppearanceStats } | null = null;
 
-/** Các tab đang mở cùng tính thống kê này: dữ liệu không đổi (cùng mảng đã parse) → dùng lại kết quả trước. */
+/** Open tabs computing these stats together: data unchanged (same parsed array) → reuse the previous result. */
 function statsForAccounts(ids: string[]): AppearanceStats {
   const lists = ids.map((id) => [id, readHistory(id)] as const);
   const last = lastStats;
@@ -114,13 +114,13 @@ function statsForAccounts(ids: string[]): AppearanceStats {
 }
 
 /**
- * Thống kê skin xuất hiện trong shop hằng ngày + Chợ Đêm, gộp lịch sử của MỌI tài khoản trên máy.
- * Chỉ là số liệu đã thấy — shop của Riot ngẫu nhiên nên không dùng để dự đoán.
+ * Stats of skins appearing in the daily shop + Night Market, combining the history of ALL accounts on the device.
+ * Just observed numbers — Riot's shop is random, so this is not for predictions.
  */
 export function useAppearanceStats(): AppearanceStats {
   const accounts = useAuthStore((s) => s.accounts);
   const puuid = useAuthStore((s) => s.puuid);
-  // Lịch sử tài khoản đang dùng thay đổi (vừa tải shop) → tính lại.
+  // Active account's history changed (shop just loaded) → recompute.
   const active = useShopHistory(puuid);
 
   return useMemo(() => {

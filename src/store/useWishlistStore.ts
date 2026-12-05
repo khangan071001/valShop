@@ -4,15 +4,15 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { mmkvStateStorage } from '@/services/storage';
 
 interface WishlistState {
-  /** UUID cấp 1 của skin (levels[0].uuid) — cùng định dạng với Storefront của Riot. */
+  /** Skin's level-1 UUID (levels[0].uuid) — same format as Riot's Storefront. */
   skinLevelUuids: string[];
-  /** Bật thông báo 7h sáng khi shop có skin trong Wishlist (Phase 4). */
+  /** Enable the 7 AM notification when the shop has a Wishlist skin (Phase 4). */
   notificationsEnabled: boolean;
-  /** Báo khi Chợ Đêm mở (mỗi đợt một lần). */
+  /** Notify when the Night Market opens (once per event). */
   nightMarketAlert: boolean;
-  /** Báo khi có Bundle (gói nổi bật) mới. */
+  /** Notify when there's a new Bundle (featured bundle). */
   bundleAlert: boolean;
-  /** Pro: nhắc bundle/Chợ Đêm sắp hết, nhiệm vụ tuần chưa xong, Act sắp kết thúc. */
+  /** Pro: reminders for an ending bundle/Night Market, unfinished weekly missions, Act ending soon. */
   smartReminders: boolean;
   toggle: (skinLevelUuid: string) => void;
   remove: (skinLevelUuid: string) => void;
@@ -66,14 +66,14 @@ export const useWishlistStore = create<WishlistState>()(
   ),
 );
 
-/** Selector tiện dụng: skin có nằm trong Wishlist không. */
+/** Convenience selector: whether a skin is in the Wishlist. */
 export const useIsWishlisted = (skinLevelUuid: string) =>
   useWishlistStore((state) => state.skinLevelUuids.includes(skinLevelUuid));
 
-/** Có bật ít nhất một loại thông báo shop không (Wishlist / Chợ Đêm / Bundle). */
+/** Whether at least one kind of shop notification is enabled (Wishlist / Night Market / Bundle). */
 export const anyShopAlertEnabled = (
   s: Pick<WishlistState, 'notificationsEnabled' | 'nightMarketAlert' | 'bundleAlert' | 'smartReminders'>,
 ) => s.notificationsEnabled || s.nightMarketAlert || s.bundleAlert || s.smartReminders;
 
-/** Đọc Wishlist ngoài React (dùng cho tác vụ nền ở Phase 4). */
+/** Read the Wishlist outside React (used by the background task in Phase 4). */
 export const getWishlistSnapshot = () => useWishlistStore.getState().skinLevelUuids;

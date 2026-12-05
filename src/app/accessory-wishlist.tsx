@@ -60,7 +60,7 @@ function Content() {
   const [tab, setTab] = useState<Kind>('buddy');
   const [query, setQuery] = useState('');
 
-  // Toàn bộ phụ kiện có thể mua (bỏ món ẩn — chỉ nhận qua sự kiện / Battle Pass).
+  // All purchasable accessories (skip hidden items — only obtainable via events / Battle Pass).
   const all = useMemo<Item[]>(() => {
     if (!index) return [];
     const out: Item[] = [];

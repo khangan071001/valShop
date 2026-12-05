@@ -11,9 +11,9 @@ import type { IndexedSkin } from '@/types/valorant';
 interface Props {
   skin: IndexedSkin;
   skinLevelUuid: string;
-  /** Giá VP (Phase 3 — Storefront). */
+  /** VP price (Phase 3 — Storefront). */
   price?: number;
-  /** Đã sở hữu — hiện nhãn ĐÃ CÓ thay cho nút Wishlist. */
+  /** Owned — show the OWNED label instead of the Wishlist button. */
   owned?: boolean;
   onPress?: () => void;
 }
@@ -49,7 +49,7 @@ function SkinCardBase({ skin, skinLevelUuid, price, owned, onPress }: Props) {
         source={image ?? undefined}
         style={styles.image}
         contentFit="contain"
-        // Không fade: FlashList tái sử dụng ô khi cuộn, fade lại mỗi lần sẽ tốn khung hình trên Android.
+        // No fade: FlashList recycles cells while scrolling, re-fading each time would cost frames on Android.
         transition={0}
         recyclingKey={skinLevelUuid}
         cachePolicy="memory-disk"

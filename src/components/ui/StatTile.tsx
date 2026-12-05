@@ -5,13 +5,13 @@ import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 interface Props {
   label: string;
   value: string;
-  /** Màu số (vd. xanh khi tốt, đỏ khi kém). Mặc định trắng ngà. */
+  /** Number color (e.g. green when good, red when bad). Defaults to ivory white. */
   color?: string;
-  /** Dòng phụ nhỏ dưới nhãn. */
+  /** Small secondary line below the label. */
   hint?: string;
 }
 
-/** Thẻ số lớn + nhãn nhỏ, dùng cho thống kê (tỉ lệ thắng, K/D, số trận...). */
+/** Big number + small label tile, used for stats (win rate, K/D, match count...). */
 export function StatTile({ label, value, color, hint }: Props) {
   return (
     <View style={styles.tile}>

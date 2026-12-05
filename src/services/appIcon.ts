@@ -1,6 +1,6 @@
 /**
- * Icon app thay thế (Pro). Tên phải khớp app.json (plugin expo-alternate-app-icons) và
- * scripts/make_icon.py (VARIANTS). `null` = icon mặc định.
+ * Alternate app icons (Pro). Names must match app.json (expo-alternate-app-icons plugin) and
+ * scripts/make_icon.py (VARIANTS). `null` = default icon.
  */
 export const ALT_ICONS: { id: string | null; name: string; thumb: number }[] = [
   { id: null, name: 'Mặc định', thumb: require('../../assets/images/alt-icons/default-thumb.png') },
@@ -13,7 +13,7 @@ export const ALT_ICONS: { id: string | null; name: string; thumb: number }[] = [
 
 type Lib = typeof import('expo-alternate-app-icons');
 
-/** Nạp lười: bản web hoặc bản build chưa có module native thì coi như không hỗ trợ. */
+/** Lazy load: web builds or builds without the native module are treated as unsupported. */
 function lib(): Lib | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -40,7 +40,7 @@ export async function setAppIcon(id: string | null): Promise<void> {
   await l.setAlternateAppIcon(id);
 }
 
-/** Mất quyền Pro → về icon mặc định (bỏ qua lỗi). */
+/** Lost Pro → revert to the default icon (ignore errors). */
 export function resetAppIconQuietly(): void {
   const l = lib();
   if (!l || l.getAppIconName() === null) return;

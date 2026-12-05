@@ -7,7 +7,7 @@ import { useT } from '@/i18n';
 import { FREE_ACCOUNT_LIMIT, useProStore } from '@/services/pro';
 import { useAuthStore } from '@/store/useAuthStore';
 
-/** Thanh chuyển nhanh giữa các tài khoản Riot đã đăng nhập + nút thêm tài khoản. */
+/** Quick switcher between logged-in Riot accounts + add-account button. */
 export function AccountSwitcher() {
   const t = useT();
   const accounts = useAuthStore((s) => s.accounts);
@@ -15,8 +15,8 @@ export function AccountSwitcher() {
   const switchAccount = useAuthStore((s) => s.switchAccount);
   const isPro = useProStore((s) => s.isPro);
   const all = Object.values(accounts).sort((a, b) => a.addedAt - b.addedAt);
-  // Hết Pro (hoàn tiền…) mà còn > FREE_ACCOUNT_LIMIT tài khoản: chỉ dùng được các tài khoản thêm sớm nhất,
-  // các tài khoản còn lại vẫn được giữ (có Pro lại là dùng tiếp).
+  // Pro expired (refund…) with > FREE_ACCOUNT_LIMIT accounts: only the earliest-added accounts are usable,
+  // the remaining accounts are kept (usable again once Pro is back).
   const list = isPro ? all : all.slice(0, FREE_ACCOUNT_LIMIT);
   const lockedCount = all.length - list.length;
   const activeAllowed = list.some((a) => a.puuid === activePuuid);

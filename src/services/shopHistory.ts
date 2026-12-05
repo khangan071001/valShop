@@ -8,11 +8,11 @@ import { updateShopWidget } from '@/services/widgetSync';
 import { getAuthSnapshot } from '@/store/useAuthStore';
 import type { StorefrontResponse } from '@/types/riot';
 
-/** Giữ tối đa ~1 năm lịch sử cho mỗi tài khoản. */
+/** Keep at most ~1 year of history per account. */
 const MAX_DAYS = 366;
 
 export interface ShopSnapshot {
-  /** Ngày shop theo UTC (YYYY-MM-DD) — shop đổi lúc 00:00 UTC = 07:00 giờ Việt Nam. */
+  /** Shop date in UTC (YYYY-MM-DD) — the shop resets at 00:00 UTC = 07:00 Vietnam time. */
   date: string;
   fetchedAt: number;
   offers: { levelUuid: string; price: number }[];
@@ -24,12 +24,12 @@ export type ShopHistory = Record<string, ShopSnapshot>;
 
 const historyKey = (puuid: string) => `history:${puuid}`;
 
-/** Ngày shop hiện tại (UTC). */
+/** Current shop date (UTC). */
 /**
- * Giờ đổi shop (00:00 UTC) + `minutesAfter`, theo GIỜ CỦA MÁY ("07:05" ở Việt Nam, "19:05" ở New York…).
+ * Shop reset time (00:00 UTC) + `minutesAfter`, in the DEVICE'S LOCAL TIME ("07:05" in Vietnam, "19:05" in New York…).
  */
 export function shopResetLocalTime(minutesAfter = 0): string {
-  // Lấy mốc của HÔM NAY (không phải một ngày cố định) để tính đúng giờ mùa hè (DST) ở nơi có đổi giờ.
+  // Use TODAY's reference point (not a fixed date) to handle daylight saving time (DST) correctly where clocks change.
   const d = new Date();
   d.setUTCHours(0, minutesAfter, 0, 0);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -40,8 +40,8 @@ export function shopDateKey(now = Date.now()): string {
 }
 
 /**
- * Ngày của shop ĐANG BÁN (UTC), suy ra từ thời điểm reset kế tiếp trừ 24h — đúng cả khi máy chủ Riot
- * xoay shop trễ vài giây sau 00:00 UTC (lúc đó vẫn là shop của hôm qua).
+ * Date of the shop CURRENTLY ON SALE (UTC), derived from the next reset time minus 24h — correct even when Riot's servers
+ * rotate the shop a few seconds after 00:00 UTC (at that moment it's still yesterday's shop).
  */
 export function storeShopDate(store: StorefrontResponse, fetchedAt: number): string {
   const nextReset = fetchedAt + store.SkinsPanelLayout.SingleItemOffersRemainingDurationInSeconds * 1000;
@@ -70,11 +70,11 @@ export function toSnapshot(store: StorefrontResponse, fetchedAt: number): ShopSn
 }
 
 export function saveSnapshot(puuid: string, snapshot: ShopSnapshot): void {
-  // Tài khoản đã đăng xuất trong lúc đang tải shop → không ghi lại lịch sử vừa bị xóa.
+  // Account signed out while the shop was loading → don't rewrite the history that was just deleted.
   if (!getAuthSnapshot().accounts[puuid]) return;
   const key = historyKey(puuid);
   const history = readJSON<ShopHistory>(appStorage, key) ?? {};
-  // Shop hôm nay đã lưu y hệt (mở app nhiều lần trong ngày) → không ghi lại, khỏi đánh thức mọi màn đang nghe lịch sử.
+  // Today's shop already saved identically (app opened several times a day) → don't rewrite, to avoid waking every screen listening to history.
   const prev = history[snapshot.date];
   if (prev && JSON.stringify({ ...prev, fetchedAt: 0 }) === JSON.stringify({ ...snapshot, fetchedAt: 0 })) return;
   history[snapshot.date] = snapshot;
@@ -87,13 +87,13 @@ export function clearHistory(puuid: string): void {
   appStorage.remove(historyKey(puuid));
 }
 
-/** Request Storefront đang chạy theo tài khoản: các lời gọi trùng lúc dùng chung một request. */
+/** In-flight Storefront requests per account: concurrent calls share a single request. */
 const inflight = new Map<string, Promise<StorefrontResponse>>();
 
 /**
- * Tải Storefront và tự động lưu snapshot của ngày hôm nay.
- * Dùng chung cho màn hình Shop và tác vụ nền. Màn Shop và kiểm tra thông báo gọi cùng lúc khi mở app
- * → chỉ gửi MỘT request tới Riot.
+ * Fetch the Storefront and automatically save today's snapshot.
+ * Shared by the Shop screen and the background task. The Shop screen and the notification check fire together on app launch
+ * → only ONE request is sent to Riot.
  */
 export function fetchAndRecordStorefront(puuid?: string): Promise<StorefrontResponse> {
   const id = puuid ?? getAuthSnapshot().activePuuid ?? undefined;
@@ -108,8 +108,8 @@ export function fetchAndRecordStorefront(puuid?: string): Promise<StorefrontResp
 type StorefrontListener = (puuid: string, store: StorefrontResponse) => void;
 const storefrontListeners = new Set<StorefrontListener>();
 /**
- * Báo mỗi lần tải được shop (kể cả từ lần kiểm tra thông báo khi mở / quay lại app) — để màn Shop dùng luôn shop mới
- * thay vì vẫn hiện shop cũ trong khi widget đã đổi sang shop mới.
+ * Fires every time a shop is fetched (including from the notification check on opening / returning to the app) — so the Shop screen uses the new shop right away
+ * instead of still showing the old shop while the widget has already switched to the new one.
  */
 export function onStorefrontFetched(listener: StorefrontListener): () => void {
   storefrontListeners.add(listener);
@@ -132,9 +132,9 @@ async function loadStorefront(id: string | undefined): Promise<StorefrontRespons
 }
 
 /**
- * Bản đã parse gần nhất của mỗi khóa lịch sử. Lịch sử tới ~366 ngày được nhiều màn đọc cùng lúc
- * (Shop, Chợ Đêm, Yêu thích, thống kê…) → parse MỘT lần cho mỗi nội dung, các nơi khác dùng chung.
- * Mảng trả về dùng chung — KHÔNG sửa trực tiếp (copy trước khi sort/reverse).
+ * Most recently parsed copy of each history key. History of up to ~366 days is read by many screens at once
+ * (Shop, Night Market, Wishlist, stats…) → parse ONCE per content, other callers share it.
+ * The returned array is shared — do NOT mutate it directly (copy before sort/reverse).
  */
 const parsed = new Map<string, { raw: string; list: ShopSnapshot[] }>();
 const EMPTY: ShopSnapshot[] = [];
@@ -145,7 +145,7 @@ function parseHistory(key: string, raw: string | undefined): ShopSnapshot[] {
   if (hit && hit.raw === raw) return hit.list;
   let list: ShopSnapshot[];
   try {
-    // Bỏ bản ghi hỏng (thiếu ngày / danh sách skin) để các màn đọc lịch sử không lỗi.
+    // Drop corrupted records (missing date / skin list) so screens reading history don't crash.
     list = Object.values(JSON.parse(raw) as ShopHistory)
       .filter((s) => !!s && typeof s.date === 'string' && Array.isArray(s.offers))
       .sort((a, b) => b.date.localeCompare(a.date));
@@ -156,13 +156,13 @@ function parseHistory(key: string, raw: string | undefined): ShopSnapshot[] {
   return list;
 }
 
-/** Đọc lịch sử (ngoài React) — dùng cho thống kê và widget. */
+/** Read history (outside React) — used for stats and widgets. */
 export function readHistory(puuid: string): ShopSnapshot[] {
   const key = historyKey(puuid);
   return parseHistory(key, appStorage.getString(key));
 }
 
-/** Danh sách snapshot (mới nhất trước), tự cập nhật khi MMKV thay đổi. */
+/** List of snapshots (newest first), auto-updates when MMKV changes. */
 export function useShopHistory(puuid: string | null): ShopSnapshot[] {
   const key = historyKey(puuid ?? '_');
   const [raw] = useMMKVString(key, appStorage);

@@ -6,8 +6,8 @@ import { daysUntil, formatNewsDate, useNightMarketNews } from '@/services/riotNe
 import { shopDateKey } from '@/services/shopHistory';
 
 /**
- * Thẻ "Riot đã công bố Chợ Đêm" ở tab Chợ Đêm (khi đang đóng): ngày dự kiến + số ngày còn lại + link bài viết.
- * Ẩn khi chưa có bài công bố, hoặc đợt trong bài đã kết thúc.
+ * "Riot announced the Night Market" card on the Night Market tab (while closed): expected date + days remaining + article link.
+ * Hidden when there's no announcement post, or the period in the post has already ended.
  */
 export function NightMarketNewsCard() {
   const t = useT();
@@ -18,7 +18,7 @@ export function NightMarketNewsCard() {
 
   const start = news.startsAt;
   const end = news.endsAt;
-  // Đợt đã qua (hết ngày đóng, hoặc không có ngày đóng mà ngày mở đã qua hơn 30 ngày) → không hiện nữa.
+  // Period is over (past the end date, or no end date and the start date is more than 30 days ago) → stop showing.
   if (end !== null && daysUntil(end, today) < 0) return null;
   if (start !== null && end === null && daysUntil(start, today) < -30) return null;
 

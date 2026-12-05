@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Type } from '@/constants/theme';
 
-/** Tiêu đề mục: nhãn in hoa giãn chữ bên trái, nội dung tùy chọn bên phải. */
+/** Section header: letter-spaced uppercase label on the left, optional content on the right. */
 export function SectionHeader({ label, right }: { label: string; right?: ReactNode }) {
   return (
     <View style={styles.row}>

@@ -6,8 +6,8 @@ import { AndroidRankWidget, RANK_WIDGET_NAME, readRankWidgetProps } from '@/widg
 import { AndroidShopWidget, readAndroidWidgetProps } from '@/widgets/AndroidShopWidget';
 
 /**
- * Android gọi tác vụ này (kể cả khi app đang tắt) để vẽ widget: lúc thêm widget, đổi kích thước,
- * và định kỳ mỗi 30 phút — để widget Shop tự chuyển sang "Mở app để làm mới" khi đã qua giờ đổi shop.
+ * Android calls this task (even when the app is closed) to draw the widget: when a widget is added, resized,
+ * and periodically every 30 minutes — so the Shop widget switches to "Open the app to refresh" after the shop reset.
  */
 if (Platform.OS === 'android') {
   registerWidgetTaskHandler(async ({ widgetInfo, widgetAction, renderWidget }) => {

@@ -2,18 +2,18 @@ import type { AssetIndex } from '@/services/assetMapper';
 import { getCurrentActUuid } from '@/services/assetMapper';
 import type { ContractsResponse } from '@/types/riot';
 
-/** Tóm tắt Battle Pass của Act hiện tại — dùng chung cho màn Battle Pass và widget. */
+/** Battle Pass summary for the current Act — shared by the Battle Pass screen and the widget. */
 export interface BattlePassSnapshot {
   level: number;
   maxLevel: number;
-  /** XP đã có trong cấp hiện tại / XP cần để lên cấp kế. */
+  /** XP earned in the current level / XP needed to reach the next level. */
   progress: number;
   needed: number;
-  /** Tổng XP còn thiếu để hoàn thành Battle Pass. */
+  /** Total XP still needed to complete the Battle Pass. */
   remainingXp: number;
-  /** Unix ms lúc Act kết thúc (null nếu không biết). */
+  /** Unix ms when the Act ends (null if unknown). */
   endsAt: number | null;
-  /** XP còn nhận được từ nhiệm vụ tuần đang mở chưa xong. */
+  /** XP still obtainable from open, unfinished weekly missions. */
   pendingWeeklyXp: number;
   weeklyDone: number;
   weeklyTotal: number;

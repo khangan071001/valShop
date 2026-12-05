@@ -29,10 +29,10 @@ interface Row {
   searchText: string;
 }
 
-/** Một Collator dùng chung: nhanh hơn nhiều so với gọi localeCompare ~1.400×log lần trên Hermes/Android. */
+/** One shared Collator: much faster than calling localeCompare ~1,400×log times on Hermes/Android. */
 const collator = new Intl.Collator(undefined, { sensitivity: 'base' });
 
-/** Bỏ dấu tiếng Việt để tìm kiếm không phân biệt dấu. */
+/** Strip Vietnamese diacritics for accent-insensitive search. */
 function normalize(text: string) {
   return text
     .normalize('NFD')
@@ -42,7 +42,7 @@ function normalize(text: string) {
     .toLowerCase();
 }
 
-/** Thẻ bộ lọc đang bật — bấm để bỏ. */
+/** Active filter chip — tap to remove. */
 function ActivePill({
   label,
   color,
@@ -80,8 +80,8 @@ export default function ArsenalScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const deferredQuery = useDeferredValue(query);
 
-  // Mở từ Profile › Bộ sưu tập: /arsenal?owned=1&ts=… — `ts` đổi mỗi lần bấm nên bấm lại sau khi đã bỏ bộ lọc
-  // vẫn bật lại "Đã có" (cập nhật ngay khi param đổi, không cần effect).
+  // Opened from Profile › Collection: /arsenal?owned=1&ts=… — `ts` changes on every tap, so tapping again after clearing the filter
+  // re-enables "Owned" (updated as soon as the param changes, no effect needed).
   const ownedRequest = params.owned === '1' ? (params.ts ?? '1') : undefined;
   const [lastOwnedRequest, setLastOwnedRequest] = useState(ownedRequest);
   if (ownedRequest !== lastOwnedRequest) {
@@ -98,7 +98,7 @@ export default function ArsenalScreen() {
     );
   }, [index]);
 
-  // Chỉ hiển thị skin có bậc hiếm (loại skin mặc định & "Skin Yêu Thích Ngẫu Nhiên").
+  // Only show skins with a rarity tier (excludes default skins & "Random Favorite Skin").
   const allRows = useMemo<Row[]>(() => {
     if (!index) return [];
     return Object.entries(index.skinsByLevel)
@@ -111,7 +111,7 @@ export default function ArsenalScreen() {
       .sort((a, b) => collator.compare(a.skin.displayName, b.skin.displayName));
   }, [index]);
 
-  /** Hàm lọc dùng chung cho lưới và cho số đếm trong bảng bộ lọc. */
+  /** Shared filter function for the grid and for the counts in the filter sheet. */
   const makeMatcher = useCallback(
     (f: ArsenalFilters, query: string) => {
       const q = normalize(query.trim());
@@ -130,9 +130,9 @@ export default function ArsenalScreen() {
     const matched = allRows.filter(makeMatcher(filters, deferredQuery));
     const filtering = countActiveFilters({ ...filters, owned: ownedReady ? filters.owned : 'all' }) > 0;
     if (!filtering) return matched;
-    // Đang lọc: xếp theo giá trị cao → thấp. Riot đã bỏ API bảng giá (/store/v1/offers trả 404) nên giá trị
-    // suy từ bậc hiếm (Ultra > Exclusive > Premium > Deluxe > Select); cùng bậc thì vũ khí cận chiến
-    // (giá gấp đôi súng cùng bậc) đứng trước. Còn lại giữ thứ tự A→Z.
+    // While filtering: sort by value high → low. Riot removed the price list API (/store/v1/offers returns 404), so value
+    // is derived from rarity tier (Ultra > Exclusive > Premium > Deluxe > Select); within the same tier, melee weapons
+    // (twice the price of guns in the same tier) come first. Otherwise keep A→Z order.
     const rank = (r: Row) => (getTierMeta(r.skin.contentTierUuid)?.rank ?? -1) * 2 + (r.skin.weaponCategory === 'Melee' ? 1 : 0);
     return matched.sort((a, b) => rank(b) - rank(a));
   }, [allRows, makeMatcher, filters, deferredQuery, ownedReady]);
@@ -147,9 +147,9 @@ export default function ArsenalScreen() {
     [allRows, makeMatcher, deferredQuery],
   );
 
-  // Áp dụng bộ lọc ở mức ưu tiên thấp: bảng đóng mượt trước, lưới cập nhật ngay sau.
+  // Apply filters at low priority: the sheet closes smoothly first, the grid updates right after.
   const applyFilters = useCallback((f: ArsenalFilters) => {
-    // Đóng bảng mà không đổi gì → giữ nguyên object cũ, lưới không phải lọc/vẽ lại.
+    // Sheet closed without changes → keep the old object, the grid doesn't have to refilter/redraw.
     startTransition(() =>
       setFilters((prev) =>
         prev.owned === f.owned &&
@@ -166,7 +166,7 @@ export default function ArsenalScreen() {
     [allRows, ownedReady, ownedLevels],
   );
 
-  // Bộ lọc "sở hữu" chỉ có nghĩa khi đã có dữ liệu sở hữu.
+  // The "owned" filter only makes sense once ownership data is available.
   const effectiveOwned = ownedReady ? filters.owned : 'all';
   const activeCount = countActiveFilters({ ...filters, owned: effectiveOwned });
   const tierMeta = TIERS.find((x) => x.uuid === filters.tierUuid);
@@ -294,7 +294,7 @@ export default function ArsenalScreen() {
         )}
       </View>
 
-      {/* FlashList tái sử dụng view khi cuộn → mượt với ~1.400 skin, nhất là trên Android. */}
+      {/* FlashList recycles views while scrolling → smooth with ~1,400 skins, especially on Android. */}
       <FlashList
         data={rows}
         keyExtractor={(item) => item.levelUuid}
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
   pillX: { fontSize: 11, fontWeight: '900' },
   clearAll: { color: Colors.textMuted, fontSize: 13, fontWeight: '700', textDecorationLine: 'underline', marginLeft: 4 },
   pressed: { opacity: 0.7 },
-  // FlashList không hỗ trợ gap → khoảng cách lưới tạo bằng padding của từng ô.
+  // FlashList doesn't support gap → grid spacing is made with each cell's padding.
   list: { paddingHorizontal: Spacing.lg - Spacing.md / 2, paddingTop: Spacing.lg, paddingBottom: Spacing.xxl * 3 },
   cell: { flex: 1, paddingHorizontal: Spacing.md / 2, paddingBottom: Spacing.md },
   stateText: { color: Colors.textMuted, fontSize: 15, textAlign: 'center' },

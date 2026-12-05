@@ -13,7 +13,7 @@ interface Achievement {
   id: string;
   icon: string;
   title: string;
-  /** Tiến độ hiện tại / mục tiêu. */
+  /** Current progress / target. */
   have: number;
   need: number;
 }
@@ -32,7 +32,7 @@ function AchievementChip({ a }: { a: Achievement }) {
   );
 }
 
-/** Thẻ "Chuỗi ngày" ở Hồ sơ: số ngày liên tiếp mở app + thành tích tính từ dữ liệu sẵn có trên máy. */
+/** "Streak" card in Profile: consecutive days the app was opened + achievements computed from on-device data. */
 function StreakCardBase() {
   const t = useT();
   const streak = useStreak();

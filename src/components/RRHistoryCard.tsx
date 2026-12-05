@@ -13,8 +13,8 @@ import { useRRHistory } from '@/services/riotQueries';
 const CHART_HEIGHT = 96;
 
 /**
- * Biểu đồ cột RR từng trận xếp hạng (cũ → mới, trái → phải): cột xanh = tăng, đỏ = giảm,
- * cột xám = trận phân hạng. Tổng RR và số trận lên/xuống ở trên.
+ * Bar chart of RR per ranked match (old → new, left → right): green bar = gain, red = loss,
+ * grey bar = placement match. Total RR and the number of up/down matches are shown above.
  */
 export function RRHistoryCard() {
   const t = useT();

@@ -21,7 +21,7 @@ import { AssetLoadError, useAssetLoadFailed } from '@/components/AssetLoadError'
 interface FavoriteRow {
   levelUuid: string;
   skin: IndexedSkin;
-  /** Ngày (YYYY-MM-DD) gần nhất skin xuất hiện trong shop của tài khoản đang dùng. */
+  /** Most recent date (YYYY-MM-DD) the skin appeared in the active account's shop. */
   lastSeen: string | null;
   timesSeen: number;
 }
@@ -36,8 +36,8 @@ const FILTERS: [OwnedFilter, string][] = [
 ];
 
 /**
- * Tab "Yêu thích": các skin trong Wishlist (dùng chung mọi tài khoản), kèm lần cuối xuất hiện trong shop
- * (từ lịch sử đã lưu) và trạng thái sở hữu của tài khoản đang dùng. Không cần đăng nhập để xem/sửa danh sách.
+ * "Wishlist" tab: skins in the Wishlist (shared across all accounts), with the last time they appeared in the shop
+ * (from saved history) and the active account's ownership status. No sign-in needed to view/edit the list.
  */
 export default function FavoritesScreen() {
   const t = useT();
@@ -64,7 +64,7 @@ export default function FavoritesScreen() {
         });
       }
     }
-    // Mới thêm vào Wishlist hiện trước.
+    // Most recently added to the Wishlist shown first.
     return [...wishlist]
       .reverse()
       .map((levelUuid) => {
@@ -93,7 +93,7 @@ export default function FavoritesScreen() {
     return { all: rows.length, owned, missing: rows.length - owned };
   }, [rows, ownedReady, ownedLevels]);
 
-  // Chưa có dữ liệu sở hữu (chưa đăng nhập) → luôn hiện tất cả.
+  // No ownership data yet (not signed in) → always show everything.
   const activeFilter: OwnedFilter = ownedReady ? filter : 'all';
   const visible = useMemo(
     () =>
@@ -115,7 +115,7 @@ export default function FavoritesScreen() {
     [t, today],
   );
 
-  /** Pro: số lần ra (gồm Chợ Đêm, mọi tài khoản), tần suất trung bình. */
+  /** Pro: number of appearances (including Night Market, all accounts), average frequency. */
   const statLabel = useCallback(
     (stat: AppearanceStat | undefined) => {
       if (!stat) return t('Chưa ra lần nào trong {n} ngày đã lưu', { n: stats.trackedDays });
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
   filterText: { color: Colors.textMuted, fontSize: 12, fontWeight: '700' },
   filterTextActive: { color: Colors.accent },
   filterEmpty: { color: Colors.textMuted, textAlign: 'center', marginTop: Spacing.xxl, fontSize: 14 },
-  // FlashList không hỗ trợ gap → khoảng cách lưới bằng padding của từng ô (giống Kho skin).
+  // FlashList doesn't support gap → grid spacing via each cell's padding (same as Arsenal).
   list: { paddingHorizontal: Spacing.lg - Spacing.md / 2, paddingTop: Spacing.lg, paddingBottom: Spacing.xxl * 3 },
   cell: { flex: 1, paddingHorizontal: Spacing.md / 2, paddingBottom: Spacing.lg, gap: 6 },
   seen: { color: Colors.textMuted, fontSize: 12, paddingHorizontal: 2 },

@@ -6,7 +6,7 @@ import { appStorage, readJSON, writeJSON } from '@/services/storage';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { MatchDetailsResponse, MatchHistoryResponse } from '@/types/riot';
 
-/** Bản tóm tắt nhẹ của một trận (chi tiết gốc của Riot rất nặng nên không lưu). */
+/** Lightweight summary of a match (Riot's raw details are very heavy so they aren't stored). */
 export interface MatchSummary {
   matchId: string;
   startedAt: number;
@@ -19,11 +19,11 @@ export interface MatchSummary {
   assists: number;
   score: number;
   rounds: number;
-  /** null = không có thắng/thua theo đội (Đấu Tử Chiến). */
+  /** null = no team win/loss (Deathmatch). */
   result: 'win' | 'loss' | 'draw' | null;
   teamRounds: number | null;
   enemyRounds: number | null;
-  /** Hạng trong trận theo điểm chiến đấu (1 = MVP). */
+  /** Placement in the match by combat score (1 = MVP). */
   placement: number;
   playerCount: number;
 }
@@ -46,7 +46,7 @@ export const QUEUE_LABEL: Record<string, string> = {
 const summaryKey = (puuid: string, matchId: string) => `match:${puuid}:${matchId}`;
 
 export function summarizeMatch(details: MatchDetailsResponse, puuid: string): MatchSummary | null {
-  // Riot đôi khi trả dữ liệu trận thiếu (trận bị hủy, đang xử lý) → không crash.
+  // Riot sometimes returns incomplete match data (cancelled, still processing) → don't crash.
   const players = details.players ?? [];
   const me = players.find((p) => p.subject === puuid);
   if (!me || !details.matchInfo) return null;
@@ -56,7 +56,7 @@ export function summarizeMatch(details: MatchDetailsResponse, puuid: string): Ma
 
   let result: MatchSummary['result'] = null;
   if (isTeamGame) {
-    // Xét cờ thắng của Riot trước: trận đầu hàng có thể kết thúc khi tỉ số đang hòa.
+    // Check Riot's win flag first: a surrendered match can end while the score is tied.
     result = myTeam.won ? 'win' : enemy.won ? 'loss' : 'draw';
   }
 
@@ -82,7 +82,7 @@ export function summarizeMatch(details: MatchDetailsResponse, puuid: string): Ma
   };
 }
 
-/** Lấy tóm tắt trận: dùng cache MMKV nếu có (trận đã kết thúc không đổi), nếu không thì gọi API. */
+/** Get a match summary: use the MMKV cache if present (finished matches never change), otherwise call the API. */
 async function getMatchSummary(puuid: string, matchId: string): Promise<MatchSummary | null> {
   const cached = readJSON<MatchSummary>(appStorage, summaryKey(puuid, matchId));
   if (cached) return cached;
@@ -92,7 +92,7 @@ async function getMatchSummary(puuid: string, matchId: string): Promise<MatchSum
   return summary;
 }
 
-/** Danh sách trận gần đây + chi tiết từng trận (tải song song, giới hạn số trận để tránh rate-limit). */
+/** Recent matches + details of each (loaded in parallel, number of matches capped to avoid rate limits). */
 export function useRecentMatches(limit = 15) {
   const puuid = useAuthStore((s) => s.puuid);
   const shard = useAuthStore((s) => s.shard);
@@ -105,7 +105,7 @@ export function useRecentMatches(limit = 15) {
       writeQueryCache('matches', puuid, shard, data);
       return data;
     },
-    // Danh sách trận lần trước hiện ngay; tóm tắt từng trận đã có sẵn trong MMKV.
+    // The previous match list shows immediately; per-match summaries are already in MMKV.
     ...persistedInitial<MatchHistoryResponse>('matches', puuid, shard),
     enabled,
     staleTime: 2 * 60 * 1000,

@@ -10,13 +10,13 @@ import { getAuthSnapshot } from '@/store/useAuthStore';
 
 declare module 'axios' {
   interface AxiosRequestConfig {
-    /** Gọi API cho tài khoản cụ thể (mặc định: tài khoản đang dùng). */
+    /** Call the API for a specific account (default: the active account). */
     _puuid?: string;
   }
   interface InternalAxiosRequestConfig {
-    /** Đã thử lại sau khi làm mới phiên (401). */
+    /** Already retried after refreshing the session (401). */
     _retriedAuth?: boolean;
-    /** Đã thử lại sau khi cập nhật ClientVersion (400). */
+    /** Already retried after updating ClientVersion (400). */
     _retriedVersion?: boolean;
   }
 }
@@ -42,12 +42,12 @@ async function fetchLatestClientVersion(): Promise<string> {
   return versionFetch;
 }
 
-/** Số build ở cuối chuỗi phiên bản (vd. "release-09.10-shipping-12-2828584" → 2828584) để so cũ / mới. */
+/** Build number at the end of the version string (e.g. "release-09.10-shipping-12-2828584" → 2828584) for comparing old / new. */
 const buildNumber = (v: string) => Number(/(\d+)\D*$/.exec(v)?.[1] ?? 0);
 
 async function getClientVersion(): Promise<string> {
-  // Bản đã lưu (từ lần lỗi 400 gần nhất) và bản trong dữ liệu game (tự cập nhật mỗi patch): dùng bản MỚI HƠN,
-  // không để bản lưu cũ đè mãi lên bản mới của patch sau.
+  // The saved version (from the most recent 400 error) and the one in game data (auto-updated every patch): use the NEWER one,
+  // so an old saved version never permanently overrides the next patch's newer one.
   const stored = appStorage.getString(CLIENT_VERSION_KEY);
   const fromIndex = getCachedRiotClientVersion();
   if (stored && fromIndex) return buildNumber(fromIndex) > buildNumber(stored) ? fromIndex : stored;
@@ -56,12 +56,12 @@ async function getClientVersion(): Promise<string> {
 
 // ---------- Axios instance ----------
 
-/** Client cho pd.{shard}.a.pvp.net — tự gắn 4 header bắt buộc của Riot. */
+/** Client for pd.{shard}.a.pvp.net — automatically attaches Riot's 4 required headers. */
 export const riotClient = create({ timeout: 20_000 });
 
 riotClient.interceptors.request.use(async (config) => {
   const { activePuuid, accounts } = getAuthSnapshot();
-  // Ghim puuid vào request để lần thử lại (401) vẫn dùng đúng tài khoản dù người dùng vừa đổi acc.
+  // Pin the puuid on the request so the retry (401) still uses the right account even if the user just switched accounts.
   config._puuid = config._puuid ?? activePuuid ?? undefined;
   const account = config._puuid ? accounts[config._puuid] : undefined;
   const [session, clientVersion] = await Promise.all([getValidSession(config._puuid), getClientVersion()]);
@@ -78,14 +78,14 @@ riotClient.interceptors.response.use(undefined, async (error: unknown) => {
   const config: InternalAxiosRequestConfig = error.config;
   const status = error.response?.status;
 
-  // 401: access_token hết hạn → gia hạn ngầm bằng ssid rồi chạy lại request.
+  // 401: access_token expired → silently renew with ssid, then rerun the request.
   if (status === 401 && !config._retriedAuth) {
     config._retriedAuth = true;
-    await refreshSession(config._puuid); // ném SessionExpiredError nếu ssid đã hết hạn
+    await refreshSession(config._puuid); // throws SessionExpiredError if the ssid has expired
     return riotClient.request(config);
   }
 
-  // 400: thường do X-Riot-ClientVersion cũ sau khi game cập nhật → lấy bản mới rồi thử lại.
+  // 400: usually an outdated X-Riot-ClientVersion after a game update → fetch the new one and retry.
   if (status === 400 && !config._retriedVersion) {
     config._retriedVersion = true;
     const previous = config.headers.get('X-Riot-ClientVersion');
@@ -96,7 +96,7 @@ riotClient.interceptors.response.use(undefined, async (error: unknown) => {
   throw error;
 });
 
-/** Thông báo lỗi thân thiện (không bao giờ chứa token). */
+/** Friendly error message (never contains tokens). */
 export function describeRiotError(error: unknown): string {
   if (error instanceof SessionExpiredError) return error.message;
   if (isAxiosError(error)) {
@@ -107,7 +107,7 @@ export function describeRiotError(error: unknown): string {
         ? translate('Máy chủ Riot phản hồi quá lâu, thử lại sau.')
         : translate('Không kết nối được tới máy chủ Riot.');
     }
-    // Lỗi từ valorant-api.com (dữ liệu skin / chủ đề) — không phải máy chủ Riot, không phải lỗi tài khoản.
+    // Error from valorant-api.com (skin / theme data) — not Riot's servers, not an account error.
     const host = `${axiosError.config?.baseURL ?? ''}${axiosError.config?.url ?? ''}`;
     if (!/pvp\.net|riotgames\.com/.test(host)) {
       return translate('Không tải được dữ liệu game, thử lại sau.');

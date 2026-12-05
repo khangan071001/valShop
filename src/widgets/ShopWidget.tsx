@@ -3,18 +3,18 @@ import { containerBackground, font, foregroundStyle, padding } from '@expo/ui/sw
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
 export interface ShopWidgetProps {
-  /** Riot ID của tài khoản đang dùng, ví dụ "Tên#VN1". Rỗng = chưa đăng nhập. */
+  /** Active account's Riot ID, e.g. "Name#VN1". Empty = not signed in. */
   account: string;
   items: { name: string; price: number; color: string }[];
-  /** Unix ms lúc shop đổi (00:00 UTC = 07:00 VN). */
+  /** Unix ms when the shop resets (00:00 UTC = 07:00 VN). */
   resetAt: number;
-  /** Chuỗi hiển thị đã dịch sẵn (widget không thể import i18n). */
+  /** Pre-translated display strings (the widget can't import i18n). */
   labels: { empty: string; refresh: string; reset?: string };
 }
 
 /**
- * Widget "Shop hôm nay". Chạy trong runtime riêng của Widget Extension:
- * không hook, không import ngoài @expo/ui, không dùng hằng số ngoài hàm — mọi thứ khai báo bên trong.
+ * "Today's shop" widget. Runs in the Widget Extension's own runtime:
+ * no hooks, no imports besides @expo/ui, no constants outside the function — everything is declared inside.
  */
 function ShopWidget(props: ShopWidgetProps, environment: WidgetEnvironment) {
   'widget';

@@ -1,16 +1,16 @@
 import { appStorage, readJSON } from '@/services/storage';
 
-/** Tổng kết tháng xem tối đa 6 tháng → giữ tóm tắt trận ~7 tháng là đủ. */
+/** Monthly recap covers up to 6 months → keeping ~7 months of match summaries is enough. */
 const MAX_AGE_MS = 214 * 86_400_000;
-/** Chặn trên mỗi tài khoản cho mỗi loại cache (phòng người chơi cực nhiều trận). */
+/** Per-account cap for each cache type (guards against players with huge match counts). */
 const MAX_PER_ACCOUNT = 1000;
 const LAST_RUN_KEY = 'matchCache.prunedAt';
 const RUN_EVERY_MS = 86_400_000;
 
 /**
- * Dọn cache trận đã lưu (`match:` tóm tắt, `matchdeep:` phân tích sâu): bỏ trận quá cũ, giữ tối đa
- * MAX_PER_ACCOUNT trận mới nhất mỗi tài khoản, xóa định dạng phân tích sâu cũ (v1).
- * Không dọn thì màn Tổng kết / Phân tích chậm dần vì phải đọc hết mọi khóa. Chạy tối đa 1 lần/ngày.
+ * Prune the saved match cache (`match:` summaries, `matchdeep:` deep analysis): drop matches that are too old, keep at most
+ * the MAX_PER_ACCOUNT newest matches per account, delete the old deep analysis format (v1).
+ * Without pruning, the Recap / Analysis screens get slower since they read every key. Runs at most once a day.
  */
 export function pruneMatchCache(now = Date.now()): number {
   const last = Number(appStorage.getString(LAST_RUN_KEY) ?? 0);
@@ -27,7 +27,7 @@ export function pruneMatchCache(now = Date.now()): number {
     let group: string | null = null;
     if (key.startsWith('matchdeep:v2:')) group = `deep:${key.split(':')[2]}`;
     else if (key.startsWith('matchdeep:')) {
-      drop(key); // định dạng cũ, không còn được đọc
+      drop(key); // old format, no longer read
       continue;
     } else if (key.startsWith('match:')) group = `match:${key.split(':')[1]}`;
     if (!group) continue;

@@ -1,23 +1,23 @@
 /**
- * "Điểm shop hôm nay" (Pro) — điểm 0–10 CHO VUI, so shop hôm nay với chính lịch sử shop của bạn.
- * Không phải xác suất: Riot không công bố cách chọn skin cho shop. Mọi thành phần đều hiển thị rõ cho người dùng.
+ * "Today's shop score" (Pro) — a 0–10 score JUST FOR FUN, comparing today's shop with your own shop history.
+ * Not a probability: Riot doesn't disclose how shop skins are chosen. Every component is shown clearly to the user.
  */
 export interface ShopScoreInput {
-  /** Giá VP của các skin hôm nay. */
+  /** VP prices of today's skins. */
   prices: number[];
-  /** Bậc của từng skin (CONTENT_TIER.rank: 0 Select … 4 Ultra). */
+  /** Tier of each skin (CONTENT_TIER.rank: 0 Select … 4 Ultra). */
   tierRanks: number[];
-  /** Số skin hôm nay nằm trong Yêu thích. */
+  /** Number of today's skins in the Wishlist. */
   wished: number;
-  /** Số skin có huy hiệu "lần đầu thấy" / "lâu mới ra lại". */
+  /** Number of skins with a "first time seen" / "back after a long time" badge. */
   rare: number;
-  /** Tổng giá shop của các NGÀY TRƯỚC (không gồm hôm nay). */
+  /** Total shop prices of PREVIOUS DAYS (excluding today). */
   pastTotals: number[];
 }
 
 export interface ShopScore {
   score: number;
-  /** % shop trước có tổng giá thấp hơn hôm nay (null nếu chưa đủ 7 ngày lịch sử). */
+  /** % of previous shops with a lower total price than today (null if there are fewer than 7 days of history). */
   percentile: number | null;
   parts: { key: 'value' | 'tier' | 'wish' | 'rare'; points: number; max: number }[];
 }
@@ -34,7 +34,7 @@ export function computeShopScore(input: ShopScoreInput): ShopScore {
     percentile = Math.round(((lower + equal / 2) / input.pastTotals.length) * 100);
     valuePts = (percentile / 100) * 4;
   } else {
-    // Chưa đủ lịch sử: so với mức trần lý thuyết (4 skin Ultra ≈ 9.900 VP).
+    // Not enough history: compare against the theoretical ceiling (4 Ultra skins ≈ 9,900 VP).
     valuePts = Math.min(1, total / 9900) * 4;
   }
   const premium = input.tierRanks.filter((r) => r >= 3).length;

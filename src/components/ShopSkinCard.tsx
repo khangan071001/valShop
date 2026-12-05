@@ -13,16 +13,16 @@ interface Props {
   skin: IndexedSkin;
   skinLevelUuid: string;
   price?: number;
-  /** Số VP đang có. Không truyền (chưa tải ví / đang chụp ảnh) → ẩn dòng tính VP. */
+  /** Current VP balance. Not passed (wallet not loaded / taking a screenshot) → hide the VP calculation line. */
   balance?: number;
-  /** Nhãn nhỏ góc trái ảnh, ví dụ "🆕 Lần đầu thấy". */
+  /** Small label at the image's top-left, e.g. "🆕 First seen". */
   badge?: string;
   onPress: () => void;
 }
 
 /**
- * Thẻ skin ngang, full chiều rộng cho Shop: ảnh to trên nền màu bậc hiếm, dải màu cạnh trái,
- * tên + giá VP cỡ lớn. Ảnh có khung cố định nên không làm nhảy layout khi tải xong.
+ * Horizontal full-width skin card for the Shop: large image on a rarity-colored background, color strip on the left edge,
+ * large name + VP price. The image has a fixed frame so the layout doesn't jump once it loads.
  */
 function ShopSkinCardBase({ skin, skinLevelUuid, price, balance, badge, onPress }: Props) {
   const tier = getTierMeta(skin.contentTierUuid);
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: Colors.surface,
     borderLeftWidth: 4,
-    // Dải màu một cạnh → không bo góc (giữ chất góc cạnh của Valorant).
+    // Color strip on one edge → no rounded corners (keeps Valorant's sharp-edged look).
     borderRadius: 0,
     overflow: 'hidden',
   },

@@ -11,9 +11,9 @@ import { buildBattlePassWidgetProps, hasAndroidWidget, updateBattlePassWidget } 
 import { formatRiotId, useAuthStore } from '@/store/useAuthStore';
 
 /**
- * Giữ widget Battle Pass (Android) luôn mới: mỗi lần mở app / quay lại app, NẾU đang có widget trên
- * màn hình chính thì tải hợp đồng (dùng chung cache với màn Battle Pass) rồi vẽ lại widget.
- * Không có widget → không gọi API.
+ * Keep the Android Battle Pass widget fresh: each time the app opens / returns to foreground, IF a widget is on
+ * the home screen, fetch contracts (sharing the cache with the Battle Pass screen) and redraw the widget.
+ * No widget → no API calls.
  */
 export function useBattlePassWidgetSync() {
   const queryClient = useQueryClient();

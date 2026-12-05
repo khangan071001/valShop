@@ -23,7 +23,7 @@ import type {
   WeaponSummary,
 } from '@/types/valorant';
 
-/** Tăng số này khi đổi định dạng cache để buộc tải lại toàn bộ. */
+/** Bump this when the cache format changes to force a full re-download. */
 const SCHEMA_VERSION = 3;
 
 const KEY = {
@@ -46,20 +46,20 @@ const KEY = {
 
 export interface AssetMeta {
   schema: number;
-  /** Ví dụ "13.10.00.5893614" */
+  /** E.g. "13.10.00.5893614" */
   gameVersion: string;
-  /** Giá trị cho header X-Riot-ClientVersion */
+  /** Value for the X-Riot-ClientVersion header */
   riotClientVersion: string;
-  /** Ngôn ngữ của dữ liệu (vi-VN / en-US). */
+  /** Language of the data (vi-VN / en-US). */
   language?: string;
   syncedAt: number;
 }
 
 export interface AssetIndex {
   meta: AssetMeta;
-  /** key = skin.levels[0].uuid (đúng UUID mà Storefront của Riot trả về) */
+  /** key = skin.levels[0].uuid (the exact UUID Riot's Storefront returns) */
   skinsByLevel: Record<string, IndexedSkin>;
-  /** key = skin.uuid gốc -> levels[0].uuid */
+  /** key = base skin.uuid -> levels[0].uuid */
   levelUuidBySkinUuid: Record<string, string>;
   weapons: WeaponSummary[];
   bundles: Record<string, Bundle>;
@@ -69,10 +69,10 @@ export interface AssetIndex {
   playerCards: Record<string, PlayerCard>;
   sprays: Record<string, Spray>;
   playerTitles: Record<string, PlayerTitle>;
-  /** key = số tier (0–27) trong bảng rank mới nhất */
+  /** key = tier number (0–27) in the latest rank table */
   rankTiers: Record<number, RankTier>;
   seasons: Season[];
-  /** key = mapUrl (khớp matchInfo.mapId) */
+  /** key = mapUrl (matches matchInfo.mapId) */
   mapsByUrl: Record<string, GameMap>;
   agents: Record<string, Agent>;
   contracts: Record<string, ContractDefinition>;
@@ -96,9 +96,9 @@ function buildLevelUuidBySkinUuid(skinsByLevel: Record<string, IndexedSkin>) {
 }
 
 /**
- * Chỉ mục "lười": mỗi bảng (skin ~3,6MB, buddy, thẻ, nhiệm vụ...) chỉ được JSON.parse
- * ở lần truy cập đầu tiên rồi giữ trong bộ nhớ. Khởi động app không phải parse ~5MB một lúc —
- * màn hình nào cần bảng nào thì mới parse bảng đó.
+ * "Lazy" index: each table (skins ~3.6MB, buddies, cards, missions...) is only JSON.parsed
+ * on first access and then kept in memory. App startup doesn't have to parse ~5MB at once —
+ * each table is parsed only when a screen needs it.
  */
 function createLazyIndex(meta: AssetMeta): AssetIndex {
   const cache = new Map<string, unknown>();
@@ -142,7 +142,7 @@ function createLazyIndex(meta: AssetMeta): AssetIndex {
   return index;
 }
 
-/** Đọc chỉ mục từ MMKV (đồng bộ, chỉ kiểm tra khóa — chưa parse dữ liệu). Null nếu cache thiếu / sai schema. */
+/** Read the index from MMKV (sync, only checks keys — doesn't parse data yet). Null if the cache is missing / has the wrong schema. */
 export function loadCachedIndex(): AssetIndex | null {
   if (memoryIndex) return memoryIndex;
   const meta = readJSON<AssetMeta>(assetStorage, KEY.meta);
@@ -155,8 +155,8 @@ export function loadCachedIndex(): AssetIndex | null {
 }
 
 async function downloadAndIndex(): Promise<AssetIndex> {
-  // Ngôn ngữ của CHÍNH lần tải này (mọi request bên dưới gửi đi ngay với ngôn ngữ này) — không đọc lại sau `await`,
-  // vì người dùng có thể đổi ngôn ngữ giữa chừng → dữ liệu tiếng Việt bị gắn nhãn tiếng Anh và không bao giờ tải lại.
+  // The language of THIS download (every request below is sent right away with it) — don't re-read it after `await`,
+  // since the user may switch language midway → Vietnamese data would be labeled English and never re-downloaded.
   const language = API_LANGUAGE[getLang()];
   const [version, weapons, bundles, tiers, buddies, cards, sprays, titles, ranks, seasons, maps, agents, contracts, missions] =
     await Promise.all([
@@ -176,7 +176,7 @@ async function downloadAndIndex(): Promise<AssetIndex> {
     valorantApi.getMissions(),
   ]);
 
-  // Chỉ mục skin theo levels[0].uuid — bắt buộc để khớp Storefront.
+  // Index skins by levels[0].uuid — required to match the Storefront.
   const skinsByLevel: Record<string, IndexedSkin> = {};
   const weaponSummaries: WeaponSummary[] = [];
   for (const weapon of weapons) {
@@ -200,7 +200,7 @@ async function downloadAndIndex(): Promise<AssetIndex> {
     }
   }
 
-  // Buddy cũng được Riot bán theo UUID cấp 1.
+  // Riot also sells buddies by their level-1 UUID.
   const buddiesByLevel: Record<string, Buddy> = {};
   for (const buddy of buddies) {
     const firstLevel = buddy.levels[0];
@@ -248,7 +248,7 @@ async function downloadAndIndex(): Promise<AssetIndex> {
   writeJSON(assetStorage, KEY.agents, index.agents);
   writeJSON(assetStorage, KEY.contracts, index.contracts);
   writeJSON(assetStorage, KEY.missions, index.missions);
-  // Ghi meta cuối cùng: nếu app bị tắt giữa chừng, lần sau sẽ tải lại.
+  // Write meta last: if the app is killed midway, it will re-download next time.
   writeJSON(assetStorage, KEY.meta, meta);
 
   memoryIndex = index;
@@ -256,20 +256,20 @@ async function downloadAndIndex(): Promise<AssetIndex> {
 }
 
 /**
- * Offline-first: trả cache ngay nếu phiên bản game không đổi; chỉ tải lại khi có patch mới
- * hoặc `force = true`. Nếu mất mạng mà đã có cache thì dùng cache.
+ * Offline-first: return the cache immediately if the game version is unchanged; only re-download on a new patch
+ * or `force = true`. If offline and a cache exists, use the cache.
  */
 export function syncAssets(force = false): Promise<AssetIndex> {
   const lang = API_LANGUAGE[getLang()];
   if (inflight) {
     if (inflightLang === lang) return inflight;
-    // Đổi ngôn ngữ trong lúc đang tải: đợi lần tải cũ xong rồi tải lại theo ngôn ngữ mới.
+    // Language changed during a download: wait for the old one to finish, then re-download in the new language.
     return inflight.catch(() => undefined).then(() => syncAssets(force));
   }
   inflightLang = lang;
   inflight = (async () => {
     const cached = loadCachedIndex();
-    // Đổi ngôn ngữ → tải lại dữ liệu (vẫn hiển thị cache cũ trong lúc tải).
+    // Language changed → re-download data (the old cache is still shown meanwhile).
     const sameLanguage = (cached?.meta.language ?? 'vi-VN') === API_LANGUAGE[getLang()];
     if (cached && !force && sameLanguage) {
       try {
@@ -282,7 +282,7 @@ export function syncAssets(force = false): Promise<AssetIndex> {
     try {
       return await downloadAndIndex();
     } catch (err) {
-      if (cached && !force) return cached; // mất mạng: giữ cache dù khác ngôn ngữ
+      if (cached && !force) return cached; // offline: keep the cache even if the language differs
       throw err;
     }
   })().finally(() => {
@@ -298,7 +298,7 @@ export function clearAssetCache(): void {
 
 export const ASSET_QUERY_KEY = ['asset-index'] as const;
 
-/** Hook dùng trong UI: hiển thị cache tức thì, kiểm tra patch mới ở nền. */
+/** UI hook: shows the cache instantly, checks for a new patch in the background. */
 export function useAssetIndex() {
   const cached = loadCachedIndex();
   return useQuery({
@@ -308,27 +308,27 @@ export function useAssetIndex() {
     initialDataUpdatedAt: cached?.meta.syncedAt,
     staleTime: 6 * 60 * 60 * 1000,
     gcTime: Infinity,
-    // Không so sánh sâu ~5MB dữ liệu mỗi lần cập nhật (và không ép parse mọi bảng lười của index cũ).
+    // Don't deep-compare ~5MB of data on every update (and don't force-parse every lazy table of the old index).
     structuralSharing: false,
   });
 }
 
-// ---------- Tra cứu (dùng cho Storefront ở Phase 3) ----------
+// ---------- Lookups (used by the Storefront in Phase 3) ----------
 
 export function requireIndex(): AssetIndex | null {
   return memoryIndex ?? loadCachedIndex();
 }
 
-/** Tra skin theo UUID cấp 1 (đúng định dạng Storefront). */
-// Các hàm tra cứu nhận `index` (tùy chọn). Component nên truyền `useAssetIndex().data` để React Compiler
-// biết phải tính lại khi dữ liệu game vừa tải xong hoặc đổi ngôn ngữ (tránh hiện tên cũ / "không xác định").
+/** Look up a skin by its level-1 UUID (the Storefront format). */
+// Lookup functions take an optional `index`. Components should pass `useAssetIndex().data` so the React Compiler
+// knows to recompute when game data finishes loading or the language changes (avoids stale / "unknown" names).
 type IndexArg = AssetIndex | null | undefined;
 
 export function getSkinByLevelUuid(levelUuid: string, index: IndexArg = requireIndex()): IndexedSkin | undefined {
   return index?.skinsByLevel[levelUuid];
 }
 
-/** Tra skin theo UUID cấp 1 hoặc UUID skin gốc. */
+/** Look up a skin by its level-1 UUID or base skin UUID. */
 export function getSkin(uuid: string): IndexedSkin | undefined {
   const index = requireIndex();
   if (!index) return undefined;
@@ -344,7 +344,7 @@ export function getContentTier(uuid: string | null | undefined): ContentTier | u
   return uuid ? requireIndex()?.contentTiers[uuid] : undefined;
 }
 
-/** Ánh xạ một phần thưởng trong Storefront (ItemTypeID + ItemID) sang dữ liệu đầy đủ. */
+/** Map a Storefront reward (ItemTypeID + ItemID) to its full data. */
 export function resolveAccessory(
   itemTypeId: string,
   itemId: string,
@@ -373,7 +373,7 @@ export function resolveAccessory(
   }
 }
 
-/** ClientVersion đã cache — dùng làm header X-Riot-ClientVersion ở Phase 2. */
+/** Cached ClientVersion — used as the X-Riot-ClientVersion header in Phase 2. */
 export function getCachedRiotClientVersion(): string | undefined {
   return requireIndex()?.meta.riotClientVersion;
 }
@@ -386,7 +386,7 @@ const UNKNOWN_NAME_BY_TYPE: Record<string, string> = {
   [ITEM_TYPE.PLAYER_TITLE]: 'Danh hiệu mới',
 };
 
-/** Hiển thị chung cho mọi vật phẩm Storefront (skin, buddy, thẻ, spray, danh hiệu). */
+/** Common display data for any Storefront item (skin, buddy, card, spray, title). */
 export function resolveItemDisplay(
   itemTypeId: string,
   itemId: string,
@@ -423,7 +423,7 @@ export function resolveItemDisplay(
         image: null,
       };
     default:
-      // Vật phẩm mới chưa có trên valorant-api: ít nhất cho biết loại vật phẩm.
+      // New item not yet on valorant-api: at least show the item type.
       return { kind: 'unknown', name: translate(UNKNOWN_NAME_BY_TYPE[itemTypeId] ?? 'Vật phẩm không xác định'), image: null };
   }
 }
@@ -432,7 +432,7 @@ export function getRankTier(tier: number, index: IndexArg = requireIndex()): Ran
   return index?.rankTiers[tier];
 }
 
-/** Act đang diễn ra (dùng để đọc số trận thắng trong MMR). */
+/** The current Act (used to read the win count from MMR). */
 export function getCurrentActUuid(now = Date.now(), index: IndexArg = requireIndex()): string | undefined {
   return index?.seasons.find(
     (s) =>

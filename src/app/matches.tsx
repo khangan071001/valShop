@@ -31,14 +31,14 @@ function timeAgo(ms: number) {
   return translate('{n} ngày trước', { n: Math.floor(h / 24) });
 }
 
-/** Màu K/D để đọc lướt "chơi tốt hay kém": ≥1,2 xanh, <0,8 đỏ, còn lại trung tính. */
+/** K/D color for an at-a-glance "played well or badly": ≥1.2 green, <0.8 red, otherwise neutral. */
 function kdColor(kd: number) {
   if (kd >= 1.2) return Colors.win;
   if (kd < 0.8) return Colors.loss;
   return Colors.text;
 }
 
-/** memo: 15 trận tải song song → mỗi trận về chỉ vẽ dòng mới, không vẽ lại cả danh sách. */
+/** memo: 15 matches load in parallel → each arriving match only renders its new row, not the whole list. */
 const MatchRow = memo(function MatchRow({ match }: { match: MatchSummary }) {
   const t = useT();
   const { data: index } = useAssetIndex();
@@ -112,7 +112,7 @@ const MatchRow = memo(function MatchRow({ match }: { match: MatchSummary }) {
 
 const renderMatch = ({ item }: { item: MatchSummary }) => <MatchRow match={item} />;
 
-/** Khung giữ chỗ đúng bố cục khi đang tải. */
+/** Placeholder frame with the correct layout while loading. */
 function MatchesSkeleton() {
   return (
     <View style={styles.skeleton}>
@@ -144,7 +144,7 @@ function MatchesContent() {
     };
   }, [matches]);
 
-  // Chỉ để hiển thị: chuỗi thắng/thua gần nhất (mới nhất bên trái) và số thắng/thua.
+  // Display only: the recent win/loss streak (newest on the left) and the win/loss counts.
   const form = matches.slice(0, 10).map((m) => m.result);
   const wins = matches.filter((m) => m.result === 'win').length;
   const losses = matches.filter((m) => m.result === 'loss').length;
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     minHeight: 92,
     overflow: 'hidden',
     borderLeftWidth: 6,
-    // Dải màu một cạnh → không bo góc.
+    // Single-edge color strip → no rounded corners.
     borderRadius: 0,
     backgroundColor: Colors.surface,
   },

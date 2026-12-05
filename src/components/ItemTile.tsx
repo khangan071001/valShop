@@ -21,13 +21,13 @@ interface Props {
   item: ItemDisplay;
   price?: number;
   currency?: CurrencyKey;
-  /** Ô nhỏ gọn dùng trong danh sách vật phẩm của Bundle. */
+  /** Compact tile used in the Bundle item list. */
   compact?: boolean;
-  /** Đã sở hữu vật phẩm này. */
+  /** This item is owned. */
   owned?: boolean;
 }
 
-/** Ô vật phẩm dùng cho Phụ kiện và nội dung Bundle. Skin có thể nhấn để mở Inspector. */
+/** Item tile used for Accessories and Bundle contents. Skins can be tapped to open the Inspector. */
 export function ItemTile({ item, price, currency = 'VP', compact, owned }: Props) {
   const t = useT();
   const tierColor = getTierMeta(item.contentTierUuid)?.color ?? Colors.border;

@@ -10,25 +10,25 @@ import { useShopRulesStore } from '@/store/useShopRulesStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
 
 /**
- * Sao lưu / khôi phục dữ liệu người dùng (Pro) ra một file JSON để chuyển sang máy mới.
- * Dữ liệu trong app được mã hóa và gắn với máy, không theo bản sao lưu của hệ điều hành → cần chức năng này.
+ * Back up / restore user data (Pro) to a JSON file for moving to a new device.
+ * In-app data is encrypted and tied to the device, not included in OS backups → this feature is needed.
  *
- * KHÔNG bao giờ đưa vào file: token phiên Riot (nằm trong Keychain), danh sách tài khoản, khóa mã hóa.
- * Chỉ các khóa MMKV có tiền tố trong ALLOWED mới được ghi và được khôi phục.
+ * NEVER put into the file: Riot session tokens (stored in Keychain), the account list, encryption keys.
+ * Only MMKV keys with a prefix in ALLOWED are written and restored.
  */
 const ALLOWED = [
-  'wishlist', // Yêu thích + cài đặt thông báo (zustand)
-  'language', // Ngôn ngữ (zustand)
-  'history:', // Lịch sử shop theo tài khoản
-  'match:', // Tóm tắt trận đã lưu
-  'matchdeep:', // Tóm tắt phân tích sâu
-  'rrseason:', // RR cả mùa
-  'goal', // Mục tiêu mua skin
+  'wishlist', // Wishlist + notification settings (zustand)
+  'language', // Language (zustand)
+  'history:', // Shop history per account
+  'match:', // Saved match summaries
+  'matchdeep:', // Deep analysis summaries
+  'rrseason:', // Full-season RR
+  'goal', // Skin purchase goals
   'nightMarket.revealed',
-  'streak.days', // Chuỗi ngày mở app
-  'shopRules', // Luật báo shop tùy chỉnh
-  'accessoryWishlist', // Phụ kiện yêu thích
-  'crosshairs', // Thư viện tâm ngắm
+  'streak.days', // App-open day streak
+  'shopRules', // Custom shop alert rules
+  'accessoryWishlist', // Accessory wishlist
+  'crosshairs', // Crosshair library
 ];
 
 const FORMAT = 'valo-shop-tracker-backup';
@@ -41,7 +41,7 @@ interface BackupFile {
   data: Record<string, string>;
 }
 
-/** Các store zustand được sao lưu (tên khóa MMKV → store) — để kiểm tra kiểu dữ liệu và nạp lại sau khi khôi phục. */
+/** Zustand stores that are backed up (MMKV key name → store) — to validate data types and rehydrate after restoring. */
 const STORES = {
   wishlist: useWishlistStore,
   language: useLanguageStore,
@@ -52,12 +52,12 @@ const STORES = {
 } as const;
 
 /**
- * File sửa tay / hỏng (vd. `"skinLevelUuids": null`) sẽ làm app lỗi mỗi lần mở → chỉ nhận giá trị là JSON hợp lệ,
- * và với store zustand thì mỗi trường phải cùng kiểu (mảng / chuỗi / số / true-false) với store hiện tại.
+ * A hand-edited / corrupted file (e.g. `"skinLevelUuids": null`) would crash the app on every launch → only accept valid JSON values,
+ * and for zustand stores each field must have the same type (array / string / number / true-false) as the current store.
  */
 const isStringArray = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string');
 
-/** Kiểm tra cấu trúc các khóa không phải store (lịch sử, chuỗi ngày, thẻ Chợ Đêm đã lật, trận đấu). */
+/** Validate the structure of non-store keys (history, day streak, revealed Night Market cards, matches). */
 function hasValidShape(key: string, v: unknown): boolean {
   if (key === 'streak.days' || key === 'nightMarket.revealed') return isStringArray(v);
   if (v === null || typeof v !== 'object' || Array.isArray(v)) return false;
@@ -87,7 +87,7 @@ function isValidValue(key: string, value: string): boolean {
   if (!state || typeof state !== 'object' || Array.isArray(state)) return false;
   const current = store.getState() as unknown as Record<string, unknown>;
   return Object.entries(state).every(([field, v]) => {
-    if (!(field in current) || typeof current[field] === 'function') return true; // trường thừa: zustand bỏ qua khi dùng
+    if (!(field in current) || typeof current[field] === 'function') return true; // extra field: zustand ignores it when used
     const cur = current[field];
     if (Array.isArray(cur)) return Array.isArray(v);
     if (cur === null || typeof cur === 'object') return v === null || (typeof v === 'object' && !Array.isArray(v));
@@ -96,8 +96,8 @@ function isValidValue(key: string, value: string): boolean {
 }
 
 /**
- * Lịch sử shop và chuỗi ngày: GỘP với dữ liệu đang có trên máy thay vì ghi đè — không mất những ngày máy này đã lưu
- * sau thời điểm sao lưu (kể cả hôm nay). Trùng ngày thì giữ bản trên máy (mới hơn).
+ * Shop history and day streak: MERGE with the data already on the device instead of overwriting — don't lose days this device
+ * saved after the backup was made (including today). On the same day, keep the device's copy (newer).
  */
 function mergeWithExisting(key: string, value: string): string {
   const current = appStorage.getString(key);
@@ -115,15 +115,15 @@ function mergeWithExisting(key: string, value: string): string {
       }
     }
   } catch {
-    // dữ liệu trên máy hỏng → dùng bản trong file
+    // on-device data is corrupted → use the copy from the file
   }
   return value;
 }
 
-/** Khóa kết thúc bằng ':' là tiền tố (theo tài khoản); các khóa còn lại phải trùng khớp đúng. */
+/** Keys ending in ':' are prefixes (per account); other keys must match exactly. */
 const isAllowed = (key: string) => ALLOWED.some((p) => (p.endsWith(':') ? key.startsWith(p) : key === p));
 
-/** Tạo file sao lưu và mở bảng chia sẻ (lưu vào Tệp / Drive / gửi sang máy khác). Trả về số mục đã sao lưu. */
+/** Create the backup file and open the share sheet (save to Files / Drive / send to another device). Returns the number of items backed up. */
 export async function exportBackup(): Promise<number> {
   const data: Record<string, string> = {};
   for (const key of appStorage.getAllKeys()) {
@@ -148,8 +148,8 @@ export async function exportBackup(): Promise<number> {
 }
 
 /**
- * Chọn file sao lưu và ghi lại dữ liệu. Dữ liệu hiện có cùng khóa sẽ bị thay bằng bản trong file.
- * Trả về số mục đã khôi phục, hoặc null nếu người dùng hủy chọn file.
+ * Pick a backup file and write the data back. Existing data with the same keys is replaced by the file's copy.
+ * Returns the number of items restored, or null if the user cancelled picking a file.
  */
 export async function importBackup(): Promise<number | null> {
   const picked = await File.pickFileAsync({ mimeTypes: ['application/json', 'text/plain', '*/*'] });
@@ -174,7 +174,7 @@ export async function importBackup(): Promise<number | null> {
     appStorage.set(key, mergeWithExisting(key, value));
     restored++;
   }
-  // Nạp lại các store đang chạy từ dữ liệu vừa ghi (lịch sử shop tự cập nhật qua MMKV listener).
+  // Rehydrate the running stores from the data just written (shop history updates itself via the MMKV listener).
   await Promise.all(Object.values(STORES).map((s) => s.persist.rehydrate()));
   return restored;
 }

@@ -22,12 +22,12 @@ import { formatRiotId, useAuthStore, type RiotAccount } from '@/store/useAuthSto
 import { useWishlistStore } from '@/store/useWishlistStore';
 import type { StorefrontResponse } from '@/types/riot';
 
-/** Shop đã lưu còn hiệu lực (chưa tới giờ đổi shop). */
+/** Saved shop that is still valid (shop reset time not reached yet). */
 function stillValid(entry: { t: number; data: StorefrontResponse }): boolean {
   return entry.t + entry.data.SkinsPanelLayout.SingleItemOffersRemainingDurationInSeconds * 1000 > Date.now();
 }
 
-/** Shop của một tài khoản bất kỳ — dùng chung cache với tab Cửa hàng (cùng query key). */
+/** Shop for any account — shares the cache with the Store tab (same query key). */
 function useAccountStorefront(account: RiotAccount) {
   return useQuery({
     queryKey: riotQueryKeys.storefront(account.puuid, account.shard),

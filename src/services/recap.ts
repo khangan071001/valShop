@@ -4,8 +4,8 @@ import { appStorage, readJSON } from '@/services/storage';
 import type { RiotAccount } from '@/store/useAuthStore';
 
 /**
- * Tổng kết tháng — chỉ dùng dữ liệu ĐÃ LƯU trên máy (lịch sử shop mọi tài khoản, chuỗi ngày mở app,
- * tóm tắt trận của tài khoản đang dùng). Không gọi thêm API.
+ * Monthly recap — only uses data ALREADY SAVED on the device (shop history of all accounts, app-open streak,
+ * match summaries of the active account). No extra API calls.
  */
 export interface MonthRecap {
   /** 'YYYY-MM' */
@@ -15,7 +15,7 @@ export interface MonthRecap {
   distinctSkins: number;
   nightMarketDays: number;
   favoritesSeen: string[];
-  /** Skin đắt nhất xuất hiện trong shop hằng ngày của tháng. */
+  /** Most expensive skin that appeared in the month's daily shop. */
   priciest: { levelUuid: string; price: number } | null;
   matches: {
     count: number;
@@ -51,7 +51,7 @@ function readOpenedDays(): string[] {
   return Array.isArray(days) ? days.filter((d): d is string => typeof d === 'string') : [];
 }
 
-/** Các tháng có dữ liệu (mới nhất trước), tối đa `limit`. */
+/** Months with data (newest first), at most `limit`. */
 export function availableMonths(accounts: RiotAccount[], puuid: string | null, limit = 6): string[] {
   const set = new Set<string>();
   for (const a of accounts) for (const s of readHistory(a.puuid)) set.add(monthOf(s.date));
@@ -61,7 +61,7 @@ export function availableMonths(accounts: RiotAccount[], puuid: string | null, l
 }
 
 /**
- * `since` (YYYY-MM-DD, bản miễn phí): chỉ tính dữ liệu từ ngày này — bản miễn phí chỉ xem FREE_HISTORY_DAYS ngày gần nhất.
+ * `since` (YYYY-MM-DD, free version): only count data from this date — the free version only shows the last FREE_HISTORY_DAYS days.
  */
 export function buildRecap(
   month: string,

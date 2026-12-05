@@ -18,23 +18,23 @@ import type { StorefrontResponse } from '@/types/riot';
 
 export const WISHLIST_TASK = 'valo-wishlist-check';
 const LAST_CHECKED_KEY = 'wishlistAlert.lastCheckedDate';
-/** Chợ Đêm / Bundle đổi vào giờ bất kỳ (không theo 07:00) → kiểm tra tối đa mỗi 3 giờ. */
+/** Night Market / Bundles change at any time (not tied to 07:00) → check at most every 3 hours. */
 const EVENT_CHECK_INTERVAL_MS = 3 * 60 * 60 * 1000;
 const lastEventCheckKey = (puuid: string) => `alerts.lastEventCheck.${puuid}`;
-/** Định danh đợt Chợ Đêm đã báo (danh sách BonusOfferID). */
+/** Identifier of the Night Market run already notified (list of BonusOfferIDs). */
 const nightMarketKey = (puuid: string) => `alerts.nightMarket.${puuid}`;
-/** Các Bundle đã thấy (DataAssetID). */
+/** Bundles already seen (DataAssetID). */
 const seenBundlesKey = (puuid: string) => `alerts.bundles.${puuid}`;
-/** Nhắc nhở thông minh: các sự kiện đã nhắc (mỗi sự kiện chỉ nhắc một lần). */
+/** Smart reminders: events already reminded about (each event is reminded only once). */
 const remindedKey = (puuid: string) => `alerts.reminded.${puuid}`;
 const DAY_MS = 86_400_000;
 
-/** Shop đổi lúc 00:00 UTC (07:00 VN). Chờ thêm 5 phút → kiểm tra từ 07:05 giờ Việt Nam. */
+/** The shop resets at 00:00 UTC (07:00 VN). Wait 5 more minutes → check from 07:05 Vietnam time. */
 const CHECK_AFTER_UTC_MINUTES = 5;
 
 export type CheckResult = 'notified' | 'no-match' | 'skipped';
 
-/** Hiển thị banner cả khi app đang mở. Gọi một lần ở root layout. */
+/** Show the banner even while the app is open. Call once in the root layout. */
 export function configureNotificationHandler() {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
@@ -57,15 +57,15 @@ interface AccountAlerts {
   account: RiotAccount;
   daily: string[];
   night: string[];
-  /** Skin trong shop hằng ngày khớp luật báo tùy chỉnh (Pro), không trùng Wishlist. */
+  /** Skins in the daily shop matching custom alert rules (Pro), excluding Wishlist duplicates. */
   ruled: string[];
-  /** Phụ kiện yêu thích (Pro) vừa lên cửa hàng Phụ kiện — tên hiển thị. */
+  /** Favorite accessories (Pro) that just appeared in the Accessory store — display names. */
   accessories: string[];
-  /** Chợ Đêm vừa mở (chưa báo đợt này): mức giảm cao nhất. */
+  /** Night Market just opened (not yet notified for this run): highest discount. */
   nightMarketOpened: { maxDiscount: number } | null;
-  /** DataAssetID của các Bundle mới. */
+  /** DataAssetIDs of new Bundles. */
   newBundles: string[];
-  /** Nhắc nhở thông minh (tiêu đề + nội dung + màn hình mở khi bấm). */
+  /** Smart reminders (title + body + screen opened on tap). */
   reminders: { title: string; body: string; url: string }[];
 }
 
@@ -75,17 +75,17 @@ function isEventCheckDue(puuid: string, now: number): boolean {
 }
 
 /**
- * Chợ Đêm đang mở và đợt này chưa được báo → trả về mức giảm cao nhất. Ghi nhớ để không báo lại.
- * Lần kiểm tra đầu tiên (vừa bật thông báo / vừa lên Pro / tài khoản mới) chỉ ghi nhớ đợt đang mở, KHÔNG báo
- * "Chợ Đêm đã mở!" cho một đợt có thể đã mở từ nhiều ngày trước — giống cách xử lý Bundle mới.
+ * Night Market is open and this run has not been notified → return the highest discount. Remember it so we don't notify again.
+ * The first check (notifications just enabled / just upgraded to Pro / new account) only remembers the open run, and does NOT send
+ * "Night Market is open!" for a run that may have opened days ago — same handling as new Bundles.
  */
 function detectNightMarket(puuid: string, store: StorefrontResponse): AccountAlerts['nightMarketOpened'] {
   const offers = store.BonusStore?.BonusStoreOffers ?? [];
   const stored = appStorage.getString(nightMarketKey(puuid));
-  // Lần đầu = chưa từng kiểm tra Chợ Đêm cho tài khoản này (riêng loại thông báo này, không dùng chung mốc với Bundle).
+  // First time = Night Market has never been checked for this account (specific to this notification type, not sharing the Bundle marker).
   const firstRun = stored === undefined;
   if (offers.length === 0) {
-    // Ghi nhận "đã kiểm tra, chưa có Chợ Đêm" → đợt mở sau sẽ được báo.
+    // Record "checked, no Night Market" → the next run that opens will be notified.
     if (firstRun) appStorage.set(nightMarketKey(puuid), '');
     return null;
   }
@@ -100,8 +100,8 @@ function detectNightMarket(puuid: string, store: StorefrontResponse): AccountAle
 }
 
 /**
- * Bundle chưa từng thấy. Lần đầu bật (chưa có dữ liệu) chỉ ghi nhớ bundle hiện tại, không báo,
- * để không bắn thông báo về gói đã bán từ trước.
+ * Bundles never seen before. On first enable (no data yet) only remember the current bundles without notifying,
+ * so we don't fire notifications about bundles that were already on sale.
  */
 function detectNewBundles(puuid: string, store: StorefrontResponse): string[] {
   const featured = store.FeaturedBundle;
@@ -115,11 +115,11 @@ function detectNewBundles(puuid: string, store: StorefrontResponse): string[] {
 }
 
 /**
- * Nhắc nhở thông minh (Pro). Mỗi sự kiện có một mã riêng; đã nhắc thì ghi nhớ để không nhắc lại.
- * - Bundle còn < 24 giờ.
- * - Chợ Đêm còn < 24 giờ mà còn thẻ chưa lật.
- * - Nhiệm vụ tuần chưa xong, còn < 24 giờ trước khi làm mới.
- * - Act còn < 3 ngày (theo lịch mùa giải trên valorant-api).
+ * Smart reminders (Pro). Each event has its own key; once reminded it is remembered so it isn't repeated.
+ * - Bundle has < 24 hours left.
+ * - Night Market has < 24 hours left and there are still unflipped cards.
+ * - Weekly missions unfinished, < 24 hours before they reset.
+ * - Act has < 3 days left (based on the season schedule from valorant-api).
  */
 async function detectReminders(puuid: string, store: StorefrontResponse, now: number) {
   const done = new Set(readJSON<string[]>(appStorage, remindedKey(puuid)) ?? []);
@@ -172,7 +172,7 @@ async function detectReminders(puuid: string, store: StorefrontResponse, now: nu
       }
     }
   } catch {
-    // Không lấy được nhiệm vụ: bỏ qua nhắc nhở này, không ảnh hưởng các thông báo khác.
+    // Couldn't fetch missions: skip this reminder, other notifications are unaffected.
   }
 
   const act = requireIndex()?.seasons.find(
@@ -192,7 +192,7 @@ async function detectReminders(puuid: string, store: StorefrontResponse, now: nu
     }
   }
 
-  // Mục tiêu mua skin: ví đã đủ VP cho mục tiêu nào → báo một lần cho mỗi mục tiêu.
+  // Skin purchase goals: wallet has enough VP for a goal → notify once per goal.
   const goals = getGoalsSnapshot();
   if (goals.length > 0) {
     try {
@@ -206,11 +206,11 @@ async function detectReminders(puuid: string, store: StorefrontResponse, now: nu
             price: formatNumber(goal.price),
             vp: formatNumber(wallet.VP),
           }),
-          url: '/profile', // mục tiêu nằm ở tab Hồ sơ
+          url: '/profile', // goals live in the Profile tab
         });
       }
     } catch {
-      // Không đọc được ví: thử lại ở lần kiểm tra sau.
+      // Couldn't read the wallet: retry on the next check.
     }
   }
 
@@ -225,13 +225,13 @@ interface CheckOptions {
   nightMarketOn: boolean;
   bundleOn: boolean;
   remindersOn: boolean;
-  /** Luật báo shop tùy chỉnh đang áp dụng (rỗng nếu không phải Pro). */
+  /** Custom shop alert rules in effect (empty if not Pro). */
   rules: ShopRule[];
-  /** Phụ kiện yêu thích (rỗng nếu không phải Pro). */
+  /** Favorite accessories (empty if not Pro). */
   accessories: Set<string>;
 }
 
-/** Tải shop của một tài khoản (đồng thời lưu lịch sử) rồi xét từng loại thông báo đang bật. */
+/** Load an account's shop (also saving history) then evaluate each enabled notification type. */
 async function checkAccount(account: RiotAccount, opts: CheckOptions): Promise<AccountAlerts | null> {
   const now = Date.now();
   const wishlistDue = opts.wishlistOn && (opts.force || isDueToday(account.puuid, new Date(now)));
@@ -258,11 +258,11 @@ async function checkAccount(account: RiotAccount, opts: CheckOptions): Promise<A
     if (opts.remindersOn) result.reminders = await detectReminders(account.puuid, store, now);
   }
 
-  // Riot chưa xoay shop (vẫn là shop hôm qua) → chưa đánh dấu "đã kiểm tra", lần mở app sau sẽ thử lại.
+  // Riot hasn't rotated the shop yet (still yesterday's) → don't mark as "checked", the next app open will retry.
   if (wishlistDue && storeShopDate(store, now) === shopDateKey()) {
     appStorage.set(lastCheckedKey(account.puuid), shopDateKey());
     result.daily = store.SkinsPanelLayout.SingleItemOffers.filter((id) => opts.wishlist.has(id));
-    // Chợ Đêm kéo dài ~2 tuần: mỗi thẻ chỉ báo MỘT lần (trừ khi bấm "Kiểm tra ngay").
+    // Night Market lasts ~2 weeks: each card is notified only ONCE (unless "Check now" is tapped).
     const nightKey = `alerts.nightWish.${account.puuid}`;
     const nightSeen = new Set(readJSON<string[]>(appStorage, nightKey) ?? []);
     const nightHits = (store.BonusStore?.BonusStoreOffers ?? []).filter((o) => {
@@ -278,7 +278,7 @@ async function checkAccount(account: RiotAccount, opts: CheckOptions): Promise<A
       const owned = readJSON<{ skinLevels: string[] }>(appStorage, `owned:${account.puuid}`);
       const ownedSet = owned ? new Set(owned.skinLevels) : null;
       result.ruled = store.SkinsPanelLayout.SingleItemOffers.filter((id) => {
-        if (opts.wishlist.has(id)) return false; // đã báo theo Yêu thích
+        if (opts.wishlist.has(id)) return false; // already notified via Wishlist
         const skin = getSkinByLevelUuid(id);
         return !!skin && opts.rules.some((r) => ruleMatches(r, skin, id, ownedSet));
       });
@@ -290,7 +290,7 @@ async function checkAccount(account: RiotAccount, opts: CheckOptions): Promise<A
   return result;
 }
 
-/** Phụ kiện yêu thích có trong cửa hàng Phụ kiện đợt này mà chưa báo → tên. Ghi nhớ để mỗi đợt chỉ báo một lần. */
+/** Favorite accessories in this Accessory store rotation that haven't been notified → names. Remembered so each rotation notifies only once. */
 function detectAccessories(puuid: string, store: StorefrontResponse, wanted: Set<string>): string[] {
   const acc = store.AccessoryStore!;
   const key = `alerts.accessories.${puuid}`;
@@ -313,14 +313,14 @@ async function notify(title: string, body: string, data: Record<string, string>)
 }
 
 /**
- * Kiểm tra shop của MỌI tài khoản và bắn thông báo cục bộ theo cài đặt:
- * - Skin trong Wishlist (mỗi tài khoản một lần/ngày, sau 07:05 VN).
- * - Chợ Đêm vừa mở (mỗi đợt một lần).
- * - Bundle mới.
- * `force` bỏ qua giới hạn thời gian (nút "Kiểm tra ngay").
+ * Check the shop of EVERY account and fire local notifications according to settings:
+ * - Skins in the Wishlist (once per account per day, after 07:05 VN).
+ * - Night Market just opened (once per run).
+ * - New Bundles.
+ * `force` skips the time limits (the "Check now" button).
  */
-// Các lần kiểm tra (mở app, quay lại app, tác vụ nền, nút "Kiểm tra ngay") chạy NỐI TIẾP: lần sau thấy dấu
-// "đã kiểm tra" của lần trước → không bắn trùng thông báo khi hai lần kiểm tra chồng nhau.
+// Checks (app open, app resume, background task, "Check now" button) run SEQUENTIALLY: the later one sees the
+// "checked" marker of the previous one → no duplicate notifications when two checks overlap.
 let queue: Promise<unknown> = Promise.resolve();
 export function runWishlistCheck(force = false): Promise<CheckResult> {
   const run = queue.catch(() => undefined).then(() => runWishlistCheckOnce(force));
@@ -329,7 +329,7 @@ export function runWishlistCheck(force = false): Promise<CheckResult> {
 }
 
 async function runWishlistCheckOnce(force: boolean): Promise<CheckResult> {
-  // Bản miễn phí: chỉ các tài khoản thêm sớm nhất (hết Pro mà vẫn còn nhiều tài khoản đã lưu).
+  // Free tier: only the earliest-added accounts (Pro expired while many accounts are still saved).
   const accounts = isProNow()
     ? getAccounts()
     : [...getAccounts()].sort((a, b) => a.addedAt - b.addedAt).slice(0, FREE_ACCOUNT_LIMIT);
@@ -339,16 +339,16 @@ async function runWishlistCheckOnce(force: boolean): Promise<CheckResult> {
   const opts: CheckOptions = {
     force,
     wishlist: new Set(settings.skinLevelUuids),
-    // "Kiểm tra ngay" luôn so Wishlist kể cả khi đang tắt thông báo Wishlist.
+    // "Check now" always compares against the Wishlist even when Wishlist notifications are off.
     wishlistOn: force || settings.notificationsEnabled,
-    // Thông báo Chợ Đêm / Bundle mới là tính năng Pro.
+    // Night Market / new Bundle notifications are Pro features.
     nightMarketOn: settings.nightMarketAlert && isProNow(),
     bundleOn: settings.bundleAlert && isProNow(),
     remindersOn: settings.smartReminders && isProNow(),
     rules: isProNow() ? getShopRulesSnapshot() : [],
     accessories: new Set(isProNow() ? getAccessoryWishlistSnapshot() : []),
   };
-  // Tin Riot công bố Chợ Đêm (đọc trang tin chính thức, tối đa 12 giờ/lần) — không phụ thuộc tài khoản nào.
+  // Riot's Night Market announcements (reads the official news page, at most once every 12 hours) — independent of any account.
   const newsSent = !force && opts.nightMarketOn ? await notifyNightMarketNews().catch(() => false) : false;
 
   const results = await Promise.allSettled(accounts.map((a) => checkAccount(a, opts)));
@@ -435,8 +435,8 @@ const NEWS_EVE_KEY = 'alerts.nightMarketEve';
 
 
 /**
- * Riot đăng bài công bố Chợ Đêm → báo một lần cho mỗi bài (chỉ bài trong 7 ngày gần đây, tránh báo bài cũ khi vừa bật).
- * Bài có ngày mở → nhắc thêm một lần khi còn dưới 24 giờ.
+ * Riot posts a Night Market announcement → notify once per post (only posts from the last 7 days, to avoid old posts right after enabling).
+ * Posts with an opening date → one extra reminder when less than 24 hours remain.
  */
 async function notifyNightMarketNews(): Promise<boolean> {
   const now = Date.now();
@@ -472,11 +472,11 @@ async function notifyNightMarketNews(): Promise<boolean> {
 }
 
 /**
- * Đầu tháng: báo "Tổng kết tháng trước đã sẵn sàng" — mỗi tháng một lần, chỉ khi tháng trước
- * người dùng có mở app (có dữ liệu để tổng kết).
+ * Start of the month: notify "Last month's recap is ready" — once a month, only if the user
+ * opened the app last month (there is data to recap).
  */
 function notifyMonthlyRecap(now = new Date()): boolean {
-  // Tính theo tháng UTC — cùng mốc với ngày shop / streak.days (shop Riot đổi lúc 00:00 UTC).
+  // Based on UTC months — same reference as shop days / streak.days (Riot's shop resets at 00:00 UTC).
   const prev = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
   const prevKey = `${prev.getUTCFullYear()}-${String(prev.getUTCMonth() + 1).padStart(2, '0')}`;
   if (appStorage.getString('recap.notified') === prevKey) return false;
@@ -491,7 +491,7 @@ function notifyMonthlyRecap(now = new Date()): boolean {
   return true;
 }
 
-// Phải định nghĩa ở phạm vi module để iOS gọi được khi app bị đánh thức ở nền.
+// Must be defined at module scope so iOS can call it when the app is woken in the background.
 TaskManager.defineTask(WISHLIST_TASK, async () => {
   try {
     await runWishlistCheck();
@@ -509,13 +509,13 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   return next.granted;
 }
 
-/** Đăng ký / hủy tác vụ nền theo cài đặt hiện tại. */
+/** Register / unregister the background task according to current settings. */
 export async function syncBackgroundTask(): Promise<void> {
   const shouldRun = getAccounts().length > 0 && anyShopAlertEnabled(useWishlistStore.getState());
   const registered = await TaskManager.isTaskRegisteredAsync(WISHLIST_TASK);
 
   if (shouldRun && !registered) {
-    // iOS tự quyết định thời điểm chạy thực tế; 60 phút chỉ là khoảng cách tối thiểu.
+    // iOS decides the actual run time itself; 60 minutes is only the minimum interval.
     await BackgroundTask.registerTaskAsync(WISHLIST_TASK, { minimumInterval: 60 });
   } else if (!shouldRun && registered) {
     await BackgroundTask.unregisterTaskAsync(WISHLIST_TASK);

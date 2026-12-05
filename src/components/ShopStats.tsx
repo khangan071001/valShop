@@ -17,7 +17,7 @@ function daysBetween(fromDate: string, toDate: string) {
   return Math.round((Date.parse(toDate) - Date.parse(fromDate)) / DAY_MS);
 }
 
-/** Thống kê từ lịch sử shop đã lưu trên máy (chỉ tính những ngày app đã ghi lại). */
+/** Stats from the shop history saved on the device (only counts days the app recorded). */
 export function ShopStats({ snapshots }: { snapshots: ShopSnapshot[] }) {
   const t = useT();
   const locale = useLocale();
@@ -98,7 +98,7 @@ export function ShopStats({ snapshots }: { snapshots: ShopSnapshot[] }) {
                     ? t('{count} lần · {when}', {
                         count: seen.count,
                         when:
-                          // So với HÔM NAY (không phải ngày shop gần nhất đã lưu — có thể đã nhiều ngày chưa mở app).
+                          // Compared with TODAY (not the latest saved shop date — the app may not have been opened for days).
                           daysBetween(seen.lastSeen, today) === 0
                             ? t('hôm nay')
                             : t('{n} ngày trước', { n: daysBetween(seen.lastSeen, today) }),

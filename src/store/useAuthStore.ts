@@ -5,7 +5,7 @@ import { DEFAULT_SHARD, type Shard } from '@/constants/riotHeaders';
 import { translate } from '@/i18n';
 import { mmkvStateStorage } from '@/services/storage';
 
-/** Thông tin KHÔNG nhạy cảm của một tài khoản. Token nằm riêng trong Keychain (secureSession.ts). */
+/** NON-sensitive info of an account. Tokens live separately in the Keychain (secureSession.ts). */
 export interface RiotAccount {
   puuid: string;
   gameName: string | null;
@@ -18,22 +18,22 @@ interface AuthState {
   accounts: Record<string, RiotAccount>;
   activePuuid: string | null;
 
-  // ---- Bản sao của tài khoản đang dùng (giữ API cũ cho toàn bộ màn hình) ----
+  // ---- Copy of the active account (keeps the old API for all screens) ----
   isAuthenticated: boolean;
   puuid: string | null;
   gameName: string | null;
   tagLine: string | null;
   shard: Shard;
-  /** true nếu người dùng tự chọn khu vực trước khi đăng nhập thay vì để tự phát hiện. */
+  /** true if the user picked the region before signing in instead of letting it be auto-detected. */
   shardOverridden: boolean;
 
-  /** Thêm hoặc cập nhật tài khoản sau khi đăng nhập, và chuyển sang tài khoản đó. */
+  /** Add or update an account after sign-in, and switch to it. */
   setSession: (profile: {
     puuid: string;
     gameName: string | null;
     tagLine: string | null;
     shard: Shard;
-    /** Đăng nhập lại tài khoản vừa hết phiên: giữ thứ tự cũ (thứ tự quyết định 2 tài khoản của bản miễn phí). */
+    /** Re-signing in to an account whose session expired: keep its old order (the order decides the free version's 2 accounts). */
     addedAt?: number;
   }) => void;
   switchAccount: (puuid: string) => void;
@@ -97,7 +97,7 @@ export const useAuthStore = create<AuthState>()(
         set((state) => {
           const active = state.activePuuid ? state.accounts[state.activePuuid] : undefined;
           const accounts = active ? { ...state.accounts, [active.puuid]: { ...active, shard } } : state.accounts;
-          // Chỉ đổi khu vực của TÀI KHOẢN ĐANG DÙNG; không ảnh hưởng tài khoản khác hay lần đăng nhập sau.
+          // Only changes the region of the ACTIVE ACCOUNT; doesn't affect other accounts or future sign-ins.
           void overridden;
           return { ...mirror(accounts, state.activePuuid, shard), shard };
         }),
@@ -114,7 +114,7 @@ export const useAuthStore = create<AuthState>()(
         shard: s.shard,
         shardOverridden: s.shardOverridden,
       }),
-      // v1 chỉ có một tài khoản → chuyển thành danh sách.
+      // v1 had a single account → convert to a list.
       migrate: (persisted, version) => {
         if (version < 2) {
           const old = persisted as {
@@ -145,7 +145,7 @@ export const useAuthStore = create<AuthState>()(
         }
         return persisted as Persisted;
       },
-      // Tính lại các trường "bản sao" từ danh sách tài khoản khi đọc từ MMKV.
+      // Recompute the "copy" fields from the account list when reading from MMKV.
       merge: (persisted, current) => {
         const p = persisted as Persisted | undefined;
         if (!p) return current;
@@ -161,7 +161,7 @@ export const useAuthStore = create<AuthState>()(
 
 export const getAuthSnapshot = () => useAuthStore.getState();
 
-/** Danh sách tài khoản theo thứ tự thêm vào. */
+/** Accounts in the order they were added. */
 export const getAccounts = () =>
   Object.values(useAuthStore.getState().accounts).sort((a, b) => a.addedAt - b.addedAt);
 

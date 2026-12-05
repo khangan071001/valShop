@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Colors, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
 
-/** Trạng thái lỗi thống nhất: biểu tượng, thông điệp và nút thử lại. */
+/** Unified error state: icon, message and retry button. */
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   const t = useT();
   return (
@@ -21,8 +21,8 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 }
 
 /**
- * Dải báo nhỏ khi tải mới thất bại nhưng vẫn còn dữ liệu đã lưu (mất mạng, Riot lỗi tạm thời):
- * giữ nội dung cũ trên màn hình thay vì thay bằng màn lỗi.
+ * Small banner when refreshing fails but saved data is still available (offline, temporary Riot error):
+ * keep the old content on screen instead of replacing it with an error screen.
  */
 export function StaleBanner({ updatedAt, onRetry }: { updatedAt: number; onRetry?: () => void }) {
   const t = useT();
@@ -42,7 +42,7 @@ export function StaleBanner({ updatedAt, onRetry }: { updatedAt: number; onRetry
   );
 }
 
-/** Trạng thái trống thống nhất: biểu tượng, tiêu đề, mô tả và hành động (tùy chọn). */
+/** Unified empty state: icon, title, description and an (optional) action. */
 export function EmptyState({
   icon = '◇',
   title,

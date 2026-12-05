@@ -8,7 +8,7 @@ import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { translate, useT } from '@/i18n';
 import { mmkvStateStorage } from '@/services/storage';
 
-/** Rời app lâu hơn mức này thì phải mở khóa lại. */
+/** Leaving the app for longer than this requires unlocking again. */
 const RELOCK_AFTER_MS = 30_000;
 
 
@@ -17,7 +17,7 @@ interface LockState {
   setEnabled: (enabled: boolean) => void;
 }
 
-/** Cài đặt "Khóa app bằng Face ID / vân tay" (Pro). */
+/** "Lock app with Face ID / fingerprint" setting (Pro). */
 export const useAppLockStore = create<LockState>()(
   persist(
     (set) => ({
@@ -29,8 +29,8 @@ export const useAppLockStore = create<LockState>()(
 );
 
 /**
- * Bật khóa app: chỉ khi máy có Face ID / vân tay / mã máy và người dùng xác thực thành công ngay lúc bật.
- * Trả về thông báo lỗi (đã dịch) nếu không bật được.
+ * Enable app lock: only if the device has Face ID / fingerprint / passcode and the user authenticates successfully right when enabling.
+ * Returns a (translated) error message if it couldn't be enabled.
  */
 export async function enableAppLock(): Promise<string | null> {
   const level = await LocalAuthentication.getEnrolledLevelAsync();
@@ -46,20 +46,20 @@ export async function enableAppLock(): Promise<string | null> {
   return null;
 }
 
-/** Trạng thái "đang khóa" dùng chung cho lớp khóa ở root và lớp che trong các màn modal. */
+/** Shared "locked" state for the root lock layer and the cover inside modal screens. */
 const useLockedStore = create<{ locked: boolean }>(() => ({
-  // Khóa ngay khi mở app (nếu đã bật) — đọc trạng thái lưu trước khi vẽ để không lộ nội dung khung hình đầu.
+  // Lock immediately on app launch (if enabled) — read the saved state before rendering so the first frame doesn't leak content.
   locked: useAppLockStore.getState().enabled,
 }));
 
 let prompting = false;
-/** Hiện Face ID / vân tay; thành công thì mở khóa. */
+/** Show Face ID / fingerprint; unlock on success. */
 async function unlockApp(): Promise<void> {
   if (prompting) return;
   prompting = true;
   try {
-    // Máy đã gỡ hết Face ID / vân tay / mã khóa màn hình → không thể xác thực được nữa.
-    // Không tắt khóa thì người dùng bị khóa ngoài app vĩnh viễn (nút tắt khóa nằm trong Cài đặt, sau lớp khóa).
+    // The device has removed all Face ID / fingerprint / screen lock passcode → authentication is no longer possible.
+    // Without disabling the lock, the user would be locked out of the app forever (the disable toggle is in Settings, behind the lock).
     if ((await LocalAuthentication.getEnrolledLevelAsync()) === LocalAuthentication.SecurityLevel.NONE) {
       useAppLockStore.getState().setEnabled(false);
       useLockedStore.setState({ locked: false });
@@ -76,8 +76,8 @@ async function unlockApp(): Promise<void> {
 }
 
 function useLockShown() {
-  // Đã bật thì luôn khóa, KHÔNG phụ thuộc trạng thái Pro lúc này (cửa hàng trả về rỗng tạm thời không được làm mất khóa).
-  // Bật khóa mới cần Pro; tắt thì lúc nào cũng được.
+  // Once enabled, always lock, regardless of the current Pro state (a temporarily empty store response must not drop the lock).
+  // Enabling the lock requires Pro; disabling is always allowed.
   const enabled = useAppLockStore((s) => s.enabled);
   const locked = useLockedStore((s) => s.locked);
   return { active: enabled, shown: enabled && locked };
@@ -97,12 +97,12 @@ function LockScreen() {
   );
 }
 
-/** Màn che toàn app khi đang khóa. Đặt ở root layout, trên cùng mọi màn hình. */
+/** Full-app cover while locked. Placed in the root layout, above every screen. */
 export function AppLockOverlay() {
   const { active, shown } = useLockShown();
   const leftAt = useRef<number | null>(null);
 
-  // Rời app (nền) quá 30 giây → khóa lại khi quay về.
+  // Left the app (background) for more than 30 seconds → lock again on return.
   useEffect(() => {
     if (!active) return;
     const sub = AppState.addEventListener('change', (state) => {
@@ -112,7 +112,7 @@ export function AppLockOverlay() {
           useLockedStore.setState({ locked: true });
         }
         leftAt.current = null;
-        // Đang khóa sẵn (vd. app được khởi động ở nền bởi tác vụ nền) → hỏi Face ID ngay khi người dùng mở app.
+        // Already locked (e.g. app was launched in the background by a background task) → prompt Face ID as soon as the user opens the app.
         if (useLockedStore.getState().locked) void unlockApp();
       }
     });
@@ -127,8 +127,8 @@ export function AppLockOverlay() {
 }
 
 /**
- * Lớp che đặt TRONG các màn mở dạng modal (Đăng nhập, Gói Pro): trên iOS modal native được vẽ đè lên lớp khóa ở root.
- * Chỉ che (không đóng màn) để không mất bước đăng nhập / thanh toán đang làm dở.
+ * Cover placed INSIDE screens opened as modals (Sign in, Pro): on iOS native modals are drawn above the root lock layer.
+ * Only covers (doesn't close the screen) so an in-progress sign-in / payment isn't lost.
  */
 export function AppLockCover() {
   const { shown } = useLockShown();

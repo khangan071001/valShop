@@ -14,7 +14,7 @@ import type {
   WalletResponse,
 } from '@/types/riot';
 
-/** puuid của tài khoản được chỉ định, hoặc tài khoản đang dùng. */
+/** puuid of the given account, or the active account. */
 function requirePuuid(puuid?: string | null): string {
   const id = puuid ?? getAuthSnapshot().activePuuid;
   if (!id) throw new Error(translate('Chưa đăng nhập tài khoản Riot.'));
@@ -28,14 +28,14 @@ export interface WalletBalances {
 }
 
 /**
- * Mọi endpoint nhận `puuid` và GHIM nó vào request (`_puuid`): token, shard và URL đều thuộc đúng
- * tài khoản đó, kể cả khi người dùng đổi tài khoản giữa lúc request/thử lại đang chạy.
+ * Every endpoint takes `puuid` and PINS it to the request (`_puuid`): token, shard and URL all belong to that
+ * account, even if the user switches accounts while a request/retry is in flight.
  */
 const MATCH_CONCURRENCY = 4;
 const matchInflight = new Map<string, Promise<MatchDetailsResponse>>();
 let matchActive = 0;
 const matchQueue: (() => void)[] = [];
-/** Request đang xếp hàng theo khóa trận — để màn chi tiết trận đẩy lên đầu hàng request mà phân tích nền đã xếp. */
+/** Queued requests by match key — so the match details screen can move a request queued by background analysis to the front. */
 const matchWaiting = new Map<string, () => void>();
 
 function promoteMatch(key: string): void {
@@ -48,10 +48,10 @@ function promoteMatch(key: string): void {
   }
 }
 
-/** Hàng đợi đơn giản: chạy `fn` khi còn chỗ trống trong MATCH_CONCURRENCY. */
+/** Simple queue: run `fn` when there's a free slot within MATCH_CONCURRENCY. */
 async function withMatchSlot<T>(key: string, fn: () => Promise<T>, urgent = false): Promise<T> {
-  // Còn chỗ → chiếm ngay; hết chỗ → đợi người đang chạy TRAO chỗ trực tiếp (không ai chen vào giữa).
-  // `urgent` (màn chi tiết trận người dùng vừa mở) → xếp lên đầu hàng đợi, không phải chờ phân tích nền.
+  // Free slot → take it now; no slot → wait for a running task to HAND OVER its slot directly (nobody cuts in between).
+  // `urgent` (a match details screen the user just opened) → goes to the front of the queue, no waiting on background analysis.
   if (matchActive < MATCH_CONCURRENCY) matchActive++;
   else {
     await new Promise<void>((resolve) => {
@@ -71,7 +71,7 @@ async function withMatchSlot<T>(key: string, fn: () => Promise<T>, urgent = fals
 }
 
 export const riotEndpoints = {
-  /** Shop hằng ngày, Bundle, Phụ kiện và Chợ Đêm (BonusStore). */
+  /** Daily shop, Bundles, Accessories and Night Market (BonusStore). */
   async getStorefront(puuid?: string | null): Promise<StorefrontResponse> {
     const id = requirePuuid(puuid);
     const res = await riotClient.post<StorefrontResponse>(`/store/v3/storefront/${id}`, {}, { _puuid: id });
@@ -87,14 +87,14 @@ export const riotEndpoints = {
 
   async getLoadout(puuid?: string | null): Promise<PlayerLoadoutResponse> {
     const id = requirePuuid(puuid);
-    // Riot đã bỏ v2 (404 RESOURCE_NOT_FOUND); v3 giữ nguyên Guns/Identity, thay Sprays bằng ActiveExpressions.
+    // Riot dropped v2 (404 RESOURCE_NOT_FOUND); v3 keeps Guns/Identity and replaces Sprays with ActiveExpressions.
     const res = await riotClient.get<PlayerLoadoutResponse>(`/personalization/v3/players/${id}/playerloadout`, {
       _puuid: id,
     });
     return res.data;
   },
 
-  /** Danh sách ItemID đã sở hữu theo loại vật phẩm (ITEM_TYPE.*). */
+  /** Owned ItemIDs for an item type (ITEM_TYPE.*). */
   async getOwnedItems(itemTypeId: string, puuid?: string | null): Promise<string[]> {
     const id = requirePuuid(puuid);
     const res = await riotClient.get<OwnedItemsResponse>(`/store/v1/entitlements/${id}/${itemTypeId}`, {
@@ -103,7 +103,7 @@ export const riotEndpoints = {
     return res.data.Entitlements.map((e) => e.ItemID);
   },
 
-  /** Các trận gần nhất (chỉ ID + thời gian + chế độ). */
+  /** Recent matches (ID + time + mode only). */
   async getMatchHistory(count = 20, puuid?: string | null): Promise<MatchHistoryResponse> {
     const id = requirePuuid(puuid);
     const res = await riotClient.get<MatchHistoryResponse>(`/match-history/v1/history/${id}`, {
@@ -115,8 +115,8 @@ export const riotEndpoints = {
 
   getMatchDetails(matchId: string, puuid?: string | null, urgent = false): Promise<MatchDetailsResponse> {
     const id = requirePuuid(puuid);
-    // Tóm tắt trận + phân tích sâu + màn chi tiết cùng cần một trận → gộp lần tải trùng đang chạy dở,
-    // và chỉ cho tối đa MATCH_CONCURRENCY request chi tiết trận chạy cùng lúc (tránh dồn ~30 request → 429).
+    // Match summary + deep analysis + the details screen may need the same match → dedupe in-flight fetches,
+    // and allow at most MATCH_CONCURRENCY match detail requests at once (avoids a burst of ~30 requests → 429).
     const key = `${id}:${matchId}`;
     const pending = matchInflight.get(key);
     if (pending) {
@@ -135,14 +135,14 @@ export const riotEndpoints = {
     return task;
   },
 
-  /** Tiến độ Battle Pass / hợp đồng đặc vụ và nhiệm vụ ngày/tuần. */
+  /** Battle Pass / agent contract progress and daily/weekly missions. */
   async getContracts(puuid?: string | null): Promise<ContractsResponse> {
     const id = requirePuuid(puuid);
     const res = await riotClient.get<ContractsResponse>(`/contracts/v1/contracts/${id}`, { _puuid: id });
     return res.data;
   },
 
-  /** RR tăng/giảm của các trận xếp hạng gần nhất (mới nhất trước). */
+  /** RR gains/losses of recent ranked matches (newest first). */
   async getCompetitiveUpdates(count = 20, puuid?: string | null): Promise<CompetitiveUpdatesResponse> {
     const id = requirePuuid(puuid);
     const res = await riotClient.get<CompetitiveUpdatesResponse>(`/mmr/v1/players/${id}/competitiveupdates`, {
@@ -152,7 +152,7 @@ export const riotEndpoints = {
     return res.data;
   },
 
-  /** Một trang lịch sử RR (startIndex..endIndex, Riot giới hạn tối đa 20 trận mỗi trang). */
+  /** One page of RR history (startIndex..endIndex, Riot caps it at 20 matches per page). */
   async getCompetitiveUpdatesPage(startIndex: number, endIndex: number, puuid?: string | null): Promise<CompetitiveUpdatesResponse> {
     const id = requirePuuid(puuid);
     const res = await riotClient.get<CompetitiveUpdatesResponse>(`/mmr/v1/players/${id}/competitiveupdates`, {
@@ -169,7 +169,7 @@ export const riotEndpoints = {
   },
 };
 
-/** Query keys cho React Query (gắn puuid + shard để tự tách cache giữa các tài khoản). */
+/** React Query keys (include puuid + shard so caches are separated per account). */
 export const riotQueryKeys = {
   storefront: (puuid: string | null, shard: string) => ['riot', 'storefront', puuid, shard] as const,
   wallet: (puuid: string | null, shard: string) => ['riot', 'wallet', puuid, shard] as const,

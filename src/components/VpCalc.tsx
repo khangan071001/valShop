@@ -7,7 +7,7 @@ import { useLocale, useT } from '@/i18n';
 const vnd = (n: number) => `${n.toLocaleString('vi-VN')}đ`;
 
 /**
- * Dòng nhỏ cạnh giá skin (căn phải): đủ tiền (xanh) hoặc số VP còn thiếu + số tiền nạp ZaloPay rẻ nhất (đỏ).
+ * Small line next to a skin's price (right-aligned): enough (green) or the VP still missing + the cheapest ZaloPay top-up (red).
  */
 export function VpNeedLine({ price, balance }: { price: number; balance: number }) {
   const t = useT();
@@ -24,14 +24,14 @@ export function VpNeedLine({ price, balance }: { price: number; balance: number 
 
 interface SummaryProps {
   balance: number;
-  /** Tổng giá VP của tất cả skin đang bán. */
+  /** Total VP price of all skins on sale. */
   total: number;
   count: number;
-  /** Tổng VP tiết kiệm được (Chợ Đêm). */
+  /** Total VP saved (Night Market). */
   savings?: number;
 }
 
-/** Ô "TÍNH VP": số dư, tổng tiền, đủ/thiếu và gói nạp ZaloPay rẻ nhất để đủ mua hết. */
+/** "VP CALC" box: balance, total, enough/short, and the cheapest ZaloPay top-up to buy everything. */
 export function VpSummary({ balance, total, count, savings }: SummaryProps) {
   const t = useT();
   const locale = useLocale();
@@ -86,8 +86,8 @@ export function VpSummary({ balance, total, count, savings }: SummaryProps) {
 }
 
 /**
- * Dòng tóm tắt đầu danh sách shop: với số dư hiện tại mua được mấy skin (mua rẻ trước),
- * cần nạp thêm bao nhiêu để mua hết, và skin Yêu thích nào đang bán.
+ * Summary line at the top of the shop list: how many skins the current balance can buy (cheapest first),
+ * how much to top up to buy them all, and which Wishlist skins are on sale.
  */
 export function TodayVerdict({ balance, prices, wished }: { balance: number; prices: number[]; wished: string[] }) {
   const t = useT();

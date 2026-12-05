@@ -8,8 +8,8 @@ import { useAuthStore } from '@/store/useAuthStore';
 import type { CompetitiveUpdate, MatchDetailsResponse, MatchKill } from '@/types/riot';
 
 /**
- * Phân tích sâu (Pro): tấn công/phòng thủ, First Blood/First Death, Clutch, HS% theo súng.
- * Tính từ chi tiết round của Riot rồi chỉ lưu BẢN TÓM TẮT gọn theo trận (chi tiết gốc rất nặng).
+ * Deep analysis (Pro): attack/defense, First Blood/First Death, Clutch, HS% per weapon.
+ * Computed from Riot's round details, then only a compact per-match SUMMARY is stored (the raw details are very heavy).
  */
 export interface WeaponStat {
   kills: number;
@@ -28,13 +28,13 @@ export interface DeepMatch {
   firstBloods: number;
   firstDeaths: number;
   clutchAttempts: number;
-  /** Số clutch thắng theo số địch còn lại (1 = 1v1 …). */
+  /** Clutches won by number of enemies remaining (1 = 1v1 …). */
   clutchWon: Record<number, number>;
-  /** key = UUID súng (chữ thường). Bắn trúng tính theo súng chính mua trong round. */
+  /** key = weapon UUID (lowercase). Hits are attributed to the primary weapon bought in the round. */
   weapons: Record<string, WeaponStat>;
 }
 
-// v2: cách đếm clutch mới (bỏ người AFK / mất kết nối, tính hồi sinh) → không dùng lại kết quả cũ.
+// v2: new clutch counting (excludes AFK / disconnected players, accounts for revives) → don't reuse old results.
 const deepKey = (puuid: string, matchId: string) => `matchdeep:v2:${puuid}:${matchId}`;
 
 export function computeDeepMatch(details: MatchDetailsResponse, puuid: string): DeepMatch | null {
@@ -64,7 +64,7 @@ export function computeDeepMatch(details: MatchDetailsResponse, puuid: string): 
     const stats = r.playerStats ?? [];
     const won = r.winningTeam === me.teamId;
 
-    // Phe của mình trong round = phe đội thắng nếu mình thắng, ngược lại là phe còn lại.
+    // Our side in the round = the winning team's side if we won, otherwise the other side.
     const winRole = r.winningTeamRole;
     if (winRole === 'Attacker' || winRole === 'Defender') {
       const myRole = won ? winRole : winRole === 'Attacker' ? 'Defender' : 'Attacker';
@@ -77,20 +77,20 @@ export function computeDeepMatch(details: MatchDetailsResponse, puuid: string): 
     if (r.firstBloodPlayer ? r.firstBloodPlayer === puuid : kills[0]?.killer === puuid) out.firstBloods++;
     if (kills[0]?.victim === puuid) out.firstDeaths++;
 
-    // Clutch: lúc đồng đội đã chết hết, mình còn sống, địch còn ≥ 1 → tính một lần thử clutch 1vN.
-    // Chỉ tính người thật sự có mặt trong round: bỏ người AFK / đã thoát (không có trong playerStats của round).
+    // Clutch: when all teammates are dead, we're alive, and ≥ 1 enemy remains → count one 1vN clutch attempt.
+    // Only count players actually present in the round: exclude AFK / disconnected players (not in the round's playerStats).
     const present = stats.filter((p) => !p.wasAfk).map((p) => p.subject);
     const alive = new Set(present.length > 0 ? present : players.map((p) => p.subject));
     let clutchSize = 0;
     const diedAt = new Map<string, number>();
     for (const k of kills) {
-      // Người đã chết mà vẫn hạ được địch BẰNG SÚNG, SAU lúc chết → đã được hồi sinh (Sage / Clove).
-      // Không tính hạ gục bằng chiêu (molly, lựu đạn…) vì chiêu vẫn gây sát thương sau khi chủ nhân đã chết.
+      // A dead player who still kills an enemy WITH A WEAPON, AFTER dying → was revived (Sage / Clove).
+      // Ability kills (molly, grenades…) don't count, since abilities still deal damage after their owner has died.
       const death = diedAt.get(k.killer);
       if (
         death !== undefined &&
         !alive.has(k.killer) &&
-        // Súng / dao (không phải chiêu hay bom — những thứ vẫn gây sát thương sau khi chủ nhân đã chết).
+        // Gun / knife (not an ability or the spike — things that still deal damage after their owner has died).
         k.finishingDamage?.damageType !== 'Ability' &&
         k.finishingDamage?.damageType !== 'Bomb' &&
         k.finishingDamage?.damageType !== undefined &&
@@ -141,7 +141,7 @@ async function getDeepMatch(puuid: string, matchId: string): Promise<DeepMatch |
   return deep;
 }
 
-/** Tóm tắt sâu cho các trận (theo danh sách ID của Lịch sử đấu). Chỉ chạy khi là Pro. */
+/** Deep summaries for matches (by the Match History ID list). Only runs for Pro. */
 export function useDeepMatches(matchIds: string[]) {
   const puuid = useAuthStore((s) => s.puuid);
   const isPro = useProStore((s) => s.isPro);
@@ -187,15 +187,15 @@ export function aggregateDeep(list: DeepMatch[]) {
   return { atk, def, fb, fd, clutchAttempts, clutchWon, clutchTotalWon, weapons };
 }
 
-// ---------- RR cả mùa ----------
+// ---------- Full-season RR ----------
 
 const seasonKey = (puuid: string) => `rrseason:${puuid}`;
 const PAGE = 20;
 const MAX_PAGES = 8;
 
 /**
- * Lịch sử RR dài hạn: tải lùi từng trang 20 trận tới khi gặp trận đã lưu, hết mùa hiện tại
- * hoặc đủ 8 trang (160 trận). Lưu bền theo tài khoản nên lần sau chỉ tải phần mới.
+ * Long-term RR history: fetch backwards page by page (20 matches each) until reaching an already-saved match, the end of
+ * the current season, or 8 pages (160 matches). Persisted per account, so next time only new matches are fetched.
  */
 async function syncSeasonRR(puuid: string, seasonId: string): Promise<CompetitiveUpdate[]> {
   const stored = readJSON<CompetitiveUpdate[]>(appStorage, seasonKey(puuid)) ?? [];
@@ -242,7 +242,7 @@ export function useSeasonRR(seasonId: string | undefined) {
     let wins = 0;
     let losses = 0;
     let peak = list[0]!;
-    // Đường RR tích lũy để vẽ: mỗi điểm = tổng RR từ đầu mùa tới trận đó.
+    // Cumulative RR line for the chart: each point = total RR from the start of the season up to that match.
     const points: number[] = [];
     for (const m of list) {
       if (!m.IsPlacementMatch) {

@@ -13,7 +13,7 @@ import { useMMR } from '@/services/riotQueries';
 import { updateRankWidget } from '@/services/widgetSync';
 import { useAuthStore } from '@/store/useAuthStore';
 
-/** Bậc rank Bất Tử 1 trở lên (24 = Bất Tử 1 … 27 = Tỏa Sáng). */
+/** Rank tiers Immortal 1 and above (24 = Immortal 1 … 27 = Radiant). */
 const IMMORTAL_TIER = 24;
 
 export function RankCard() {
@@ -23,7 +23,7 @@ export function RankCard() {
   const isPro = useProStore((s) => s.isPro);
   const account = useAuthStore((s) => (s.activePuuid ? s.accounts[s.activePuuid] : undefined));
 
-  // Widget Rank (Android, Pro): cập nhật mỗi khi có dữ liệu rank mới của tài khoản đang dùng.
+  // Rank widget (Android, Pro): update whenever new rank data arrives for the active account.
   useEffect(() => {
     if (!mmr.data || !index || !account) return;
     updateRankWidget(buildRankWidgetProps(mmr.data, index, account, isPro));
@@ -68,7 +68,7 @@ export function RankCard() {
             <View style={styles.rrRow}>
               <Text style={styles.rr}>
                 {s.rr}
-                {/* Bất Tử / Tỏa Sáng không có mốc 100 RR (RR tích lũy, có thể > 100). */}
+                {/* Immortal / Radiant have no 100 RR cap (RR accumulates, can be > 100). */}
                 <Text style={styles.rrMax}>{s.tier >= IMMORTAL_TIER ? ' RR' : ' / 100 RR'}</Text>
               </Text>
               {delta !== 0 && (

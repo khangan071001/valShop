@@ -1,4 +1,4 @@
-// Widget được dựng thành cây mô tả (không phải component React thật) → tắt React Compiler cho file này.
+// The widget is built as a description tree (not real React components) → disable React Compiler for this file.
 'use no memo';
 
 import { createMMKV } from 'react-native-mmkv';
@@ -7,9 +7,9 @@ import { FlexWidget, TextWidget, type FlexWidgetStyle } from 'react-native-andro
 import type { ShopWidgetProps } from '@/widgets/ShopWidget';
 
 /**
- * Widget "Shop hôm nay" cho Android (react-native-android-widget).
- * Widget được vẽ bởi tác vụ nền không giao diện → chỉ đọc dữ liệu app đã lưu sẵn, không gọi mạng.
- * Store riêng, không mã hóa: chỉ chứa tên skin, giá, Riot ID (giống widget iOS trong App Group).
+ * "Today's shop" widget for Android (react-native-android-widget).
+ * The widget is drawn by a headless background task → only reads data the app has already saved, no network calls.
+ * Separate, unencrypted store: only holds skin names, prices, Riot ID (like the iOS widget in the App Group).
  */
 export const ANDROID_WIDGET_NAME = 'ShopWidget';
 
@@ -45,7 +45,7 @@ function Header({ right }: { right: string }) {
   );
 }
 
-/** Nội dung widget. `height` (dp) để quyết định có hiện Riot ID hay không. */
+/** Widget content. `height` (dp) decides whether to show the Riot ID. */
 export function AndroidShopWidget({ props, height, now }: { props: ShopWidgetProps | null; height: number; now: number }) {
   const root: FlexWidgetStyle = {
     height: 'match_parent',

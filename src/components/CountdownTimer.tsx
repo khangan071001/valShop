@@ -5,9 +5,9 @@ import { Colors } from '@/constants/theme';
 import { translate } from '@/i18n';
 
 interface Props {
-  /** Unix ms của thời điểm reset (= lúc tải dữ liệu + số giây Riot trả về). */
+  /** Unix ms of the reset time (= data load time + seconds returned by Riot). */
   endAt: number;
-  /** Gọi đúng một lần khi đếm về 0. */
+  /** Called exactly once when the countdown reaches 0. */
   onExpire?: () => void;
   style?: StyleProp<TextStyle>;
 }
@@ -22,7 +22,7 @@ function format(ms: number): string {
   return days > 0 ? translate('{days}n {time}', { days, time: hms }) : hms;
 }
 
-/** Đồng hồ đếm ngược tính theo mốc tuyệt đối nên không bị lệch khi app chạy nền. */
+/** Countdown based on an absolute timestamp so it doesn't drift while the app is in the background. */
 export function CountdownTimer({ endAt, onExpire, style }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const fired = useRef(false);
@@ -42,7 +42,7 @@ export function CountdownTimer({ endAt, onExpire, style }: Props) {
       setNow(t);
       if (!fired.current && t >= endAt) {
         fired.current = true;
-        // Đã về 0: dừng đồng hồ (khỏi vẽ lại "00:00:00" mỗi giây) cho tới khi có giờ kết thúc mới.
+        // Reached 0: stop the timer (no redrawing "00:00:00" every second) until a new end time arrives.
         clearInterval(id);
         onExpireRef.current?.();
       }

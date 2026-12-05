@@ -141,7 +141,7 @@ function ContractsContent() {
   const account = useAuthStore((s) => (s.activePuuid ? s.accounts[s.activePuuid] : undefined));
   const isPro = useProStore((s) => s.isPro);
 
-  // Widget Battle Pass (Android): mỗi lần màn này có dữ liệu mới thì vẽ lại widget luôn.
+  // Battle Pass widget (Android): whenever this screen gets new data, redraw the widget right away.
   useEffect(() => {
     if (!index || !query.data || !account) return;
     updateBattlePassWidget(

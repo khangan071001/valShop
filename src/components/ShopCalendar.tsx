@@ -5,15 +5,15 @@ import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
 import type { ShopSnapshot } from '@/services/shopHistory';
 
-/** Thứ trong tuần, bắt đầu từ thứ Hai (cách xem lịch quen thuộc ở Việt Nam). */
+/** Days of the week, starting on Monday (the familiar calendar layout in Vietnam). */
 const WEEK_HEADER = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
-/** 7 cột: làm tròn xuống một chút để tổng không vượt 100% (vượt là ô cuối bị rớt dòng). */
+/** 7 columns: round down slightly so the total doesn't exceed 100% (otherwise the last cell wraps to a new line). */
 const COL = '14.28%';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const dateKey = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
-/** Số tháng tuyệt đối để so sánh / cộng trừ tháng gọn (năm × 12 + tháng). */
+/** Absolute month number for compact month comparison / arithmetic (year × 12 + month). */
 const monthIndex = (date: string) => Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
 
 interface Props {
@@ -25,8 +25,8 @@ interface Props {
 }
 
 /**
- * Lịch tháng của lịch sử shop: ngày có dữ liệu được tô nổi, ngày có skin Wishlist có chấm ♥.
- * Ngày theo giờ đổi shop của Riot (UTC), khớp với khóa lưu lịch sử.
+ * Monthly calendar of shop history: days with data are highlighted, days with a Wishlist skin get a ♥ dot.
+ * Dates follow Riot's shop reset time (UTC), matching the history storage keys.
  */
 function ShopCalendarBase({ snapshots, wishlist, today, selected, onSelect }: Props) {
   const t = useT();
@@ -40,7 +40,7 @@ function ShopCalendarBase({ snapshots, wishlist, today, selected, onSelect }: Pr
 
   const cells = useMemo(() => {
     const daysInMonth = new Date(Date.UTC(year, mon + 1, 0)).getUTCDate();
-    // getUTCDay: 0 = Chủ nhật → đổi sang 0 = thứ Hai.
+    // getUTCDay: 0 = Sunday → shift to 0 = Monday.
     const lead = (new Date(Date.UTC(year, mon, 1)).getUTCDay() + 6) % 7;
     const list: (string | null)[] = Array.from({ length: lead }, () => null);
     for (let d = 1; d <= daysInMonth; d++) list.push(dateKey(year, mon, d));

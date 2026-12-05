@@ -4,8 +4,8 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { mmkvStateStorage } from '@/services/storage';
 
 /**
- * Phụ kiện yêu thích (Pro): móc khóa, thẻ người chơi, hình xịt, danh hiệu.
- * Lưu ItemID đúng định dạng cửa hàng Phụ kiện của Riot (móc khóa = UUID cấp 1).
+ * Favorite accessories (Pro): buddies, player cards, sprays, titles.
+ * Stores ItemIDs in the exact format of Riot's Accessory store (buddies = level-1 UUID).
  */
 interface AccessoryWishlistState {
   itemIds: string[];

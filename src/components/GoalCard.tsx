@@ -16,8 +16,8 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { MAX_GOALS, useGoalStore } from '@/store/useGoalStore';
 
 /**
- * Giá gần nhất skin xuất hiện trong shop hằng ngày của bạn (null nếu chưa từng thấy).
- * KHÔNG lấy giá Chợ Đêm: đó là giá đã giảm, hết Chợ Đêm thì mục tiêu sẽ bị tính rẻ hơn thực tế.
+ * Most recent price at which the skin appeared in your daily shop (null if never seen).
+ * Does NOT use Night Market prices: those are discounted, so the goal would be costed lower than reality once the Night Market ends.
  */
 function useLastSeenPrice(levelUuid: string): number | null {
   const puuid = useAuthStore((s) => s.puuid);
@@ -32,8 +32,8 @@ function useLastSeenPrice(levelUuid: string): number | null {
 }
 
 /**
- * Nút "Thêm vào mục tiêu" ở trang chi tiết skin (Pro).
- * Giá lấy từ lịch sử shop; nếu skin chưa từng xuất hiện thì người dùng nhập giá VP.
+ * "Add to goals" button on the skin detail page (Pro).
+ * Price comes from shop history; if the skin has never appeared, the user enters the VP price.
  */
 export function GoalButton({ levelUuid }: { levelUuid: string }) {
   const t = useT();
@@ -60,7 +60,7 @@ export function GoalButton({ levelUuid }: { levelUuid: string }) {
     setAsking(true);
   };
 
-  // Giá VP hợp lệ: số hữu hạn, tối đa 100.000 (dán chuỗi số dài sẽ ra Infinity → lưu thành null và làm lỗi Hồ sơ).
+  // Valid VP price: finite number, at most 100,000 (pasting a long digit string yields Infinity → saved as null and breaks Profile).
   const parsedPrice = Number(input.replace(/\D/g, ''));
   const typed = Number.isFinite(parsedPrice) && parsedPrice <= 100_000 ? parsedPrice : 0;
 
@@ -97,7 +97,7 @@ export function GoalButton({ levelUuid }: { levelUuid: string }) {
   );
 }
 
-/** Thẻ "MỤC TIÊU" ở Hồ sơ: các skin muốn mua, mua được mấy cái với số dư, và gói nạp rẻ nhất để mua hết. */
+/** "GOALS" card on Profile: skins you want to buy, how many your balance covers, and the cheapest VP pack to buy them all. */
 export function GoalCard() {
   const t = useT();
   const goals = useGoalStore((s) => s.goals);
@@ -107,7 +107,7 @@ export function GoalCard() {
   const wallet = useWallet();
   const balance = wallet.data?.VP;
 
-  // Rẻ trước: đúng thứ tự nên mua để có nhiều skin nhất với số dư hiện tại.
+  // Cheapest first: the right buying order to get the most skins with the current balance.
   const sorted = useMemo(() => [...goals].sort((a, b) => a.price - b.price), [goals]);
   const total = sorted.reduce((s, g) => s + g.price, 0);
   const affordable = useMemo(() => {

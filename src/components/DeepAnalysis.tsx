@@ -13,7 +13,7 @@ import { aggregateDeep, useDeepMatches, useSeasonRR } from '@/services/deepAnaly
 const pct = (won: number, played: number) => (played ? Math.round((won / played) * 100) : null);
 const rateColor = (p: number | null) => (p === null ? undefined : p >= 50 ? Colors.win : Colors.loss);
 
-/** Phân tích sâu (Pro): tấn công/phòng thủ, mở đầu round, clutch, súng. `matchIds` theo đúng bộ lọc chế độ đang chọn. */
+/** Deep analysis (Pro): attack/defense, round openings, clutches, weapons. `matchIds` follows the currently selected mode filter. */
 function DeepAnalysisBase({ matchIds }: { matchIds: string[] }) {
   const t = useT();
   const { data: index } = useAssetIndex();
@@ -117,7 +117,7 @@ function DeepAnalysisBase({ matchIds }: { matchIds: string[] }) {
 }
 export const DeepAnalysis = memo(DeepAnalysisBase);
 
-/** RR cả mùa (Act hiện tại): tổng RR, thắng/thua, rank cao nhất, đường RR tích lũy. */
+/** Season RR (current Act): net RR, wins/losses, peak rank, cumulative RR line. */
 function SeasonRRCardBase() {
   const t = useT();
   const { data: index } = useAssetIndex();

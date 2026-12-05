@@ -1,4 +1,4 @@
-/** Kiểu dữ liệu cho valorant-api.com (đã được rút gọn khi lưu cache). */
+/** Data types for valorant-api.com (trimmed when cached). */
 
 export interface ApiResponse<T> {
   status: number;
@@ -28,7 +28,7 @@ export interface SkinChroma {
 export interface SkinLevel {
   uuid: string;
   displayName: string;
-  /** Ví dụ: "EEquippableSkinLevelItem::VFX" */
+  /** Example: "EEquippableSkinLevelItem::VFX" */
   levelItem: string | null;
   displayIcon: string | null;
   streamedVideo: string | null;
@@ -45,11 +45,11 @@ export interface WeaponSkin {
   levels: SkinLevel[];
 }
 
-/** Skin đã được gắn thêm thông tin súng — giá trị lưu trong chỉ mục. */
+/** Skin enriched with weapon info — the value stored in the index. */
 export interface IndexedSkin extends WeaponSkin {
   weaponUuid: string;
   weaponName: string;
-  /** Ví dụ: "Rifle", "Sidearm", "Melee"... (đã bỏ tiền tố EEquippableCategory::) */
+  /** Example: "Rifle", "Sidearm", "Melee"... (EEquippableCategory:: prefix removed) */
   weaponCategory: string;
 }
 
@@ -63,7 +63,7 @@ export interface Weapon {
   skins: WeaponSkin[];
 }
 
-/** Thông tin súng rút gọn để làm bộ lọc. */
+/** Trimmed weapon info for filtering. */
 export interface WeaponSummary {
   uuid: string;
   displayName: string;
@@ -142,14 +142,14 @@ export interface PlayerTitle {
   isHiddenIfNotOwned: boolean;
 }
 
-/** Loại phụ kiện trả về bởi assetMapper khi tra cứu theo UUID của Riot. */
+/** Accessory type returned by assetMapper when looking up by Riot UUID. */
 export type AccessoryAsset =
   | { kind: 'buddy'; data: Buddy }
   | { kind: 'playercard'; data: PlayerCard }
   | { kind: 'spray'; data: Spray }
   | { kind: 'playertitle'; data: PlayerTitle };
 
-/** Một bậc rank (từ bảng CompetitiveTier mới nhất). */
+/** A rank tier (from the latest CompetitiveTier table). */
 export interface RankTier {
   tier: number;
   tierName: string;
@@ -175,12 +175,12 @@ export interface Season {
   endTime: string;
 }
 
-/** Thông tin hiển thị chung cho một vật phẩm trong Storefront. */
+/** Common display info for an item in the Storefront. */
 export interface ItemDisplay {
   name: string;
   image: string | null;
   kind: 'skin' | 'buddy' | 'playercard' | 'spray' | 'playertitle' | 'unknown';
-  /** Có giá trị nếu là skin — dùng để mở Skin Inspector / Wishlist. */
+  /** Set if it's a skin — used to open the Skin Inspector / Wishlist. */
   skinLevelUuid?: string;
   contentTierUuid?: string | null;
 }
@@ -188,7 +188,7 @@ export interface ItemDisplay {
 export interface GameMap {
   uuid: string;
   displayName: string;
-  /** Khớp với matchInfo.mapId của Riot, ví dụ "/Game/Maps/Ascent/Ascent". */
+  /** Matches Riot's matchInfo.mapId, e.g. "/Game/Maps/Ascent/Ascent". */
   mapUrl: string;
   listViewIcon: string | null;
   splash: string | null;
@@ -201,7 +201,7 @@ export interface Agent {
   role: string | null;
 }
 
-/** Hợp đồng (Battle Pass / hợp đồng đặc vụ / sự kiện) đã rút gọn. */
+/** Contract (Battle Pass / agent contract / event), trimmed. */
 export interface ContractDefinition {
   uuid: string;
   displayName: string;
@@ -209,7 +209,7 @@ export interface ContractDefinition {
   /** "Season" | "Agent" | "Event" | ... */
   relationType: string | null;
   relationUuid: string | null;
-  /** XP cần cho từng cấp, theo thứ tự (gộp mọi chương, bỏ chương Epilogue). */
+  /** XP required for each level, in order (all chapters merged, Epilogue chapter excluded). */
   levelXp: number[];
 }
 

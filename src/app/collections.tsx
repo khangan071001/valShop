@@ -32,7 +32,7 @@ interface ThemeSet {
   name: string;
   skins: ThemeSkin[];
   owned: number;
-  /** Màu bậc phổ biến nhất trong bộ (để tô thanh tiến độ). */
+  /** Most common tier color in the set (to tint the progress bar). */
   color: string;
 }
 
@@ -135,7 +135,7 @@ function CollectionsContent() {
     if (!index || !owned.ready || !themes.data) return [];
     const groups = new Map<string, ThemeSkin[]>();
     for (const [levelUuid, skin] of Object.entries(index.skinsByLevel)) {
-      // Chỉ skin trả phí (có bậc) — bỏ skin mặc định / Battle Pass / hợp đồng.
+      // Paid skins only (with a tier) — exclude default / Battle Pass / contract skins.
       if (!skin.contentTierUuid || !skin.themeUuid) continue;
       const list = groups.get(skin.themeUuid) ?? [];
       list.push({ levelUuid, skin, owned: owned.ownedLevels.has(levelUuid) });
@@ -157,7 +157,7 @@ function CollectionsContent() {
         color: getTierMeta(topTier)?.color ?? Colors.accent,
       });
     }
-    // Gần hoàn thành nhất lên trước.
+    // Closest to completion first.
     return out.sort((a, b) => b.owned / b.skins.length - a.owned / a.skins.length || b.owned - a.owned || a.name.localeCompare(b.name));
   }, [index, owned.ready, owned.ownedLevels, themes.data]);
 
@@ -195,7 +195,7 @@ function CollectionsContent() {
       </View>
     );
   }
-  // Không tải được danh sách skin đã sở hữu (mất mạng, 429, hết phiên) mà chưa có cache → báo lỗi, không quay mãi.
+  // Couldn't load owned skins (offline, 429, session expired) and no cache → show an error, don't spin forever.
   if (owned.isError && !owned.data) {
     return (
       <View style={styles.center}>

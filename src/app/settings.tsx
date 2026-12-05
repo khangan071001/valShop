@@ -88,7 +88,7 @@ export default function SettingsScreen() {
   const smartReminders = useWishlistStore((s) => s.smartReminders);
   const setSmartReminders = useWishlistStore((s) => s.setSmartReminders);
   const isPro = useProStore((s) => s.isPro);
-  /** Công tắc tính năng Pro: chưa có Pro → mở màn nâng cấp thay vì bật. */
+  /** Toggle for a Pro feature: without Pro → open the upgrade screen instead of enabling. */
   const proToggle = (apply: (enabled: boolean) => void) => (value: boolean) => {
     if (!isPro) router.push('/pro');
     else toggleAlert(value, apply);
@@ -96,14 +96,14 @@ export default function SettingsScreen() {
   const wishlistCount = useWishlistStore((s) => s.skinLevelUuids.length);
   const rulesCount = useShopRulesStore((s) => s.rules.length);
   const appLock = useAppLockStore((s) => s.enabled);
-  /** Màu đang áp dụng (lúc mở app) và màu đã chọn (áp dụng sau khi tải lại). */
+  /** The color in effect (at app launch) and the selected color (applied after reload). */
   const [appliedAccent] = useState<AccentId>(getAccentId);
   const [accent, setAccent] = useState<AccentId>(appliedAccent);
 
   const [crashReports, setCrashReports] = useState(isCrashReportingEnabled);
 
   const toggleAppLock = async (value: boolean) => {
-    // Tắt khóa luôn được (kể cả khi không còn Pro); bật mới cần Pro.
+    // Turning the lock off is always allowed (even without Pro); turning it on requires Pro.
     if (!value) return useAppLockStore.getState().setEnabled(false);
     if (!isPro) return router.push('/pro');
     const error = await enableAppLock();
@@ -112,7 +112,7 @@ export default function SettingsScreen() {
 
   const [appIcon, setAppIconState] = useState<string | null>(getAppIcon);
   const changeAppIcon = async (id: string | null) => {
-    // Không còn Pro vẫn được đưa về icon mặc định.
+    // Even without Pro, resetting to the default icon is allowed.
     if (!isPro && id !== null) return router.push('/pro');
     if (id === appIcon) return;
     try {
@@ -151,14 +151,14 @@ export default function SettingsScreen() {
       .catch(() => setBgAvailable(false));
   }, []);
 
-  // Quyền thông báo của máy đang tắt (từ chối lúc đầu / tắt trong Cài đặt máy) mà công tắc trong app vẫn bật
-  // → báo rõ, không để người dùng tưởng là đang nhận thông báo. Kiểm tra lại khi quay về app từ Cài đặt máy.
+  // The OS notification permission is off (denied initially / disabled in system Settings) while the in-app toggle is on
+  // → say so clearly, so the user doesn't think they're getting notifications. Re-check when returning from system Settings.
   const alertsOn = useWishlistStore(anyShopAlertEnabled);
   const [notifDenied, setNotifDenied] = useState(false);
   useEffect(() => {
     const check = () => {
       Notifications.getPermissionsAsync()
-        // Chỉ khi người dùng đã TỪ CHỐI (chưa từng được hỏi thì không phải "đang chặn").
+        // Only when the user has DENIED it (never having been asked doesn't count as "blocked").
         .then((p) => setNotifDenied(p.status === 'denied'))
         .catch(() => undefined);
     };
@@ -192,7 +192,7 @@ export default function SettingsScreen() {
     queryClient.removeQueries({ queryKey: ['riot'] });
   };
 
-  /** Bật một loại thông báo: xin quyền trước; tắt/bật xong đồng bộ lại tác vụ nền. */
+  /** Enable a notification type: request permission first; after toggling, re-sync the background task. */
   const toggleAlert = async (value: boolean, apply: (enabled: boolean) => void) => {
     if (value) {
       const granted = await ensureNotificationPermission();
@@ -214,7 +214,7 @@ export default function SettingsScreen() {
     await syncBackgroundTask().catch(() => undefined);
   };
 
-  /** Sao lưu / khôi phục (Pro): chưa có Pro → mở màn nâng cấp. */
+  /** Backup / restore (Pro): without Pro → open the upgrade screen. */
   const runBackup = async () => {
     if (!isPro) return router.push('/pro');
     setBusy('backup');
@@ -242,13 +242,13 @@ export default function SettingsScreen() {
               const langBefore = useLanguageStore.getState().lang;
               const n = await importBackup();
               if (n !== null) {
-                // Ngôn ngữ trong file khác → tải lại tên skin / súng / đặc vụ theo ngôn ngữ mới (như khi đổi ngôn ngữ).
+                // The file has a different language → re-download skin / weapon / agent names in the new language (like when changing language).
                 if (useLanguageStore.getState().lang !== langBefore) {
                   await syncAssets(true)
                     .then((data) => queryClient.setQueryData(ASSET_QUERY_KEY, data))
                     .catch(() => undefined);
                 }
-                // Thông báo được bật trong file → xin quyền + đăng ký tác vụ nền ngay (không đợi lần mở app sau).
+                // Notifications are enabled in the file → request permission + register the background task now (don't wait for the next launch).
                 if (anyShopAlertEnabled(useWishlistStore.getState())) await ensureNotificationPermission().catch(() => false);
                 await syncBackgroundTask().catch(() => undefined);
                 Alert.alert(t('Đã khôi phục'), t('Đã khôi phục {n} mục dữ liệu.', { n }));
@@ -619,7 +619,7 @@ export default function SettingsScreen() {
         )}
       </Section>
 
-      {/* Thông tin pháp lý theo yêu cầu của Riot cho sản phẩm bên thứ ba. */}
+      {/* Legal notice required by Riot for third-party products. */}
       <View style={styles.footer}>
         <Text style={styles.footerTitle}>
           Valo Shop Tracker {Constants.expoConfig?.version ? `v${Constants.expoConfig.version}` : ''}

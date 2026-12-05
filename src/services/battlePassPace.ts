@@ -1,7 +1,7 @@
-// Hàm thuần, không import gì — dùng được cả trong tác vụ nền vẽ widget.
+// Pure function, no imports — usable even in the background widget render task.
 const DAY_MS = 86_400_000;
 
-/** Số ngày còn lại và XP/ngày cần cày (đã trừ XP nhiệm vụ tuần đang mở). */
+/** Days left and XP/day needed (minus XP from open weekly missions). */
 export function battlePassPace(
   remainingXp: number,
   pendingWeeklyXp: number,

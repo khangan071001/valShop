@@ -1,6 +1,6 @@
 /**
- * Bản web (chỉ dùng để xem thử giao diện trên trình duyệt): không có cookie WebView native,
- * nên không đăng nhập Riot được trên web.
+ * Web build (only for previewing the UI in a browser): there's no native WebView cookie store,
+ * so Riot sign-in doesn't work on web.
  */
 export async function readSsidCookie(): Promise<string | null> {
   return null;

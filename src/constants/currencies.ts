@@ -1,4 +1,4 @@
-/** UUID tiền tệ chính thức của VALORANT (dùng trong Wallet & Storefront). */
+/** Official VALORANT currency UUIDs (used in Wallet & Storefront). */
 export const CURRENCY = {
   VP: '85ad13f7-3d1b-5128-9eb2-7cd8ee0b5741',
   RP: 'e59aa87c-4cbf-517a-5983-6e81511be9b7',
@@ -14,7 +14,7 @@ export const CURRENCY_LABEL: Record<CurrencyKey, string> = {
   KC: 'Kingdom Credits',
 };
 
-/** UUID loại vật phẩm (ItemTypeID) trong Storefront / Entitlements của Riot. */
+/** Item type UUIDs (ItemTypeID) in Riot's Storefront / Entitlements. */
 export const ITEM_TYPE = {
   SKIN_LEVEL: 'e7c63390-eda7-46e0-bb7a-a6abdacd2433',
   SKIN_CHROMA: '3ad1b2b2-acdb-4524-852f-954a76ddae0a',
@@ -26,8 +26,8 @@ export const ITEM_TYPE = {
 } as const;
 
 /**
- * Content Tiers (bậc hiếm) — UUID cố định từ valorant-api.com/v1/contenttiers.
- * Màu dùng cho giao diện (đậm hơn highlightColor gốc vốn có alpha thấp).
+ * Content Tiers (rarity tiers) — fixed UUIDs from valorant-api.com/v1/contenttiers.
+ * Colors used in the UI (stronger than the original highlightColor, which has low alpha).
  */
 export const CONTENT_TIER = {
   SELECT: { uuid: '12683d76-48d7-84a3-4e09-6985794f0445', name: 'Select', rank: 0, color: '#5A9FE2' },
@@ -37,10 +37,10 @@ export const CONTENT_TIER = {
   ULTRA: { uuid: '411e4a55-4e59-7757-41f0-86a53f101bb5', name: 'Ultra', rank: 4, color: '#FAD663' },
 } as const;
 
-/** Chủ đề "Standard" của valorant-api: mọi skin mặc định (kể cả dao) đều thuộc chủ đề này. */
+/** valorant-api's "Standard" theme: every default skin (including knives) belongs to this theme. */
 export const STANDARD_THEME_UUID = '5a629df4-4765-0214-bd40-fbb96542941f';
 
-/** Skin mặc định của súng (so mã không phân biệt hoa/thường, hoặc thuộc chủ đề Standard). */
+/** Default gun skin (case-insensitive name match, or belongs to the Standard theme). */
 export function isDefaultSkin(skinId: string, defaultSkinUuid: string | undefined, themeUuid: string | null | undefined): boolean {
   return skinId.toLowerCase() === defaultSkinUuid?.toLowerCase() || themeUuid === STANDARD_THEME_UUID;
 }

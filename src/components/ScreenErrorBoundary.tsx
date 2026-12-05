@@ -8,11 +8,11 @@ import { translate } from '@/i18n';
 import { reportError } from '@/services/crashReporting';
 
 /**
- * Màn lỗi khi một màn hình gặp lỗi lúc vẽ (dữ liệu lạ từ API, cache hỏng…): hiện thông báo + "Thử lại"
- * thay vì trắng màn / đóng app. Dùng làm `export { ErrorBoundary }` trong các file route.
+ * Error screen when a screen fails while rendering (unexpected API data, corrupted cache…): shows a message + "Retry"
+ * instead of a blank screen / app crash. Used as `export { ErrorBoundary }` in route files.
  */
 export function ScreenErrorBoundary({ error, retry }: ErrorBoundaryProps) {
-  // Gửi lỗi (đã lọc dữ liệu riêng tư) để biết màn nào lỗi ngoài thực tế.
+  // Report the error (private data filtered out) to know which screens fail in the wild.
   useEffect(() => {
     reportError(error);
   }, [error]);

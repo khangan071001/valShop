@@ -9,7 +9,7 @@ interface Props {
   phase: number;
 }
 
-/** Màn hình chờ gọn gàng cho các tính năng của Phase sau. */
+/** Clean placeholder screen for features coming in a later Phase. */
 export function ComingSoon({ title, description, phase }: Props) {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>

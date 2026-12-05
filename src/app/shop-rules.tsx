@@ -46,7 +46,7 @@ function RulesContent() {
   const [onlyUnowned, setOnlyUnowned] = useState(true);
   const draft = { weaponUuid, minTierRank, onlyUnowned };
 
-  // Súng: Cận chiến lên đầu (hay được săn nhất), còn lại theo tên.
+  // Weapons: Melee first (most hunted), the rest by name.
   const weapons = useMemo(
     () =>
       [...(index?.weapons ?? [])].sort(
@@ -55,7 +55,7 @@ function RulesContent() {
     [index],
   );
 
-  // Xem trước: luật nháp khớp bao nhiêu skin, và bao nhiêu skin trong số đó từng lên shop của bạn.
+  // Preview: how many skins the draft rule matches, and how many of those have appeared in your shop.
   const preview = useMemo(() => {
     if (!index) return null;
     const ownedSet = owned.ready ? owned.ownedLevels : null;

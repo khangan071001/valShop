@@ -40,7 +40,7 @@ function ProfileContent() {
     mmr.refetch();
     loadout.refetch();
     owned.refetch();
-    // refetch() bỏ qua `enabled` → tự chặn để bản miễn phí không gọi API tiến trình RR (tính năng Pro).
+    // refetch() ignores `enabled` → guard manually so the free tier doesn't call the RR progress API (a Pro feature).
     if (isPro) rrHistory.refetch();
   };
 

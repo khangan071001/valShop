@@ -11,7 +11,7 @@ interface Props {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Khối giữ chỗ khi đang tải: nhấp nháy bằng opacity trên luồng UI (không tốn JS thread). */
+/** Loading placeholder: pulses via opacity on the UI thread (no JS thread cost). */
 export function Skeleton({ width = '100%', height, radius = Radius.md, style }: Props) {
   const opacity = useSharedValue(0.45);
   useEffect(() => {

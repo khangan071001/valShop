@@ -44,13 +44,13 @@ function levelItemLabel(levelItem: string | null) {
 }
 
 /**
- * Trình phát video hiệu ứng (AVPlayer / ExoPlayer).
- * - MỘT player cho cả màn hình, đổi cấp độ/biến thể chỉ `replaceAsync` nguồn mới → không hủy/tạo lại
- *   player + surface native mỗi lần bấm (trước đây gây chớp đen và bỏ phí phần đã tải).
- * - Tạo player rỗng rồi nạp nguồn bất đồng bộ: không chặn luồng UI lúc màn hình đang trượt vào.
- * - Ảnh poster + vòng xoay che khung đen cho tới khi khung hình đầu tiên hiện ra (video Riot ~30MB,
- *   ~30% file không "faststart" nên cần thêm một lượt tải trước khi phát được).
- * - Giới hạn bộ đệm: mặc định Android đệm 20s ≈ gần cả clip 1080p (~25MB RAM).
+ * Effect video player (AVPlayer / ExoPlayer).
+ * - ONE player for the whole screen; switching level/variant only calls `replaceAsync` with the new source → no
+ *   destroying/recreating the native player + surface on every tap (which used to cause black flashes and waste buffered data).
+ * - Create an empty player, then load the source asynchronously: doesn't block the UI thread while the screen slides in.
+ * - A poster image + spinner cover the black frame until the first frame appears (Riot videos are ~30MB,
+ *   ~30% of files aren't "faststart", so they need an extra fetch before they can play).
+ * - Buffer limit: Android buffers 20s by default ≈ almost an entire 1080p clip (~25MB RAM).
  */
 function SkinVideo({ url, poster }: { url: string; poster: string | null }) {
   const player = useVideoPlayer(null, (p) => {
@@ -64,16 +64,16 @@ function SkinVideo({ url, poster }: { url: string; poster: string | null }) {
   const [ready, setReady] = useState(false);
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
 
-  // Đổi nguồn: hiện lại poster cho tới khi khung hình đầu của video mới được vẽ.
+  // Source changed: show the poster again until the new video's first frame is rendered.
   if (loadedUrl !== url && ready) setReady(false);
 
-  // Dự phòng: nếu nền tảng không báo lại "khung hình đầu" sau khi đổi nguồn, ẩn poster khi video bắt đầu phát.
+  // Fallback: if the platform doesn't report "first frame" after a source change, hide the poster once the video starts playing.
   useEventListener(player, 'playingChange', ({ isPlaying }) => {
     if (isPlaying && loadedUrl === url) setReady(true);
   });
 
-  // Màn bị che (mở So sánh, Gói Pro, skin khác…) → dừng video: màn cũ vẫn còn trong stack nên player không tự giải phóng,
-  // để chạy tiếp sẽ phát tiếng nền và nhiều video giải mã cùng lúc.
+  // Screen is covered (Compare, Pro, another skin… opened) → pause the video: the old screen stays in the stack so the player
+  // isn't released, and letting it run would play background audio and decode several videos at once.
   const focused = useIsFocused();
 
   useEffect(() => {
@@ -82,7 +82,7 @@ function SkinVideo({ url, poster }: { url: string; poster: string | null }) {
       .replaceAsync(url)
       .then(() => {
         if (cancelled) return;
-        setLoadedUrl(url); // effect bên dưới phát khi màn đang hiển thị
+        setLoadedUrl(url); // the effect below plays it while the screen is visible
       })
       .catch(() => undefined);
     return () => {
@@ -118,8 +118,8 @@ function SkinVideo({ url, poster }: { url: string; poster: string | null }) {
 }
 
 /**
- * Skin này đã xuất hiện trong shop của bạn bao nhiêu lần, lần cuối khi nào và giá bao nhiêu
- * (lấy từ lịch sử shop app đã lưu; Riot không còn API bảng giá nên đây là nguồn giá duy nhất).
+ * How many times this skin has appeared in your shop, when it last did and at what price
+ * (from the app's saved shop history; Riot no longer has a price-list API, so this is the only price source).
  */
 function ShopAppearance({ levelUuid }: { levelUuid: string }) {
   const t = useT();
@@ -130,7 +130,7 @@ function ShopAppearance({ levelUuid }: { levelUuid: string }) {
   const seen = useMemo(() => {
     let count = 0;
     let last: { date: string; price: number; night: boolean } | null = null;
-    // snapshots: mới nhất trước → bản đầu tiên gặp là lần gần nhất.
+    // snapshots: newest first → the first match is the most recent one.
     for (const snap of snapshots) {
       const daily = snap.offers.find((o) => o.levelUuid === levelUuid);
       const night = snap.nightMarket?.find((o) => o.levelUuid === levelUuid);
@@ -198,7 +198,7 @@ export default function SkinInspectorScreen() {
   const { skin, levelUuid } = resolved;
   const owned = ownedReady && ownedLevels.has(levelUuid);
   const ownedLevelCount = owned ? skin.levels.filter((l) => ownedLevels.has(l.uuid)).length : 0;
-  // Cấp 1 và biến thể gốc luôn đi kèm khi đã sở hữu skin.
+  // Level 1 and the base variant always come with an owned skin.
   const isLevelOwned = (i: number) => owned && (i === 0 || ownedLevels.has(skin.levels[i]?.uuid ?? ''));
   const isChromaOwned = (i: number) => owned && (i === 0 || ownedChromas.has(skin.chromas[i]?.uuid ?? ''));
   const tier = getTierMeta(skin.contentTierUuid);
@@ -207,7 +207,7 @@ export default function SkinInspectorScreen() {
   const chroma = skin.chromas[chromaIndex] ?? skin.chromas[0];
   const level = skin.levels[levelIndex] ?? skin.levels[0];
 
-  // Biến thể màu (chroma > 0) mở khóa ở cấp cao nhất và có video riêng.
+  // Color variants (chroma > 0) unlock at the top level and have their own video.
   const videoUrl =
     (chromaIndex > 0 ? chroma?.streamedVideo : null) ?? level?.streamedVideo ?? null;
   const image = chroma?.fullRender ?? chroma?.displayIcon ?? skin.displayIcon;
@@ -327,7 +327,7 @@ export default function SkinInspectorScreen() {
   );
 }
 
-/** Nút "So sánh với skin khác": dạng thẻ rộng, có biểu tượng + mô tả để người dùng dễ nhận ra và bấm. */
+/** "Compare with another skin" button: a wide card with an icon + description so it's easy to spot and tap. */
 function CompareButton({ levelUuid }: { levelUuid: string }) {
   const t = useT();
   const isPro = useProStore((s) => s.isPro);

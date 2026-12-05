@@ -1,26 +1,26 @@
-// Widget được dựng thành cây mô tả (không phải component React thật) → tắt React Compiler cho file này.
+// The widget is built as a description tree (not a real React component) → disable React Compiler for this file.
 'use no memo';
 
 import { createMMKV } from 'react-native-mmkv';
 import { FlexWidget, ImageWidget, TextWidget, type FlexWidgetStyle } from 'react-native-android-widget';
 
 /**
- * Widget "Rank" cho Android (Pro): huy hiệu rank, tên rank, RR hiện tại, RR trận gần nhất.
- * Tác vụ nền vẽ widget chỉ đọc dữ liệu app đã lưu sẵn (không gọi mạng).
+ * Android "Rank" widget (Pro): rank badge, rank name, current RR, RR from the last match.
+ * The background task drawing the widget only reads data the app already saved (no network calls).
  */
 export const RANK_WIDGET_NAME = 'RankWidget';
 
 export interface RankWidgetProps {
   account: string;
   tierName: string;
-  /** Màu rank dạng #RRGGBB. */
+  /** Rank color as #RRGGBB. */
   color: string;
   icon: string | null;
   rr: number;
-  /** Bất Tử trở lên: RR không có mốc 100. */
+  /** Immortal and above: RR has no 100 cap. */
   uncapped?: boolean;
   lastDelta: number | null;
-  /** Đã khóa vì không còn Pro. */
+  /** Locked because Pro is no longer active. */
   locked: boolean;
   labels: { empty: string; locked: string; last: string };
 }

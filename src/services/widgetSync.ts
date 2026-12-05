@@ -13,17 +13,17 @@ import type { ShopWidgetProps } from '@/widgets/ShopWidget';
 const pad = (n: number) => String(n).padStart(2, '0');
 
 function widgetLabels(resetAt = 0): ShopWidgetProps['labels'] {
-  // Riot đổi shop đúng giờ chẵn; thời gian còn lại + lúc tải lệch vài chục giây → làm tròn 5 phút (tránh 06:59).
+  // Riot resets the shop exactly on the hour; time remaining + load offset of a few dozen seconds → round to 5 minutes (avoids 06:59).
   const reset = new Date(Math.round(resetAt / 300_000) * 300_000);
   return {
     empty: translate('Mở app để tải shop hôm nay'),
     refresh: translate('Mở app để làm mới'),
-    // Widget Android không đếm ngược trực tiếp được → hiện giờ đổi shop (giờ máy).
+    // Android widgets can't count down directly → show the shop reset time (device time).
     reset: resetAt ? translate('Đổi shop {time}', { time: `${pad(reset.getHours())}:${pad(reset.getMinutes())}` }) : '',
   };
 }
 
-/** Nạp widget lười để màn hình/Android không lỗi nếu module native chưa có trong bản build. */
+/** Lazy-load the widget module so the screen/Android doesn't crash if the native module isn't in the build. */
 function loadWidget() {
   if (Platform.OS !== 'ios') return null;
   try {
@@ -34,7 +34,7 @@ function loadWidget() {
   }
 }
 
-/** Android: lưu dữ liệu cho tác vụ vẽ widget rồi yêu cầu vẽ lại ngay các widget đang có trên màn hình chính. */
+/** Android: save data for the widget render task then request an immediate redraw of widgets on the home screen. */
 function updateAndroidWidget(props: ShopWidgetProps): void {
   if (Platform.OS !== 'android') return;
   try {
@@ -50,11 +50,11 @@ function updateAndroidWidget(props: ShopWidgetProps): void {
       })
       .catch(() => undefined);
   } catch {
-    // Bản build chưa có module widget — bỏ qua.
+    // Build doesn't include the widget module — skip.
   }
 }
 
-/** Đẩy shop hôm nay của tài khoản đang dùng lên widget màn hình chính (iOS + Android). */
+/** Push the active account's shop for today to the home screen widget (iOS + Android). */
 export function updateShopWidget(store: StorefrontResponse, account: RiotAccount, fetchedAt = Date.now()): void {
   const prices = new Map(
     store.SkinsPanelLayout.SingleItemStoreOffers.map((o) => [o.OfferID, o.Cost[CURRENCY.VP] ?? 0]),
@@ -79,8 +79,8 @@ export function updateShopWidget(store: StorefrontResponse, account: RiotAccount
   const widget = loadWidget();
   if (!widget) return;
   try {
-    // Timeline 2 mốc: shop hiện tại ngay bây giờ, và đúng giờ reset thì tự chuyển sang
-    // "Mở app để tải shop hôm nay" (không hiện shop hôm qua với đồng hồ đếm ngược đã quá giờ).
+    // 2-entry timeline: the current shop right now, and exactly at reset it switches to
+    // "Open the app to load today's shop" (no showing yesterday's shop with an expired countdown).
     if (props.resetAt > Date.now()) {
       widget.updateTimeline([
         { date: new Date(), props },
@@ -90,11 +90,11 @@ export function updateShopWidget(store: StorefrontResponse, account: RiotAccount
       widget.updateSnapshot(props);
     }
   } catch {
-    // Widget chưa được thêm hoặc extension chưa có — bỏ qua.
+    // Widget not added or extension missing — skip.
   }
 }
 
-/** Android: lưu dữ liệu widget Rank rồi vẽ lại ngay các widget Rank đang có. */
+/** Android: save Rank widget data then immediately redraw existing Rank widgets. */
 export function updateRankWidget(props: import('@/widgets/AndroidRankWidget').RankWidgetProps): void {
   if (Platform.OS !== 'android') return;
   try {
@@ -107,11 +107,11 @@ export function updateRankWidget(props: import('@/widgets/AndroidRankWidget').Ra
       .requestWidgetUpdate({ widgetName: ui.RANK_WIDGET_NAME, renderWidget: () => createElement(ui.AndroidRankWidget, { props }) })
       .catch(() => undefined);
   } catch {
-    // Bản build chưa có module widget — bỏ qua.
+    // Build doesn't include the widget module — skip.
   }
 }
 
-/** Dựng dữ liệu widget Battle Pass (nhãn dịch sẵn theo ngôn ngữ app). */
+/** Build Battle Pass widget data (labels pre-translated to the app language). */
 export function buildBattlePassWidgetProps(
   snap: BattlePassSnapshot | null,
   account: string,
@@ -143,7 +143,7 @@ export function buildBattlePassWidgetProps(
   };
 }
 
-/** Android: lưu dữ liệu widget Battle Pass rồi vẽ lại ngay các widget đang có. */
+/** Android: save Battle Pass widget data then immediately redraw existing widgets. */
 export function updateBattlePassWidget(props: BattlePassWidgetProps): void {
   if (Platform.OS !== 'android') return;
   try {
@@ -159,11 +159,11 @@ export function updateBattlePassWidget(props: BattlePassWidgetProps): void {
       })
       .catch(() => undefined);
   } catch {
-    // Bản build chưa có module widget — bỏ qua.
+    // Build doesn't include the widget module — skip.
   }
 }
 
-/** Android: có widget tên `widgetName` nào đang nằm trên màn hình chính không (để khỏi gọi API thừa). */
+/** Android: whether any widget named `widgetName` is on the home screen (to avoid unnecessary API calls). */
 export async function hasAndroidWidget(widgetName: string): Promise<boolean> {
   if (Platform.OS !== 'android') return false;
   try {
@@ -175,7 +175,7 @@ export async function hasAndroidWidget(widgetName: string): Promise<boolean> {
   }
 }
 
-/** Xóa nội dung các widget khi đăng xuất hết tài khoản. */
+/** Clear widget contents when all accounts are logged out. */
 export function clearShopWidget(): void {
   const empty: ShopWidgetProps = { account: '', items: [], resetAt: 0, labels: widgetLabels() };
   updateAndroidWidget(empty);
@@ -194,6 +194,6 @@ export function clearShopWidget(): void {
   try {
     widget?.updateSnapshot(empty);
   } catch {
-    // bỏ qua
+    // ignore
   }
 }

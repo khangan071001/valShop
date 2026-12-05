@@ -21,7 +21,7 @@ import { ErrorState } from '@/components/ui/StateView';
 
 type Mode = 'loadout' | 'collection';
 
-/** Mẫu màu poster: nền, màu nhấn, màu chữ phụ. Chỉ dùng màu, không dùng hình ảnh/logo của Riot. */
+/** Poster color templates: background, accent, secondary text color. Colors only, no Riot images/logos. */
 const TEMPLATES = [
   { id: 'night', name: 'Đêm', bg: '#0F1923', panel: '#1A2733', accent: '#FF4655', muted: '#8B978F' },
   { id: 'violet', name: 'Tím', bg: '#16112A', panel: '#231B40', accent: '#B18CFF', muted: '#9C93B8' },
@@ -68,7 +68,7 @@ function PosterContent() {
   const posterRef = useRef<ComponentRef<typeof View>>(null);
   const tpl = TEMPLATES[tplIndex];
 
-  // Loadout: súng đang dùng skin (bỏ skin mặc định), theo thứ tự nhóm súng như trong game.
+  // Loadout: weapons with a skin equipped (default skins skipped), ordered by weapon group as in game.
   const loadoutView = useMemo(() => {
     if (!index || !loadout.data) return null;
     const weaponById = new Map(index.weapons.map((w) => [w.uuid, w]));
@@ -125,7 +125,7 @@ function PosterContent() {
   };
 
   const ready = mode === 'loadout' ? !!loadoutView : !!collectionView;
-  // Lỗi tải (mất mạng, 429, hết phiên) mà chưa có dữ liệu → hiện lỗi + thử lại thay vì quay mãi.
+  // Load error (offline, 429, session expired) with no data yet → show the error + retry instead of spinning forever.
   const source = mode === 'loadout' ? loadout : owned;
   const failed = !ready && source.isError && !source.data;
   const empty = mode === 'loadout' ? loadoutView?.tiles.length === 0 : collectionView?.count === 0;
@@ -142,7 +142,7 @@ function PosterContent() {
         ))}
       </View>
 
-      {/* Poster — phần được chụp thành ảnh */}
+      {/* Poster — the part captured as an image */}
       <View ref={posterRef} collapsable={false} style={[styles.poster, { backgroundColor: tpl.bg, borderColor: tpl.accent + '55' }]}>
         {failed ? (
           <ErrorState message={describeRiotError(source.error)} onRetry={() => source.refetch()} />

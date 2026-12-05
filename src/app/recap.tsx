@@ -29,7 +29,7 @@ function Tile({ value, caption }: { value: string; caption: string }) {
   );
 }
 
-/** Tổng kết tháng: shop đã thấy, chuỗi ngày, trận đấu — chụp thành ảnh để chia sẻ. */
+/** Monthly recap: shops seen, streak, matches — captured as an image to share. */
 export default function RecapScreen() {
   const t = useT();
   const { data: index } = useAssetIndex();
@@ -38,7 +38,7 @@ export default function RecapScreen() {
   const wishlist = useWishlistStore((s) => s.skinLevelUuids);
   const accounts = useMemo(() => Object.values(accountsMap), [accountsMap]);
   const isPro = useProStore((s) => s.isPro);
-  // Bản miễn phí chỉ xem FREE_HISTORY_DAYS ngày gần nhất → chỉ tính dữ liệu từ mốc đó (kể cả trong tháng trước).
+  // The free tier only sees the last FREE_HISTORY_DAYS days → only count data from that point (even within last month).
   const today = shopDateKey();
   const since = isPro
     ? undefined

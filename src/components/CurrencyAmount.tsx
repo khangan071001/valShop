@@ -13,7 +13,7 @@ interface Props {
   amount: number | undefined;
   size?: number;
   textStyle?: StyleProp<TextStyle>;
-  /** Giá gốc bị gạch (Chợ Đêm). */
+  /** Struck-through original price (Night Market). */
   strikeAmount?: number;
 }
 

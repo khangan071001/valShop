@@ -17,10 +17,10 @@ interface Props {
   basePrice: number;
   discountedPrice: number;
   discountPercent: number;
-  /** Số VP đang có → hiện dòng đủ tiền / còn thiếu. */
+  /** Current VP balance → shows the enough / short line. */
   balance?: number;
   revealed: boolean;
-  /** Dòng nhỏ dưới giá, ví dụ "Shop thường: 3 lần". */
+  /** Small line under the price, e.g. "Daily shop: 3 times". */
   note?: string;
   onReveal: () => void;
   onOpen: () => void;
@@ -28,7 +28,7 @@ interface Props {
 
 const DURATION = 600;
 
-/** Thẻ lật 3D: mặt sau là logo bí ẩn, mặt trước là skin + % giảm giá. */
+/** 3D flip card: the back is a mystery logo, the front is the skin + % discount. */
 export function NightMarketCard({
   skin,
   skinLevelUuid,
@@ -63,13 +63,13 @@ export function NightMarketCard({
 
   return (
     <Pressable onPress={revealed ? onOpen : onReveal} style={styles.wrapper}>
-      {/* Mặt sau (chưa lật) */}
+      {/* Back side (not revealed) */}
       <Animated.View style={[styles.face, styles.back, backStyle]} pointerEvents={revealed ? 'none' : 'auto'}>
         <Text style={styles.backMark}>?</Text>
         <Text style={styles.backHint}>{t('NHẤN ĐỂ LẬT')}</Text>
       </Animated.View>
 
-      {/* Mặt trước (đã lật) */}
+      {/* Front side (revealed) */}
       <Animated.View
         style={[styles.face, { borderColor: tierColor, backgroundColor: tierColor + '18' }, frontStyle]}
         pointerEvents={revealed ? 'auto' : 'none'}>

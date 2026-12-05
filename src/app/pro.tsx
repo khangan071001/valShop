@@ -18,7 +18,7 @@ import { AppLockCover } from '@/components/AppLock';
 export default function ProScreen() {
   const t = useT();
   const { isPro, status, price, busy, error } = useProStore();
-  // Lần kết nối cửa hàng lúc mở app thất bại / chưa có giá → thử lại khi mở màn này.
+  // Store connection at app launch failed / no price yet → retry when opening this screen.
   useEffect(() => {
     void ensureStoreReady();
   }, []);
@@ -141,7 +141,7 @@ export default function ProScreen() {
         </View>
       )}
       </ScrollView>
-      {/* iOS: màn modal nằm đè lên lớp khóa ở root → che ngay trong màn này. */}
+      {/* iOS: the modal screen sits above the lock layer at root → cover it right inside this screen. */}
       <AppLockCover />
     </View>
   );
