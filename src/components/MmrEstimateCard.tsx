@@ -47,8 +47,8 @@ export function MmrEstimateCard() {
     return (
       <ProUpsell
         compact
-        title={t('Ước tính MMR')}
-        body={t('Ước tính MMR ẩn của bạn so với rank hiện tại, dựa trên RR cộng / trừ mỗi trận — có trong gói Pro.')}
+        title={t('Ước tính MMR (Elo)')}
+        body={t('Ước tính MMR (Elo) ẩn của bạn so với rank hiện tại, dựa trên RR cộng / trừ mỗi trận — có trong gói Pro.')}
       />
     );
   }
@@ -56,7 +56,7 @@ export function MmrEstimateCard() {
   if (!estimate) {
     return (
       <Text style={styles.muted}>
-        {t('Cần ít nhất {n} trận thắng và {n} trận thua xếp hạng trong Act này để ước tính MMR.', { n: MIN_EACH })}
+        {t('Cần ít nhất {n} trận thắng và {n} trận thua xếp hạng trong Act này để ước tính MMR (Elo).', { n: MIN_EACH })}
       </Text>
     );
   }
@@ -81,7 +81,7 @@ export function MmrEstimateCard() {
           ) : null}
         </View>
         <View style={styles.flex}>
-          <Text style={styles.kicker}>{t('MMR ƯỚC TÍNH')}</Text>
+          <Text style={styles.kicker}>{t('MMR (ELO) ƯỚC TÍNH')}</Text>
           <Text style={[styles.tier, { color }]} numberOfLines={1} adjustsFontSizeToFit>
             ≈ {est?.tierName ?? '—'}
           </Text>
@@ -103,6 +103,7 @@ export function MmrEstimateCard() {
       </View>
 
       <Text style={[styles.verdict, { color: verdict.color }]}>{t(verdict.label)}</Text>
+      <Text style={styles.muted}>{t('MMR (hay Elo) là điểm trình độ ẩn Riot dùng để ghép trận và quyết định mỗi trận bạn được cộng / trừ bao nhiêu RR.')}</Text>
       <Text style={styles.note}>
         {t(CONFIDENCE[estimate.confidence])} · {t('Chỉ là ước tính từ RR cộng / trừ — Riot không công bố MMR thật.')}
       </Text>

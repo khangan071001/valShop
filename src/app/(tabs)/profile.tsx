@@ -74,7 +74,7 @@ function ProfileContent() {
         </View>
 
         <View style={styles.card}>
-          <SectionHeader label={t('ƯỚC TÍNH MMR')} />
+          <SectionHeader label={t('ƯỚC TÍNH MMR (ELO)')} />
           <MmrEstimateCard />
         </View>
 
