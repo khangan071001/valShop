@@ -190,6 +190,11 @@ export function aggregateDeep(list: DeepMatch[]) {
 // ---------- Full-season RR ----------
 
 const seasonKey = (puuid: string) => `rrseason:${puuid}`;
+
+/** Season RR history already stored on the device (no network) — used by the MMR estimate. */
+export function readStoredSeasonRR(puuid: string): CompetitiveUpdate[] {
+  return readJSON<CompetitiveUpdate[]>(appStorage, seasonKey(puuid)) ?? [];
+}
 const PAGE = 20;
 const MAX_PAGES = 8;
 

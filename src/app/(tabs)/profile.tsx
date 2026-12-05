@@ -12,6 +12,7 @@ import { ProfileHeader } from '@/components/ProfileHeader';
 import { GoalCard } from '@/components/GoalCard';
 import { StreakCard } from '@/components/StreakCard';
 import { RankCard } from '@/components/RankCard';
+import { MmrEstimateCard } from '@/components/MmrEstimateCard';
 import { RRHistoryCard } from '@/components/RRHistoryCard';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -70,6 +71,11 @@ function ProfileContent() {
         <View style={styles.card}>
           <SectionHeader label={t('TIẾN TRÌNH RR')} />
           <RRHistoryCard />
+        </View>
+
+        <View style={styles.card}>
+          <SectionHeader label={t('ƯỚC TÍNH MMR')} />
+          <MmrEstimateCard />
         </View>
 
         <View style={styles.section}>

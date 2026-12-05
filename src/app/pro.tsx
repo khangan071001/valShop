@@ -33,6 +33,7 @@ export default function ProScreen() {
     [t('Phụ kiện yêu thích + thông báo'), '—', '✓'],
     [t('Lịch sử shop'), t('{n} ngày', { n: FREE_HISTORY_DAYS }), t('Toàn bộ + thống kê')],
     [t('Chi tiết trận & biểu đồ RR'), '—', '✓'],
+    [t('Ước tính MMR'), '—', '✓'],
     [t('Phân tích map, đặc vụ, súng, clutch & RR cả mùa'), '—', '✓'],
     [t('Máy tính Battle Pass'), '—', '✓'],
     [t('Thư viện tâm ngắm'), '—', '✓'],
