@@ -85,7 +85,7 @@ VALO SHOP TRACKER PRO (mua một lần 100.000 ₫, dùng trọn đời)
 • Máy tính Battle Pass, poster khoe trang bị / kho skin
 • Phân tích sâu: tấn công/phòng thủ, First Blood, clutch, HS% theo súng, RR cả mùa
 • So sánh 2 skin, điểm shop hôm nay, thư viện tâm ngắm
-• Nền đen AMOLED, thêm màu nhấn, widget Rank & Battle Pass (Android)
+• Nền đen AMOLED, thêm màu nhấn, widget Rank, MMR (Elo) & Battle Pass (Android)
 • Khóa app bằng Face ID / vân tay, đổi màu giao diện và icon app
 ```
 

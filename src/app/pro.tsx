@@ -45,6 +45,7 @@ export default function ProScreen() {
     [t('Điểm shop hôm nay'), '—', '✓'],
     [t('Widget Rank (Android)'), '—', '✓'],
     [t('Widget Battle Pass (Android)'), '—', '✓'],
+    [t('Widget MMR (Elo) (Android)'), '—', '✓'],
     [t('Thống kê skin yêu thích xuất hiện'), '—', '✓'],
     [t('Khóa app, màu, nền AMOLED & icon app'), '—', '✓'],
     [t('Nhắc nhở thông minh'), '—', '✓'],

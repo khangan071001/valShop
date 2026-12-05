@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { MmrTrendChart } from '@/components/MmrTrendChart';
@@ -8,9 +8,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
-import { readStoredSeasonRR } from '@/services/deepAnalysis';
 import { estimateMmr, MIN_EACH, mmrTrend } from '@/services/mmrEstimate';
-import { mergeMmrMatches } from '@/services/mmrHistory';
+import { computeMmr, pushMmrWidget } from '@/services/mmrWidget';
 import { useProStore } from '@/services/pro';
 import { useRRHistory } from '@/services/riotQueries';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -40,12 +39,16 @@ export function MmrEstimateCard() {
 
   const { estimate, trend } = useMemo(() => {
     const recent = history.data?.Matches ?? [];
-    // Season history stored by the Analysis screen (if any) gives more matches → a steadier estimate.
-    const season = puuid ? readStoredSeasonRR(puuid) : [];
-    // Every match seen is kept on the device so the trend keeps growing past Riot's ~20-match window.
-    const all = puuid && isPro ? mergeMmrMatches(puuid, [...recent, ...season]) : [...recent, ...season];
-    return { estimate: estimateMmr(all), trend: mmrTrend(all) };
+    // Merged with the season history and every match kept on the device, so the trend grows past Riot's ~20 matches.
+    if (puuid && isPro) return computeMmr(puuid, recent);
+    return { estimate: estimateMmr(recent), trend: mmrTrend(recent) };
   }, [history.data, puuid, isPro]);
+
+  // Keep the home-screen MMR widget in sync with what the card shows.
+  const account = useAuthStore((s) => (s.activePuuid ? s.accounts[s.activePuuid] : undefined));
+  useEffect(() => {
+    if (history.data) pushMmrWidget(estimate, trend, index, account, isPro);
+  }, [estimate, trend, index, account, isPro, history.data]);
 
   if (!isPro) {
     return (

@@ -212,6 +212,17 @@
               "resizeMode": "horizontal|vertical",
               "previewImage": "./assets/images/widget-bp-preview.png",
               "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "MmrWidget",
+              "label": "MMR (Elo)",
+              "description": "MMR (Elo) ước tính so với rank hiện tại và diễn biến gần đây (gói Pro).",
+              "minWidth": "250dp",
+              "minHeight": "70dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/images/widget-mmr-preview.png"
             }
           ]
         }

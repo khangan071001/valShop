@@ -17,6 +17,7 @@ import { cleanupBackupFiles } from '@/services/backup';
 import { pruneMatchCache } from '@/services/matchCache';
 import { writeQueryCache } from '@/services/queryCache';
 import { onStorefrontFetched } from '@/services/shopHistory';
+import { useMmrWidgetSync } from '@/services/mmrWidget';
 import { useRankWidgetSync } from '@/services/rankWidget';
 import { isAccountUsable, startPro } from '@/services/pro';
 import { recordAppOpen } from '@/services/streak';
@@ -57,6 +58,7 @@ function AssetBootstrap() {
   );
   useBattlePassWidgetSync();
   useRankWidgetSync();
+  useMmrWidgetSync();
   // Connect to App Store / Google Play to check the Pro entitlement — delayed 2.5 seconds so app launch isn't slowed.
   useEffect(() => {
     const id = setTimeout(() => {

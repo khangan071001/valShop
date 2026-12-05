@@ -8,6 +8,7 @@ import { getSkinByLevelUuid } from '@/services/assetMapper';
 import { formatRiotId, type RiotAccount } from '@/store/useAuthStore';
 import type { StorefrontResponse } from '@/types/riot';
 import type { BattlePassWidgetProps } from '@/widgets/AndroidBattlePassWidget';
+import type { MmrWidgetProps } from '@/widgets/AndroidMmrWidget';
 import type { ShopWidgetProps } from '@/widgets/ShopWidget';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -120,6 +121,23 @@ export function updateRankWidget(props: import('@/widgets/AndroidRankWidget').Ra
   }
 }
 
+/** Android: save MMR (Elo) widget data then immediately redraw existing MMR widgets. */
+export function updateMmrWidget(props: MmrWidgetProps): void {
+  if (Platform.OS !== 'android') return;
+  try {
+    /* eslint-disable @typescript-eslint/no-require-imports */
+    const lib = require('react-native-android-widget') as typeof import('react-native-android-widget');
+    const ui = require('@/widgets/AndroidMmrWidget') as typeof import('@/widgets/AndroidMmrWidget');
+    /* eslint-enable @typescript-eslint/no-require-imports */
+    ui.saveMmrWidgetProps(props);
+    lib
+      .requestWidgetUpdate({ widgetName: ui.MMR_WIDGET_NAME, renderWidget: () => createElement(ui.AndroidMmrWidget, { props }) })
+      .catch(() => undefined);
+  } catch {
+    // Build doesn't include the widget module — skip.
+  }
+}
+
 /** Build Battle Pass widget data (labels pre-translated to the app language). */
 export function buildBattlePassWidgetProps(
   snap: BattlePassSnapshot | null,
@@ -199,6 +217,12 @@ export function clearShopWidget(): void {
     lastDelta: null,
     locked: false,
     labels: { empty: translate('Mở app để tải rank'), locked: '', last: '' },
+  });
+  updateMmrWidget({
+    account: '',
+    locked: false,
+    estimate: null,
+    labels: { empty: translate('Mở app để tải MMR (Elo)'), locked: '', notEnough: '', kicker: '' },
   });
   const widget = loadWidget();
   try {
