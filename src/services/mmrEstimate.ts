@@ -32,6 +32,9 @@ export interface MmrEstimate {
   /** Estimated MMR as a rank (tier) and its offset from the current rank, in tiers (rounded to 0.5). */
   estimatedTier: number;
   offsetTiers: number;
+  /** Continuous positions on the tier scale (tier + RR/100) — for charts. */
+  position: number;
+  rankPosition: number;
   verdict: MmrVerdict;
   confidence: MmrConfidence;
 }
@@ -69,7 +72,8 @@ export function estimateMmr(updates: CompetitiveUpdate[]): MmrEstimate | null {
   const tier = latest.TierAfterUpdate;
   const rr = latest.RankedRatingAfterUpdate;
   // Immortal+ RR has no 100 cap: keep the position inside the current tier.
-  const position = tier + Math.min(Math.max(rr, 0), 99) / 100 + offsetTiers;
+  const rankPosition = tier + Math.min(Math.max(rr, 0), 99) / 100;
+  const position = Math.max(MIN_TIER, Math.min(MAX_TIER + 0.99, rankPosition + offsetTiers));
   const estimatedTier = Math.max(MIN_TIER, Math.min(MAX_TIER, Math.floor(position)));
 
   const verdict: MmrVerdict = diff >= 6 ? 'higher' : diff <= -6 ? 'lower' : 'same';
@@ -84,7 +88,43 @@ export function estimateMmr(updates: CompetitiveUpdate[]): MmrEstimate | null {
     rr,
     estimatedTier,
     offsetTiers,
+    position,
+    rankPosition,
     verdict,
     confidence,
   };
+}
+
+export interface MmrPoint {
+  matchId: string;
+  time: number;
+  /** Actual rank and estimated MMR on the tier scale (tier + RR/100). */
+  rank: number;
+  mmr: number;
+}
+
+/** Matches looked at per point: enough to find MAX_MATCHES rated ones in the same act. */
+const TREND_WINDOW = MAX_MATCHES * 2;
+
+/**
+ * MMR estimate over time: one point per match (old → new), each computed only from the matches up to that one.
+ * Matches without an estimate yet (not enough wins / losses in that act) are skipped.
+ */
+export function mmrTrend(updates: CompetitiveUpdate[], maxPoints = 40): MmrPoint[] {
+  const seen = new Set<string>();
+  const asc = updates
+    .filter((m) => {
+      if (seen.has(m.MatchID)) return false;
+      seen.add(m.MatchID);
+      return true;
+    })
+    .sort((a, b) => a.MatchStartTime - b.MatchStartTime);
+  const points: MmrPoint[] = [];
+  for (let i = Math.max(0, asc.length - maxPoints); i < asc.length; i++) {
+    const m = asc[i]!;
+    if (m.IsPlacementMatch) continue;
+    const est = estimateMmr(asc.slice(Math.max(0, i + 1 - TREND_WINDOW), i + 1));
+    if (est) points.push({ matchId: m.MatchID, time: m.MatchStartTime, rank: est.rankPosition, mmr: est.position });
+  }
+  return points;
 }

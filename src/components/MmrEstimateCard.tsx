@@ -2,13 +2,15 @@ import { Image } from 'expo-image';
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { MmrTrendChart } from '@/components/MmrTrendChart';
 import { ProUpsell } from '@/components/ProUpsell';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
 import { readStoredSeasonRR } from '@/services/deepAnalysis';
-import { estimateMmr, MIN_EACH } from '@/services/mmrEstimate';
+import { estimateMmr, MIN_EACH, mmrTrend } from '@/services/mmrEstimate';
+import { mergeMmrMatches } from '@/services/mmrHistory';
 import { useProStore } from '@/services/pro';
 import { useRRHistory } from '@/services/riotQueries';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -36,12 +38,14 @@ export function MmrEstimateCard() {
   const { data: index } = useAssetIndex();
   const history = useRRHistory();
 
-  const estimate = useMemo(() => {
+  const { estimate, trend } = useMemo(() => {
     const recent = history.data?.Matches ?? [];
     // Season history stored by the Analysis screen (if any) gives more matches → a steadier estimate.
     const season = puuid ? readStoredSeasonRR(puuid) : [];
-    return estimateMmr([...recent, ...season]);
-  }, [history.data, puuid]);
+    // Every match seen is kept on the device so the trend keeps growing past Riot's ~20-match window.
+    const all = puuid && isPro ? mergeMmrMatches(puuid, [...recent, ...season]) : [...recent, ...season];
+    return { estimate: estimateMmr(all), trend: mmrTrend(all) };
+  }, [history.data, puuid, isPro]);
 
   if (!isPro) {
     return (
@@ -61,6 +65,7 @@ export function MmrEstimateCard() {
     );
   }
 
+  const tierName = (tier: number) => index?.rankTiers[tier]?.tierName ?? '—';
   const est = index?.rankTiers[estimate.estimatedTier];
   const cur = index?.rankTiers[estimate.tier];
   const color = est ? `#${est.color.slice(0, 6)}` : Colors.text;
@@ -101,6 +106,8 @@ export function MmrEstimateCard() {
           <Text style={styles.statLabel}>{t('RR thua TB ({n} trận)', { n: estimate.losses })}</Text>
         </View>
       </View>
+
+      {trend.length >= 2 && <MmrTrendChart points={trend} tierName={tierName} />}
 
       <Text style={[styles.verdict, { color: verdict.color }]}>{t(verdict.label)}</Text>
       <Text style={styles.muted}>{t('MMR (hay Elo) là điểm trình độ ẩn Riot dùng để ghép trận và quyết định mỗi trận bạn được cộng / trừ bao nhiêu RR.')}</Text>

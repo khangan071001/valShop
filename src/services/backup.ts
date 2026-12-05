@@ -23,6 +23,7 @@ const ALLOWED = [
   'match:', // Saved match summaries
   'matchdeep:', // Deep analysis summaries
   'rrseason:', // Full-season RR
+  'mmrmatches:', // Ranked RR updates for the MMR (Elo) trend
   'goal', // Skin purchase goals
   'nightMarket.revealed',
   'streak.days', // App-open day streak
