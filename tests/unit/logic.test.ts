@@ -25,9 +25,12 @@ describe('Thời gian reset shop (00:00 UTC)', () => {
   });
   it('giờ đổi shop theo giờ máy có định dạng HH:MM', () => {
     expect(shopResetLocalTime(5)).toMatch(/^\d{2}:\d{2}$/);
-    const d = new Date();
-    d.setUTCHours(0, 5, 0, 0);
-    expect(shopResetLocalTime(5)).toBe(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+    // Tính độc lập: 00:05 UTC hôm nay + chênh lệch múi giờ của máy (tại đúng thời điểm đó, đã gồm giờ mùa hè).
+    const at = new Date();
+    at.setUTCHours(0, 5, 0, 0);
+    const minutes = (((5 - at.getTimezoneOffset()) % 1440) + 1440) % 1440;
+    const expected = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+    expect(shopResetLocalTime(5)).toBe(expected);
   });
 });
 

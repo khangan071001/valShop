@@ -107,6 +107,11 @@ export function describeRiotError(error: unknown): string {
         ? translate('Máy chủ Riot phản hồi quá lâu, thử lại sau.')
         : translate('Không kết nối được tới máy chủ Riot.');
     }
+    // Lỗi từ valorant-api.com (dữ liệu skin / chủ đề) — không phải máy chủ Riot, không phải lỗi tài khoản.
+    const host = `${axiosError.config?.baseURL ?? ''}${axiosError.config?.url ?? ''}`;
+    if (!/pvp\.net|riotgames\.com/.test(host)) {
+      return translate('Không tải được dữ liệu game, thử lại sau.');
+    }
     if (status === 403) return translate('Riot từ chối truy cập — tài khoản có thể đang bị hạn chế hoặc cần đăng nhập lại.');
     if (status === 404) return translate('Không tìm thấy dữ liệu — kiểm tra lại khu vực (shard).');
     if (status === 429) return translate('Riot đang giới hạn yêu cầu, thử lại sau ít phút.');

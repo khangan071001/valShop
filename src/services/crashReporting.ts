@@ -13,6 +13,7 @@ import { appStorage } from '@/services/storage';
  */
 
 const ENABLED_KEY = 'crashReports.enabled';
+let started = false;
 
 export function isCrashReportingEnabled(): boolean {
   return appStorage.getBoolean(ENABLED_KEY) !== false; // mặc định bật
@@ -20,6 +21,12 @@ export function isCrashReportingEnabled(): boolean {
 
 export function setCrashReportingEnabled(enabled: boolean): void {
   appStorage.set(ENABLED_KEY, enabled);
+  // Tắt: đóng hẳn SDK (cả phần native — crash native / ANR không đi qua beforeSend). Bật lại: khởi tạo ngay.
+  if (enabled) initCrashReporting();
+  else if (started) {
+    started = false;
+    Sentry.close().catch(() => undefined);
+  }
 }
 
 // ---------- Lọc dữ liệu nhạy cảm ----------
@@ -32,8 +39,12 @@ const PATTERNS: [RegExp, string][] = [
   [/((?:access_token|id_token|token|ssid|clid|csid|tdid|sub|asid)=)[^&\s"';]+/gi, '$1[filtered]'],
   // PUUID / mọi UUID (trong URL API Riot, khóa lưu trữ…).
   [/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '[id]'],
-  // Riot ID dạng Tên#TAG.
-  [/[\p{L}\p{N} ._-]{3,16}#[\p{L}\p{N}]{3,5}\b/gu, '[riot-id]'],
+  // Riot ID dạng Tên#TAG: tên 3–16 ký tự (có thể có dấu cách, dấu kết hợp như tiếng Thái), tag 3–5 ký tự.
+  // Có ranh giới hai đầu (không đứng sau chữ / số / dấu . /  _ -) để không ăn "color #fff" hay "index.bundle#L12".
+  [
+    /(?<![\p{L}\p{M}\p{N}./\\_-])[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} ]{1,14}[\p{L}\p{M}\p{N}]#[\p{L}\p{M}\p{N}]{3,5}(?![\p{L}\p{M}\p{N}])/gu,
+    '[riot-id]',
+  ],
   // Email.
   [/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]'],
 ];
@@ -46,7 +57,8 @@ const DROP_KEYS = new Set(['headers', 'cookies', 'authorization', 'user', 'ip_ad
 
 /** Lọc đệ quy mọi chuỗi trong sự kiện; bỏ hẳn các trường header / cookie / người dùng. */
 export function scrubValue<T>(value: T, depth = 0): T {
-  if (depth > 8) return value;
+  // Quá sâu: thay bằng nhãn thay vì gửi nguyên (không lọc được thì không gửi).
+  if (depth > 8) return '[depth]' as T;
   if (typeof value === 'string') return scrubString(value) as T;
   if (Array.isArray(value)) return value.map((v) => scrubValue(v, depth + 1)) as T;
   if (value && typeof value === 'object') {
@@ -68,11 +80,10 @@ export function scrubBreadcrumb(crumb: Sentry.Breadcrumb): Sentry.Breadcrumb | n
 
 // ---------- Khởi tạo ----------
 
-let started = false;
-
 export function initCrashReporting(): void {
   const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
-  if (started || __DEV__ || !dsn) return;
+  // Người dùng đã tắt → không khởi tạo SDK (kể cả phần native).
+  if (started || __DEV__ || !dsn || !isCrashReportingEnabled()) return;
   started = true;
   Sentry.init({
     dsn,
@@ -82,6 +93,7 @@ export function initCrashReporting(): void {
     attachViewHierarchy: false,
     reportAccessibilityIdentifier: false,
     tracesSampleRate: 0, // chỉ báo lỗi, không đo hiệu năng
+    enableAutoSessionTracking: false, // không gửi phiên sử dụng — chỉ gửi khi có lỗi
     maxBreadcrumbs: 30,
     beforeBreadcrumb: (crumb) => scrubBreadcrumb(crumb),
     beforeSend: (event) => (isCrashReportingEnabled() ? scrubValue(event) : null),

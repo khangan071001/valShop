@@ -334,7 +334,7 @@ function CompareButton({ levelUuid }: { levelUuid: string }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('So sánh với skin khác')}
+      accessibilityLabel={isPro ? t('So sánh với skin khác') : `${t('So sánh với skin khác')} (Pro)`}
       onPress={() => router.push({ pathname: '/compare', params: { a: levelUuid } })}
       style={({ pressed }) => [styles.compareBtn, pressed && styles.compareBtnPressed]}>
       <View style={styles.compareIcon}>
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
   compareIconText: { color: Colors.white, fontSize: 20, fontWeight: '900' },
   compareBody: { flex: 1, gap: 2 },
   compareTitleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  compareTitle: { color: Colors.text, fontWeight: '900', fontSize: 15 },
+  compareTitle: { color: Colors.text, fontWeight: '900', fontSize: 15, flexShrink: 1 },
   compareSub: { color: Colors.textMuted, fontSize: 12 },
   compareChevron: { color: Colors.accent, fontSize: 26, fontWeight: '700' },
   screen: { flex: 1, backgroundColor: Colors.background },

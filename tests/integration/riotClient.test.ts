@@ -131,6 +131,18 @@ describe('describeRiotError — thông báo lỗi thân thiện', () => {
     expect(describeRiotError(await fail('network'))).toMatch(/Không kết nối/);
     expect(describeRiotError(await fail('timeout'))).toMatch(/quá lâu|Không kết nối/);
   });
+  it('lỗi từ valorant-api.com không bị báo nhầm là lỗi tài khoản / Riot bảo trì', () => {
+    const err = new AxiosError('HTTP 503', 'ERR_BAD_RESPONSE', { url: 'https://valorant-api.com/v1/themes', headers: new AxiosHeaders() } as never, null, {
+      status: 503,
+      statusText: '',
+      data: {},
+      headers: {},
+      config: {} as never,
+    });
+    const msg = describeRiotError(err);
+    expect(msg).not.toMatch(/bảo trì|hạn chế/);
+    expect(msg).toMatch(/dữ liệu game/);
+  });
   it('không bao giờ chứa token trong thông báo', async () => {
     const msg = describeRiotError(await fail({ status: 500, data: { errorCode: 'X', message: 'Bearer token-A' } }));
     expect(msg).not.toMatch(/token-A|Bearer/);

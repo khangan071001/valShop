@@ -300,6 +300,7 @@ export const EN: Record<string, string> = {
   'trận vừa rồi': 'last match',
   'Widget Rank (Android)': 'Rank widget (Android)',
   'Widget Battle Pass (Android)': 'Battle Pass widget (Android)',
+  'Không tải được dữ liệu game, thử lại sau.': 'Couldn’t load game data. Try again later.',
   'Gửi báo cáo lỗi ẩn danh': 'Send anonymous crash reports',
   'Khi app gặp lỗi, gửi thông tin kỹ thuật để sửa nhanh hơn. Không gồm Riot ID, token hay dữ liệu shop.': 'When the app crashes, send technical details so it can be fixed faster. Never includes your Riot ID, tokens or shop data.',
   'So sánh với skin khác': 'Compare with another skin',

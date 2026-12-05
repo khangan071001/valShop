@@ -49,6 +49,21 @@ describe('Lọc dữ liệu trước khi gửi báo lỗi', () => {
     const crumb = scrubBreadcrumb({ category: 'xhr', data: { url: `https://pd.ap.a.pvp.net/store/v3/storefront/${PUUID}` } });
     expect(JSON.stringify(crumb)).not.toContain(PUUID);
   });
+  it('Riot ID nhiều ngôn ngữ bị ẩn, chữ thường có dấu # thì giữ nguyên', () => {
+    // Tên Riot được phép có dấu cách nên vài chữ đứng trước có thể bị ẩn theo — chấp nhận (ẩn thừa an toàn hơn lộ).
+    for (const id of ['Foo#123', 'Tên Dài Lắm#VN1', 'ส้มส้ม#TH1', 'Name#한국어']) {
+      const out = scrubString(`lỗi: ${id} failed`);
+      expect(out).not.toContain(id);
+      expect(out).toBe('lỗi: [riot-id] failed');
+    }
+    expect(scrubString('Invalid color #fff in style')).toBe('Invalid color #fff in style');
+    expect(scrubString('at index.android.bundle#L12')).toBe('at index.android.bundle#L12');
+  });
+  it('dữ liệu lồng quá sâu được thay bằng nhãn, không gửi nguyên', () => {
+    let deep: Record<string, unknown> = { token: `Bearer ${JWT}` };
+    for (let i = 0; i < 12; i++) deep = { child: deep };
+    expect(JSON.stringify(scrubValue(deep))).not.toContain(JWT);
+  });
   it('không làm hỏng dữ liệu không nhạy cảm', () => {
     expect(scrubString('TypeError: undefined is not a function')).toBe('TypeError: undefined is not a function');
     expect(scrubValue({ n: 1, ok: true, list: [null] })).toEqual({ n: 1, ok: true, list: [null] });
