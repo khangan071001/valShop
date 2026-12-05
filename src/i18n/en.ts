@@ -300,6 +300,7 @@ export const EN: Record<string, string> = {
   'trận vừa rồi': 'last match',
   'Widget Rank (Android)': 'Rank widget (Android)',
   'Widget Battle Pass (Android)': 'Battle Pass widget (Android)',
+  'Trang đăng nhập đã cố mở một trang web lạ. Vui lòng thử lại.': 'The sign-in page tried to open an unknown website. Please try again.',
   'Riot chưa ghi ngày mở cụ thể trong tiêu đề — xem bài viết để biết thêm.': 'Riot hasn’t put an exact date in the headline — read the post for details.',
   'Dự kiến mở {date} · còn {n} ngày': 'Expected {date} · {n} days to go',
   'Dự kiến mở ngày mai ({date})': 'Expected tomorrow ({date})',

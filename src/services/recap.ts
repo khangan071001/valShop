@@ -35,14 +35,23 @@ const localMonth = (ms: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 };
 
+/**
+ * Parsed match summaries of the last read, reused while the set of stored matches is unchanged
+ * (availableMonths + buildRecap + every month tap would otherwise re-parse every match).
+ */
+let matchesCache: { puuid: string; signature: string; list: MatchSummary[] } | null = null;
+
 function readMatches(puuid: string): MatchSummary[] {
   const prefix = `match:${puuid}:`;
+  const keys = appStorage.getAllKeys().filter((k) => k.startsWith(prefix));
+  const signature = keys.join('|');
+  if (matchesCache && matchesCache.puuid === puuid && matchesCache.signature === signature) return matchesCache.list;
   const out: MatchSummary[] = [];
-  for (const key of appStorage.getAllKeys()) {
-    if (!key.startsWith(prefix)) continue;
+  for (const key of keys) {
     const m = readJSON<MatchSummary>(appStorage, key);
     if (m) out.push(m);
   }
+  matchesCache = { puuid, signature, list: out };
   return out;
 }
 

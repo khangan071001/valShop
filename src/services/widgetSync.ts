@@ -55,6 +55,8 @@ function updateAndroidWidget(props: ShopWidgetProps): void {
 }
 
 /** Push the active account's shop for today to the home screen widget (iOS + Android). */
+let lastShopWidgetSignature: string | null = null;
+
 export function updateShopWidget(store: StorefrontResponse, account: RiotAccount, fetchedAt = Date.now()): void {
   const prices = new Map(
     store.SkinsPanelLayout.SingleItemStoreOffers.map((o) => [o.OfferID, o.Cost[CURRENCY.VP] ?? 0]),
@@ -73,6 +75,13 @@ export function updateShopWidget(store: StorefrontResponse, account: RiotAccount
     resetAt,
     labels: widgetLabels(resetAt),
   };
+
+  // Same content as the last push (one shop fetch triggers several updates, and every screen mount too)
+  // → skip: each update re-renders the Android widget bitmap / reloads the iOS timeline.
+  // resetAt is compared to the minute (it shifts by a few seconds between fetches).
+  const signature = JSON.stringify([props.account, props.items, props.labels, Math.round(resetAt / 60_000)]);
+  if (signature === lastShopWidgetSignature) return;
+  lastShopWidgetSignature = signature;
 
   updateAndroidWidget(props);
 
@@ -177,6 +186,7 @@ export async function hasAndroidWidget(widgetName: string): Promise<boolean> {
 
 /** Clear widget contents when all accounts are logged out. */
 export function clearShopWidget(): void {
+  lastShopWidgetSignature = null;
   const empty: ShopWidgetProps = { account: '', items: [], resetAt: 0, labels: widgetLabels() };
   updateAndroidWidget(empty);
   updateBattlePassWidget(buildBattlePassWidgetProps(null, '', false));

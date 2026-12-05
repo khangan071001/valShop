@@ -1,4 +1,4 @@
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
 import { translate, useLanguageStore } from '@/i18n';
@@ -124,7 +124,25 @@ function mergeWithExisting(key: string, value: string): string {
 const isAllowed = (key: string) => ALLOWED.some((p) => (p.endsWith(':') ? key.startsWith(p) : key === p));
 
 /** Create the backup file and open the share sheet (save to Files / Drive / send to another device). Returns the number of items backed up. */
+const BACKUP_FILE_RE = /^valo-shop-tracker-.*\.json$/;
+
+/**
+ * Delete exported backup files left in the cache folder (plain JSON with shop / match history).
+ * Not deleted right after sharing because the receiving app (e.g. Drive) may still be reading the file;
+ * called on the next app start and before a new export instead.
+ */
+export function cleanupBackupFiles(): void {
+  try {
+    for (const entry of new Directory(Paths.cache).list()) {
+      if (entry instanceof File && BACKUP_FILE_RE.test(entry.name)) entry.delete();
+    }
+  } catch {
+    // ignore (cache folder unavailable)
+  }
+}
+
 export async function exportBackup(): Promise<number> {
+  cleanupBackupFiles();
   const data: Record<string, string> = {};
   for (const key of appStorage.getAllKeys()) {
     if (!isAllowed(key)) continue;

@@ -298,6 +298,25 @@ export function clearAssetCache(): void {
 
 export const ASSET_QUERY_KEY = ['asset-index'] as const;
 
+const FORCED_RESYNC_KEY = 'forcedResyncAt';
+const FORCED_RESYNC_MIN_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Forced re-download of all game data (several MB) because some item (new skin / bundle) is not in the
+ * data yet — at most once every 6 hours per item, remembered across app restarts. A brand-new skin can stay
+ * missing on valorant-api for a day after a patch; without this every launch would re-download everything.
+ */
+export function resyncForMissingItem(id: string): Promise<AssetIndex> | null {
+  const seen = readJSON<Record<string, number>>(assetStorage, FORCED_RESYNC_KEY) ?? {};
+  const now = Date.now();
+  if (now - (seen[id] ?? 0) < FORCED_RESYNC_MIN_MS) return null;
+  // Keep the map small: drop entries older than a week.
+  const next: Record<string, number> = { [id]: now };
+  for (const [k, t] of Object.entries(seen)) if (now - t < 7 * 86_400_000 && k !== id) next[k] = t;
+  writeJSON(assetStorage, FORCED_RESYNC_KEY, next);
+  return syncAssets(true);
+}
+
 /** UI hook: shows the cache instantly, checks for a new patch in the background. */
 export function useAssetIndex() {
   const cached = loadCachedIndex();

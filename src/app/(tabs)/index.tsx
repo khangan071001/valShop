@@ -24,16 +24,13 @@ import { Colors, Radius, Spacing, Type } from '@/constants/theme';
 import { useT } from '@/i18n';
 import { WalletHeader } from '@/components/WalletHeader';
 import { appearanceBadge, useAppearanceStats } from '@/services/appearanceStats';
-import { ASSET_QUERY_KEY, syncAssets, useAssetIndex } from '@/services/assetMapper';
+import { ASSET_QUERY_KEY, resyncForMissingItem, useAssetIndex } from '@/services/assetMapper';
 import { useProStore } from '@/services/pro';
 import { useShopResetHandler, useStorefront, useWallet } from '@/services/riotQueries';
 import { shopDateKey, useShopHistory } from '@/services/shopHistory';
 import { computeShopScore } from '@/services/shopScore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useWishlistStore } from '@/store/useWishlistStore';
-
-/** Unknown skins already retried for data reload in this session (avoids reloading repeatedly). */
-const resyncedUnknown = new Set<string>();
 
 function ShopContent() {
   const t = useT();
@@ -146,10 +143,9 @@ function ShopContent() {
   // Skins released on patch day may not be on valorant-api when the app loaded data → reload skin data ONCE.
   const unknownIds = dailyOffers.filter((o) => !o.skin).map((o) => o.levelUuid).join(',');
   useEffect(() => {
-    if (!unknownIds || resyncedUnknown.has(unknownIds)) return;
-    resyncedUnknown.add(unknownIds);
-    syncAssets(true)
-      .then((fresh) => queryClient.setQueryData(ASSET_QUERY_KEY, fresh))
+    if (!unknownIds) return;
+    resyncForMissingItem(unknownIds)
+      ?.then((fresh) => queryClient.setQueryData(ASSET_QUERY_KEY, fresh))
       .catch(() => undefined);
   }, [unknownIds, queryClient]);
 

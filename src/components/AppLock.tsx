@@ -1,5 +1,6 @@
 import * as LocalAuthentication from 'expo-local-authentication';
-import { useEffect, useRef } from 'react';
+import * as ScreenCapture from 'expo-screen-capture';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -101,6 +102,23 @@ function LockScreen() {
 export function AppLockOverlay() {
   const { active, shown } = useLockShown();
   const leftAt = useRef<number | null>(null);
+  // App not in the foreground (app switcher, Control Center, notification shade) → cover the content so the
+  // iOS app-switcher snapshot / Android recents thumbnail never shows Riot ID, rank or shop.
+  const [hidden, setHidden] = useState(AppState.currentState !== 'active');
+  useEffect(() => {
+    if (!active) return;
+    const sub = AppState.addEventListener('change', (state) => setHidden(state !== 'active'));
+    return () => sub.remove();
+  }, [active]);
+
+  // Android: while App Lock is on, block screenshots / screen recording and blank the recents thumbnail (FLAG_SECURE).
+  useEffect(() => {
+    if (!active) return;
+    ScreenCapture.preventScreenCaptureAsync(SCREEN_CAPTURE_KEY).catch(() => undefined);
+    return () => {
+      ScreenCapture.allowScreenCaptureAsync(SCREEN_CAPTURE_KEY).catch(() => undefined);
+    };
+  }, [active]);
 
   // Left the app (background) for more than 30 seconds → lock again on return.
   useEffect(() => {
@@ -123,7 +141,20 @@ export function AppLockOverlay() {
     if (shown && AppState.currentState === 'active') void unlockApp();
   }, [shown]);
 
-  return shown ? <LockScreen /> : null;
+  if (shown) return <LockScreen />;
+  if (active && hidden) return <PrivacyCover />;
+  return null;
+}
+
+const SCREEN_CAPTURE_KEY = 'app-lock';
+
+/** Plain cover (no unlock prompt) shown while the app is in the background. */
+function PrivacyCover() {
+  return (
+    <View style={styles.overlay}>
+      <Text style={styles.icon}>🔒</Text>
+    </View>
+  );
 }
 
 /**

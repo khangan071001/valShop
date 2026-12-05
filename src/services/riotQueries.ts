@@ -34,9 +34,8 @@ export function useStorefront() {
   const query = useQuery({
     queryKey: riotQueryKeys.storefront(puuid, shard),
     queryFn: async () => {
-      const data = await fetchAndRecordStorefront(puuid ?? undefined);
-      writeQueryCache('storefront', puuid, shard, data);
-      return data;
+      // The persistent cache is written by the onStorefrontFetched listener (_layout.tsx) for every fetch.
+      return fetchAndRecordStorefront(puuid ?? undefined);
     },
     // Show the previous shop immediately if it has NOT expired yet (shop reset not passed), then refetch in the background.
     ...persistedInitial<StorefrontResponse>(

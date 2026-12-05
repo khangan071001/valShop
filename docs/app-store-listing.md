@@ -136,6 +136,8 @@ Trả lời bảng câu hỏi theo nội dung thật: ứng dụng chỉ hiển 
 
 ## Ghi chú cho người duyệt (App Review Information → Notes)
 
+> ⚠️ Repo này công khai: **chỉ điền tài khoản / mật khẩu Riot thật trong App Store Connect / Play Console**, không bao giờ điền vào file này.
+
 ```
 Valo Shop Tracker is a companion app that shows the VALORANT in-game store of the user's own Riot account.
 

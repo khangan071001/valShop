@@ -77,13 +77,13 @@ describe('Cache dữ liệu Riot', () => {
 });
 
 describe('Dọn cache trận', () => {
-  it('xóa trận quá 7 tháng và dữ liệu hỏng, giữ trận mới + lịch sử shop', () => {
+  it('xóa trận quá 7 tháng và dữ liệu hỏng, giữ trận mới + lịch sử shop', async () => {
     const now = Date.UTC(2026, 11, 4);
     appStorage.set(`match:${PUUID}:new`, JSON.stringify({ startedAt: now - 86_400_000 }));
     appStorage.set(`match:${PUUID}:old`, JSON.stringify({ startedAt: now - 300 * 86_400_000 }));
     appStorage.set(`match:${PUUID}:bad`, 'không phải JSON');
     appStorage.set(`history:${PUUID}`, '{}');
-    pruneMatchCache(now);
+    await pruneMatchCache(now);
     const kept = appStorage.getAllKeys().filter((k) => k.startsWith('match:') || k.startsWith('history:'));
     expect(kept.sort()).toEqual([`history:${PUUID}`, `match:${PUUID}:new`].sort());
   });

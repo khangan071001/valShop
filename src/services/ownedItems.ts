@@ -28,15 +28,28 @@ async function fetchOwnedItems(puuid: string): Promise<OwnedItems> {
   return result;
 }
 
+/**
+ * Parsed owned-items cache shared by every screen using useOwnedItems (Arsenal, Profile, Collections,
+ * Compare, Wishlist, Poster…): parse the stored list once per stored value instead of once per screen.
+ */
+let ownedParsed: { key: string; raw: string; value: OwnedItems | undefined } | null = null;
+
+function readCachedOwned(puuid: string): OwnedItems | undefined {
+  const key = ownedKey(puuid);
+  const raw = appStorage.getString(key);
+  if (raw === undefined) return undefined;
+  if (ownedParsed && ownedParsed.key === key && ownedParsed.raw === raw) return ownedParsed.value;
+  const value = readJSON<OwnedItems>(appStorage, key);
+  ownedParsed = { key, raw, value };
+  return value;
+}
+
 export function useOwnedItems() {
   const puuid = useAuthStore((s) => s.puuid);
   const shard = useAuthStore((s) => s.shard);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   // Only read the MMKV cache when the account changes (don't re-parse a list of thousands of UUIDs on every render).
-  const cached = useMemo(
-    () => (puuid ? readJSON<OwnedItems>(appStorage, ownedKey(puuid)) : undefined),
-    [puuid],
-  );
+  const cached = useMemo(() => (puuid ? readCachedOwned(puuid) : undefined), [puuid]);
 
   const query = useQuery({
     queryKey: riotQueryKeys.owned(puuid, shard),

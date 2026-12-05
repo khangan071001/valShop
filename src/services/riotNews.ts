@@ -41,6 +41,22 @@ interface StoredNews {
   announcement: NightMarketAnnouncement | null;
 }
 
+/**
+ * The article link comes from network data and is opened with Linking.openURL → only allow https links on
+ * Riot's own domains (http is upgraded); anything else (other domains, intent:, market:…) is dropped.
+ */
+export function safeNewsUrl(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const u = new URL(raw.startsWith('/') ? SITE + raw : raw);
+    if (u.protocol === 'http:') u.protocol = 'https:';
+    if (u.protocol !== 'https:' || !/(^|\.)(playvalorant|riotgames)\.com$/i.test(u.hostname)) return null;
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
 // ---------- Read the news page ----------
 
 const stripHtml = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -77,7 +93,7 @@ export function parseNewsHtml(html: string): NewsArticle[] {
           title: o.title,
           description: stripHtml(body),
           publishedAt: published,
-          url: rawUrl ? (rawUrl.startsWith('/') ? SITE + rawUrl : rawUrl) : null,
+          url: safeNewsUrl(rawUrl),
         });
       }
     }

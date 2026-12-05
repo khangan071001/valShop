@@ -15,7 +15,7 @@ import {
   getBundle,
   getSkinByLevelUuid,
   resolveItemDisplay,
-  syncAssets,
+  resyncForMissingItem,
   useAssetIndex,
 } from '@/services/assetMapper';
 import { useOwnedItems } from '@/services/ownedItems';
@@ -27,9 +27,6 @@ interface Props {
   fetchedAt: number;
   onExpire?: () => void;
 }
-
-/** Bundles already force-reloaded with game data in this session (avoids repeat reloads). */
-const resyncedBundles = new Set<string>();
 
 /** Banner for the Bundle on sale: image, bundle price, timer and item list. */
 export function BundleBanner({ bundle, fetchedAt, onExpire }: Props) {
@@ -47,10 +44,9 @@ export function BundleBanner({ bundle, fetchedAt, onExpire }: Props) {
   const queryClient = useQueryClient();
   // valorant-api has the bundle but saved data doesn't → reload everything (the bundle's skins are new too), once per bundle.
   useEffect(() => {
-    if (!fetchedInfo || cachedInfo || resyncedBundles.has(bundle.DataAssetID)) return;
-    resyncedBundles.add(bundle.DataAssetID);
-    syncAssets(true)
-      .then((fresh) => queryClient.setQueryData(ASSET_QUERY_KEY, fresh))
+    if (!fetchedInfo || cachedInfo) return;
+    resyncForMissingItem(bundle.DataAssetID)
+      ?.then((fresh) => queryClient.setQueryData(ASSET_QUERY_KEY, fresh))
       .catch(() => {});
   }, [fetchedInfo, cachedInfo, bundle.DataAssetID, queryClient]);
   const { ready: ownedReady, ownedLevels } = useOwnedItems();

@@ -12,7 +12,11 @@ const RUN_EVERY_MS = 86_400_000;
  * the MAX_PER_ACCOUNT newest matches per account, delete the old deep analysis format (v1).
  * Without pruning, the Recap / Analysis screens get slower since they read every key. Runs at most once a day.
  */
-export function pruneMatchCache(now = Date.now()): number {
+/** Keys parsed per batch before yielding to the JS event loop (keeps scrolling smooth during the prune). */
+const BATCH = 100;
+const yieldToEventLoop = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+export async function pruneMatchCache(now = Date.now()): Promise<number> {
   const last = Number(appStorage.getString(LAST_RUN_KEY) ?? 0);
   if (now - last < RUN_EVERY_MS) return 0;
   appStorage.set(LAST_RUN_KEY, String(now));
@@ -23,6 +27,7 @@ export function pruneMatchCache(now = Date.now()): number {
     removed++;
   };
   const groups = new Map<string, { key: string; t: number }[]>();
+  let parsed = 0;
   for (const key of appStorage.getAllKeys()) {
     let group: string | null = null;
     if (key.startsWith('matchdeep:v2:')) group = `deep:${key.split(':')[2]}`;
@@ -32,6 +37,8 @@ export function pruneMatchCache(now = Date.now()): number {
     } else if (key.startsWith('match:')) group = `match:${key.split(':')[1]}`;
     if (!group) continue;
 
+    if (++parsed % BATCH === 0) await yieldToEventLoop();
+    if (appStorage.getString(key) === undefined) continue; // removed meanwhile (e.g. logout)
     const t = readJSON<{ startedAt?: number }>(appStorage, key)?.startedAt;
     if (typeof t !== 'number' || now - t > MAX_AGE_MS) {
       drop(key);

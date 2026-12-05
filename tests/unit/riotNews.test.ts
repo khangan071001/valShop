@@ -7,6 +7,7 @@ import {
   parseNewsHtml,
   readStoredAnnouncement,
   refreshNightMarketNews,
+  safeNewsUrl,
   type NewsArticle,
 } from '@/services/riotNews';
 import { appStorage } from '@/services/storage';
@@ -113,5 +114,18 @@ describe('Tải trang tin', () => {
     expect(again?.title).toBe('Night Market returns December 11');
     fetchMock.mockResolvedValueOnce({ ok: false, status: 503, text: async () => '' });
     expect((await refreshNightMarketNews(now + 26 * 3600_000))?.title).toBe('Night Market returns December 11');
+  });
+});
+
+describe('Link bài viết (mở bằng trình duyệt)', () => {
+  it('chỉ nhận https trên domain của Riot, nâng http lên https', () => {
+    expect(safeNewsUrl('/en-us/news/x')).toBe('https://playvalorant.com/en-us/news/x');
+    expect(safeNewsUrl('http://flashback.playvalorant.com/')).toBe('https://flashback.playvalorant.com/');
+    expect(safeNewsUrl('https://auth.riotgames.com/x')).toBe('https://auth.riotgames.com/x');
+  });
+  it('chặn domain lạ và scheme nguy hiểm', () => {
+    for (const bad of ['https://evil.com/x', 'https://playvalorant.com.evil.com/', 'intent://scan#Intent;end', 'market://details?id=x', 'javascript:alert(1)', 'not a url']) {
+      expect(safeNewsUrl(bad)).toBeNull();
+    }
   });
 });

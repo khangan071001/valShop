@@ -1,7 +1,7 @@
 import { FlashList } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ProUpsell } from '@/components/ProUpsell';
@@ -25,20 +25,33 @@ interface Entry {
   skin: IndexedSkin;
 }
 
+const collator = new Intl.Collator(undefined, { sensitivity: 'base' });
+
 /** Picker for the second skin: defaults to the same weapon type as skin A, searchable by name. */
 function Picker({ base, onPick }: { base: Entry; onPick: (levelUuid: string) => void }) {
   const t = useT();
   const { data: index } = useAssetIndex();
   const [query, setQuery] = useState('');
-  const list = useMemo(() => {
+  // Typing stays responsive: filter on a deferred copy of the query.
+  const deferredQuery = useDeferredValue(query);
+  // Sorted once per data load (shared Collator — localeCompare is slow on Hermes), not on every keystroke.
+  const sorted = useMemo(() => {
     if (!index) return [];
-    const q = query.trim().toLowerCase();
     return Object.entries(index.skinsByLevel)
-      .filter(([id, s]) => id !== base.levelUuid && s.contentTierUuid && (q ? s.displayName.toLowerCase().includes(q) : s.weaponUuid === base.skin.weaponUuid))
-      .sort((a, b) => a[1].displayName.localeCompare(b[1].displayName))
-      .slice(0, 200)
-      .map(([levelUuid, skin]) => ({ levelUuid, skin }));
-  }, [index, query, base]);
+      .filter(([, s]) => s.contentTierUuid)
+      .map(([levelUuid, skin]) => ({ levelUuid, skin, name: skin.displayName.toLowerCase() }))
+      .sort((a, b) => collator.compare(a.skin.displayName, b.skin.displayName));
+  }, [index]);
+  const list = useMemo(() => {
+    const q = deferredQuery.trim().toLowerCase();
+    const out: Entry[] = [];
+    for (const e of sorted) {
+      if (e.levelUuid === base.levelUuid) continue;
+      if (q ? e.name.includes(q) : e.skin.weaponUuid === base.skin.weaponUuid) out.push({ levelUuid: e.levelUuid, skin: e.skin });
+      if (out.length >= 200) break;
+    }
+    return out;
+  }, [sorted, deferredQuery, base]);
 
   const renderItem = useCallback(
     ({ item }: { item: Entry }) => {

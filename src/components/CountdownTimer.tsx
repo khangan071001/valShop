@@ -1,3 +1,4 @@
+import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 
@@ -36,8 +37,13 @@ export function CountdownTimer({ endAt, onExpire, style }: Props) {
     fired.current = false;
   }, [endAt]);
 
+  // Screens stay mounted when another tab / screen is in front → only tick while this screen is visible.
+  // On refocus the first tick runs immediately, so an expiry that happened while hidden still fires.
+  const focused = useIsFocused();
+
   useEffect(() => {
-    const id = setInterval(() => {
+    if (!focused) return;
+    const tick = () => {
       const t = Date.now();
       setNow(t);
       if (!fired.current && t >= endAt) {
@@ -46,9 +52,11 @@ export function CountdownTimer({ endAt, onExpire, style }: Props) {
         clearInterval(id);
         onExpireRef.current?.();
       }
-    }, 1000);
+    };
+    const id = setInterval(tick, 1000);
+    tick();
     return () => clearInterval(id);
-  }, [endAt]);
+  }, [endAt, focused]);
 
   return <Text style={[styles.text, style]}>{format(endAt - now)}</Text>;
 }

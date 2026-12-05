@@ -13,6 +13,7 @@ import { riotQueryKeys } from '@/api/riotEndpoints';
 import { translate, useT } from '@/i18n';
 import { useAssetIndex } from '@/services/assetMapper';
 import { useBattlePassWidgetSync } from '@/services/battlePassWidget';
+import { cleanupBackupFiles } from '@/services/backup';
 import { pruneMatchCache } from '@/services/matchCache';
 import { writeQueryCache } from '@/services/queryCache';
 import { onStorefrontFetched } from '@/services/shopHistory';
@@ -63,11 +64,8 @@ function AssetBootstrap() {
     }, 2_500);
     // Clean up old match cache once the app is idle (at most once a day).
     const prune = setTimeout(() => {
-      try {
-        pruneMatchCache();
-      } catch {
-        // ignore
-      }
+      cleanupBackupFiles();
+      pruneMatchCache().catch(() => undefined);
     }, 15_000);
     return () => {
       clearTimeout(id);

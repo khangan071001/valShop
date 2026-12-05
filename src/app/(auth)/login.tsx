@@ -45,6 +45,7 @@ function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const [webViewKey, setWebViewKey] = useState(0);
   const handled = useRef(false);
+  const untrustedLoads = useRef(0);
   // New nonce each time the login page opens (including when Retry is tapped).
   const [nonce, setNonce] = useState(createNonce);
 
@@ -89,16 +90,36 @@ function LoginScreen() {
     [handleRedirect],
   );
 
-  /** Fallback: some flows (VNG/2FA) only report the URL via onNavigationStateChange. */
+  /**
+   * Fallback: some flows (VNG/2FA) only report the URL via onNavigationStateChange.
+   * Second line of defense: on Android onShouldStartLoadWithRequest is not called for form POSTs or the
+   * initial load (and always reports isTopFrame = true), so if the main page still ends up on a non-Riot
+   * domain, stop it and reload Riot's sign-in page instead of showing that page inside the "Riot login" frame.
+   */
   const onNavigationStateChange = useCallback(
     (nav: WebViewNavigation) => {
-      if (isRedirectUrl(nav.url)) handleRedirect(nav.url);
+      if (isRedirectUrl(nav.url)) {
+        handleRedirect(nav.url);
+        return;
+      }
+      // Remounting the WebView (new key) stops the untrusted page and reloads Riot's sign-in page.
+      // More than 3 times in a row → stop (no reload loop) and show the error screen with a retry button.
+      if (nav.url && !isTrustedLoginUrl(nav.url)) {
+        untrustedLoads.current += 1;
+        if (untrustedLoads.current > 3) {
+          setError(t('Trang đăng nhập đã cố mở một trang web lạ. Vui lòng thử lại.'));
+          setPhase('error');
+        } else {
+          setWebViewKey((k) => k + 1);
+        }
+      }
     },
-    [handleRedirect],
+    [handleRedirect, t],
   );
 
   const retry = () => {
     handled.current = false;
+    untrustedLoads.current = 0;
     setError(null);
     setPhase('webview');
     setNonce(createNonce());
@@ -127,6 +148,8 @@ function LoginScreen() {
       {phase === 'webview' && (
         <WebView
           key={webViewKey}
+          // target=_blank popups must not open in an invisible child WebView.
+          setSupportMultipleWindows={false}
           source={{ uri: authorizeUrl(nonce) }}
           userAgent={IOS_SAFARI_USER_AGENT}
           incognito={false}
