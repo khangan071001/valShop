@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { PRO_GOLD } from '@/components/ProUpsell';
 import { Colors, Radius, Spacing, Type } from '@/constants/theme';
@@ -43,9 +43,13 @@ export default function ProScreen() {
     [t('Bộ sưu tập theo chủ đề'), '—', '✓'],
     [t('So sánh skin'), '—', '✓'],
     [t('Điểm shop hôm nay'), '—', '✓'],
-    [t('Widget Rank (Android)'), '—', '✓'],
-    [t('Widget Battle Pass (Android)'), '—', '✓'],
-    [t('Widget MMR (Elo) (Android)'), '—', '✓'],
+    ...(Platform.OS === 'android'
+      ? ([
+          [t('Widget Rank'), '—', '✓'],
+          [t('Widget Battle Pass'), '—', '✓'],
+          [t('Widget MMR (Elo)'), '—', '✓'],
+        ] as [string, string, string][])
+      : []),
     [t('Thống kê skin yêu thích xuất hiện'), '—', '✓'],
     [t('Khóa app, màu, nền AMOLED & icon app'), '—', '✓'],
     [t('Nhắc nhở thông minh'), '—', '✓'],
@@ -57,7 +61,12 @@ export default function ProScreen() {
     const ok = await restorePro();
     if (ok) Alert.alert(t('Đã khôi phục'), t('Gói Pro đã được kích hoạt trên thiết bị này.'));
     else if (!useProStore.getState().error)
-      Alert.alert(t('Không tìm thấy giao dịch'), t('Apple ID / tài khoản Google này chưa mua gói Pro.'));
+      Alert.alert(
+        t('Không tìm thấy giao dịch'),
+        Platform.OS === 'ios'
+          ? t('Apple ID này chưa mua gói Pro.')
+          : t('Tài khoản Google này chưa mua gói Pro.'),
+      );
   };
 
   return (
@@ -126,13 +135,19 @@ export default function ProScreen() {
       </Pressable>
 
       <Text style={styles.note}>
-        {t(
-          'Thanh toán qua Apple (App Store) hoặc Google Play bằng tài khoản của bạn; ứng dụng không nhận thông tin thẻ. Gói Pro gắn với Apple ID / tài khoản Google, dùng được trên các thiết bị cùng tài khoản bằng nút Khôi phục.',
-        )}
+        {Platform.OS === 'ios'
+          ? t(
+              'Thanh toán qua Apple (App Store) bằng Apple ID của bạn; ứng dụng không nhận thông tin thẻ. Gói Pro gắn với Apple ID, dùng được trên các thiết bị cùng tài khoản bằng nút Khôi phục.',
+            )
+          : t(
+              'Thanh toán qua Google Play bằng tài khoản Google của bạn; ứng dụng không nhận thông tin thẻ. Gói Pro gắn với tài khoản Google, dùng được trên các thiết bị cùng tài khoản bằng nút Khôi phục.',
+            )}
       </Text>
       {status === 'unavailable' && (
         <Text style={styles.note}>
-          {t('Không kết nối được cửa hàng (máy chưa đăng nhập App Store / Google Play hoặc đang offline).')}
+          {Platform.OS === 'ios'
+            ? t('Không kết nối được cửa hàng (máy chưa đăng nhập App Store hoặc đang offline).')
+            : t('Không kết nối được cửa hàng (máy chưa đăng nhập Google Play hoặc đang offline).')}
         </Text>
       )}
 

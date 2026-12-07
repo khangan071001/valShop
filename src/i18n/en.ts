@@ -139,7 +139,8 @@ export const EN: Record<string, string> = {
   'Đã khôi phục': 'Restored',
   'Gói Pro đã được kích hoạt trên thiết bị này.': 'Pro is now active on this device.',
   'Không tìm thấy giao dịch': 'No purchase found',
-  'Apple ID / tài khoản Google này chưa mua gói Pro.': 'This Apple ID / Google account has not bought Pro.',
+  'Apple ID này chưa mua gói Pro.': 'This Apple ID has not bought Pro.',
+  'Tài khoản Google này chưa mua gói Pro.': 'This Google account has not bought Pro.',
   'Bạn đang dùng Pro. Cảm ơn bạn đã ủng hộ!': 'You are on Pro. Thanks for your support!',
   'Mua một lần, dùng trọn đời. Không thuê bao.': 'Pay once, keep it forever. No subscription.',
   'Tính năng': 'Feature',
@@ -150,10 +151,14 @@ export const EN: Record<string, string> = {
   'Đang tải giá…': 'Loading price…',
   'Sản phẩm chưa có trên cửa hàng': 'Product not available in the store yet',
   'Khôi phục giao dịch đã mua': 'Restore purchases',
-  'Thanh toán qua Apple (App Store) hoặc Google Play bằng tài khoản của bạn; ứng dụng không nhận thông tin thẻ. Gói Pro gắn với Apple ID / tài khoản Google, dùng được trên các thiết bị cùng tài khoản bằng nút Khôi phục.':
-    'Payment is handled by Apple (App Store) or Google Play with your account; the app never sees card details. Pro is tied to your Apple ID / Google account and works on your other devices via Restore.',
-  'Không kết nối được cửa hàng (máy chưa đăng nhập App Store / Google Play hoặc đang offline).':
-    'Could not reach the store (not signed in to App Store / Google Play, or offline).',
+  'Thanh toán qua Apple (App Store) bằng Apple ID của bạn; ứng dụng không nhận thông tin thẻ. Gói Pro gắn với Apple ID, dùng được trên các thiết bị cùng tài khoản bằng nút Khôi phục.':
+    'Payment is handled by Apple (App Store) with your Apple ID; the app never sees card details. Pro is tied to your Apple ID and works on your other devices via Restore.',
+  'Thanh toán qua Google Play bằng tài khoản Google của bạn; ứng dụng không nhận thông tin thẻ. Gói Pro gắn với tài khoản Google, dùng được trên các thiết bị cùng tài khoản bằng nút Khôi phục.':
+    'Payment is handled by Google Play with your Google account; the app never sees card details. Pro is tied to your Google account and works on your other devices via Restore.',
+  'Không kết nối được cửa hàng (máy chưa đăng nhập App Store hoặc đang offline).':
+    'Could not reach the store (not signed in to App Store, or offline).',
+  'Không kết nối được cửa hàng (máy chưa đăng nhập Google Play hoặc đang offline).':
+    'Could not reach the store (not signed in to Google Play, or offline).',
   'Chỉ bản dev: bật Pro giả để thử giao diện': 'Dev build only: fake Pro to preview the UI',
   'XEM GÓI PRO': 'SEE PRO',
   'Nâng cấp Pro': 'Upgrade to Pro',
@@ -298,9 +303,9 @@ export const EN: Record<string, string> = {
   'Chưa xếp hạng': 'Unranked',
   'Widget Rank có trong gói Pro': 'Rank widget is part of Pro',
   'trận vừa rồi': 'last match',
-  'Widget Rank (Android)': 'Rank widget (Android)',
-  'Widget Battle Pass (Android)': 'Battle Pass widget (Android)',
-  'Widget MMR (Elo) (Android)': 'MMR (Elo) widget (Android)',
+  'Widget Rank': 'Rank widget',
+  'Widget Battle Pass': 'Battle Pass widget',
+  'Widget MMR (Elo)': 'MMR (Elo) widget',
   'Mở app để tải MMR (Elo)': 'Open the app to load your MMR (Elo)',
   'Widget MMR (Elo) có trong gói Pro': 'The MMR (Elo) widget is part of Pro',
   'Cần thêm trận xếp hạng (ít nhất 3 thắng, 3 thua) để ước tính MMR (Elo).': 'Play more ranked matches (at least 3 wins, 3 losses) to estimate your MMR (Elo).',

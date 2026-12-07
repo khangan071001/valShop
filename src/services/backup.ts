@@ -3,6 +3,7 @@ import * as Sharing from 'expo-sharing';
 
 import { translate, useLanguageStore } from '@/i18n';
 import { useCrosshairLibrary } from '@/services/crosshair';
+import { MAX_STORED_MATCHES } from '@/services/mmrHistory';
 import { appStorage } from '@/services/storage';
 import { useAccessoryWishlistStore } from '@/store/useAccessoryWishlistStore';
 import { useGoalStore } from '@/store/useGoalStore';
@@ -57,10 +58,14 @@ const STORES = {
  * and for zustand stores each field must have the same type (array / string / number / true-false) as the current store.
  */
 const isStringArray = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string');
+const isMatchUpdateArray = (v: unknown) =>
+  Array.isArray(v) &&
+  v.every((x) => !!x && typeof x === 'object' && !Array.isArray(x) && typeof (x as { MatchID?: unknown }).MatchID === 'string');
 
 /** Validate the structure of non-store keys (history, day streak, revealed Night Market cards, matches). */
 function hasValidShape(key: string, v: unknown): boolean {
   if (key === 'streak.days' || key === 'nightMarket.revealed') return isStringArray(v);
+  if (key.startsWith('rrseason:') || key.startsWith('mmrmatches:')) return isMatchUpdateArray(v);
   if (v === null || typeof v !== 'object' || Array.isArray(v)) return false;
   if (key.startsWith('history:')) {
     // { "YYYY-MM-DD": { date, offers: [...] , ... } }
@@ -115,6 +120,17 @@ function mergeWithExisting(key: string, value: string): string {
         return JSON.stringify(key === 'streak.days' ? merged.sort() : merged);
       }
     }
+    if (key.startsWith('rrseason:') || key.startsWith('mmrmatches:')) {
+      const a = JSON.parse(value) as { MatchID: string; MatchStartTime?: number }[];
+      const b = JSON.parse(current) as { MatchID: string; MatchStartTime?: number }[];
+      if (Array.isArray(a) && Array.isArray(b)) {
+        const byId = new Map<string, { MatchID: string; MatchStartTime?: number }>();
+        for (const item of a) byId.set(item.MatchID, item);
+        for (const item of b) byId.set(item.MatchID, item);
+        const merged = [...byId.values()].sort((x, y) => (y.MatchStartTime ?? 0) - (x.MatchStartTime ?? 0));
+        return JSON.stringify(key.startsWith('mmrmatches:') ? merged.slice(0, MAX_STORED_MATCHES) : merged);
+      }
+    }
   } catch {
     // on-device data is corrupted → use the copy from the file
   }
@@ -166,6 +182,17 @@ export async function exportBackup(): Promise<number> {
   return Object.keys(data).length;
 }
 
+/** Validate, merge, and write allowed keys from a backup payload into MMKV. Returns the number of restored keys. */
+export function applyBackupData(data: Record<string, unknown>): number {
+  let restored = 0;
+  for (const [key, value] of Object.entries(data)) {
+    if (!isAllowed(key) || typeof value !== 'string' || !isValidValue(key, value)) continue;
+    appStorage.set(key, mergeWithExisting(key, value));
+    restored++;
+  }
+  return restored;
+}
+
 /**
  * Pick a backup file and write the data back. Existing data with the same keys is replaced by the file's copy.
  * Returns the number of items restored, or null if the user cancelled picking a file.
@@ -187,12 +214,7 @@ export async function importBackup(): Promise<number | null> {
     throw new Error(translate('File được tạo bởi phiên bản app mới hơn. Hãy cập nhật app rồi thử lại.'));
   }
 
-  let restored = 0;
-  for (const [key, value] of Object.entries(backup.data)) {
-    if (!isAllowed(key) || typeof value !== 'string' || !isValidValue(key, value)) continue;
-    appStorage.set(key, mergeWithExisting(key, value));
-    restored++;
-  }
+  const restored = applyBackupData(backup.data);
   // Rehydrate the running stores from the data just written (shop history updates itself via the MMKV listener).
   await Promise.all(Object.values(STORES).map((s) => s.persist.rehydrate()));
   return restored;
