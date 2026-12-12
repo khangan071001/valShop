@@ -672,6 +672,7 @@ export const EN: Record<string, string> = {
   'BIẾN THỂ MÀU': 'VARIANTS',
   'CẤP ĐỘ NÂNG CẤP': 'UPGRADE LEVELS',
   'VIDEO HIỆU ỨNG': 'EFFECT VIDEO',
+  'Phát video hiệu ứng': 'Play effect video',
   'Không có video cho lựa chọn này.': 'No video for this selection.',
   'Cơ bản': 'Base',
   'Hiệu ứng hình ảnh': 'Visual Effects',

@@ -52,18 +52,19 @@ export function cheapestTopUp(needVp: number): TopUpPlan | null {
 
 /** From this threshold up, take the largest packs first (the remainder left for dynamic programming: 26,750–40,000 VP). */
 const BULK_FROM = 40_000;
+const MAX_PACK_VP = ZALOPAY_VP_PACKS[ZALOPAY_VP_PACKS.length - 1].vp;
+const MAX_DP_LIMIT = BULK_FROM + MAX_PACK_VP;
 
-function cheapestTopUpExact(need: number): TopUpPlan | null {
-  const hit = cache.get(need);
-  if (hit) return hit;
+/** Shared DP table built lazily ONCE for all VP queries up to MAX_DP_LIMIT (~53k entries, < 2ms once). */
+let dpTable: { cost: Float64Array; from: Int8Array; count: Int32Array } | null = null;
 
-  // cost[v] = cheapest price to get EXACTLY v VP; only need to go up to need + the largest pack.
-  const limit = need + ZALOPAY_VP_PACKS[ZALOPAY_VP_PACKS.length - 1].vp;
-  const cost = new Float64Array(limit + 1).fill(Infinity);
-  const from = new Int8Array(limit + 1).fill(-1);
-  const count = new Int32Array(limit + 1);
+function getDpTable() {
+  if (dpTable) return dpTable;
+  const cost = new Float64Array(MAX_DP_LIMIT + 1).fill(Infinity);
+  const from = new Int8Array(MAX_DP_LIMIT + 1).fill(-1);
+  const count = new Int32Array(MAX_DP_LIMIT + 1);
   cost[0] = 0;
-  for (let v = 1; v <= limit; v++) {
+  for (let v = 1; v <= MAX_DP_LIMIT; v++) {
     for (let i = 0; i < ZALOPAY_VP_PACKS.length; i++) {
       const p = ZALOPAY_VP_PACKS[i];
       if (p.vp > v || cost[v - p.vp] === Infinity) continue;
@@ -76,6 +77,16 @@ function cheapestTopUpExact(need: number): TopUpPlan | null {
       }
     }
   }
+  dpTable = { cost, from, count };
+  return dpTable;
+}
+
+function cheapestTopUpExact(need: number): TopUpPlan | null {
+  const hit = cache.get(need);
+  if (hit) return hit;
+
+  const { cost, from, count } = getDpTable();
+  const limit = Math.min(MAX_DP_LIMIT, need + MAX_PACK_VP);
 
   let best = -1;
   for (let v = need; v <= limit; v++) {

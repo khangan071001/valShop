@@ -20,7 +20,8 @@
         "UIBackgroundModes": [
           "fetch"
         ],
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CADisableMinimumFrameDurationOnPhone": true
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,

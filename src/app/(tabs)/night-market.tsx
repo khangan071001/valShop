@@ -34,7 +34,11 @@ function useRevealed() {
       return next;
     });
   }, []);
-  return { revealed, reveal };
+  const reset = useCallback(() => {
+    writeJSON(appStorage, REVEALED_KEY, []);
+    setRevealed([]);
+  }, []);
+  return { revealed, reveal, reset };
 }
 
 function NightMarketContent() {
@@ -43,7 +47,7 @@ function NightMarketContent() {
   const storefront = useStorefront();
   const wallet = useWallet();
   const onReset = useShopResetHandler();
-  const { revealed, reveal } = useRevealed();
+  const { revealed, reveal, reset } = useRevealed();
   // How many times this skin appeared in the REGULAR daily shop (history across all accounts) — helps decide whether to buy at the discount.
   const appearance = useAppearanceStats();
   const dailyNote = (levelUuid: string) => {
@@ -122,6 +126,11 @@ function NightMarketContent() {
             onPress={() => reveal(unrevealed)}
             style={({ pressed }) => [styles.revealAll, pressed && styles.pressed]}>
             <Text style={styles.revealAllText}>{t('Lật tất cả')}</Text>
+          </Pressable>
+        )}
+        {__DEV__ && unrevealed.length < offers.length && (
+          <Pressable onPress={reset} style={({ pressed }) => [styles.revealAll, pressed && styles.pressed]}>
+            <Text style={styles.revealAllText}>Úp lại (Dev)</Text>
           </Pressable>
         )}
       </View>

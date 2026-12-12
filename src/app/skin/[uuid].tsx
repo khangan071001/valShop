@@ -177,6 +177,9 @@ export default function SkinInspectorScreen() {
 
   const [chromaIndex, setChromaIndex] = useState(0);
   const [levelIndex, setLevelIndex] = useState(0);
+  // Don't auto-create the native VideoView / MediaCodec when opening the screen — only mount it when the user
+  // taps an upgrade level or explicitly taps the play button (keeps push & pop transitions instant).
+  const [playVideo, setPlayVideo] = useState(false);
   const assetsFailed = useAssetLoadFailed();
 
   if (!index) {
@@ -219,6 +222,7 @@ export default function SkinInspectorScreen() {
   const selectLevel = (i: number) => {
     setLevelIndex(i);
     if (i < maxLevel) setChromaIndex(0);
+    setPlayVideo(true);
   };
 
   return (
@@ -315,7 +319,27 @@ export default function SkinInspectorScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('VIDEO HIỆU ỨNG')}</Text>
           {videoUrl ? (
-            <SkinVideo url={videoUrl} poster={level?.displayIcon ?? image ?? null} />
+            playVideo ? (
+              <SkinVideo url={videoUrl} poster={level?.displayIcon ?? image ?? null} />
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('Phát video hiệu ứng')}
+                onPress={() => setPlayVideo(true)}
+                style={({ pressed }) => [styles.video, pressed && styles.playPressed]}>
+                <View style={[StyleSheet.absoluteFill, styles.videoPoster]}>
+                  {level?.displayIcon ?? image ? (
+                    <Image source={(level?.displayIcon ?? image)!} style={StyleSheet.absoluteFill} contentFit="contain" />
+                  ) : null}
+                  <View style={styles.playOverlay}>
+                    <View style={styles.playCircle}>
+                      <Text style={styles.playTriangle}>▶</Text>
+                    </View>
+                    <Text style={styles.playLabel}>{t('Phát video hiệu ứng')}</Text>
+                  </View>
+                </View>
+              </Pressable>
+            )
           ) : (
             <View style={[styles.video, styles.center]}>
               <Text style={styles.muted}>{t('Không có video cho lựa chọn này.')}</Text>
@@ -446,6 +470,27 @@ const styles = StyleSheet.create({
   levelNumberActive: { color: Colors.accent },
   levelLabel: { color: Colors.textMuted, fontSize: 10, textAlign: 'center' },
   videoPoster: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface, padding: Spacing.xl },
+  playPressed: { opacity: 0.85 },
+  playOverlay: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    backgroundColor: 'rgba(15, 25, 35, 0.55)',
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.md,
+  },
+  playCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: Colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingLeft: 3,
+  },
+  playTriangle: { color: Colors.white, fontSize: 18, fontWeight: '900' },
+  playLabel: { color: Colors.text, fontSize: 12, fontWeight: '800', letterSpacing: 0.5 },
   video: {
     width: '100%',
     aspectRatio: 16 / 9,
