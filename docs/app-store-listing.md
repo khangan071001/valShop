@@ -1,4 +1,4 @@
-# Nội dung trang App Store — Valo Shop Tracker
+# Nội dung trang App Store — Valor Tracker
 
 Dán vào App Store Connect → phiên bản → các mục tương ứng. Giới hạn ký tự của Apple ghi trong ngoặc.
 
@@ -6,11 +6,11 @@ Dán vào App Store Connect → phiên bản → các mục tương ứng. Giớ
 
 | Mục | Nội dung |
 |---|---|
-| Tên (≤30) | Valo Shop Tracker |
+| Tên (≤30) | Valor Tracker |
 | Phụ đề (≤30) | Xem shop, Chợ Đêm & ví VP |
 | Danh mục chính | Utilities (Tiện ích) |
 | Danh mục phụ | Entertainment (Giải trí) |
-| Giá | Miễn phí (có In-App Purchase: **Valo Shop Tracker Pro** — mua một lần) |
+| Giá | Miễn phí (có In-App Purchase: **Valor Tracker Pro** — mua một lần) |
 | Bản quyền | © 2026 [TÊN CỦA BẠN] |
 | URL hỗ trợ | [URL trang `docs/site/index.html` sau khi đăng] — email hỗ trợ: annn071001@gmail.com |
 | URL chính sách quyền riêng tư | [URL trang `docs/site/privacy.html` sau khi đăng] |
@@ -23,7 +23,7 @@ Xem 4 skin hôm nay, Chợ Đêm, gói nổi bật và số VP còn thiếu ch�
 
 ## Mô tả (≤4000)
 
-Valo Shop Tracker giúp bạn xem cửa hàng VALORANT của chính tài khoản mình mà không cần mở game.
+Valor Tracker giúp bạn xem cửa hàng VALORANT của chính tài khoản mình mà không cần mở game.
 
 CỬA HÀNG HẰNG NGÀY
 • 4 skin hôm nay với giá VP, bậc hiếm và đồng hồ đếm ngược tới lần đổi shop
@@ -52,7 +52,7 @@ AN TOÀN
 • Token lưu trong Keychain của iPhone, dữ liệu trên máy được mã hóa
 • Không quảng cáo, không theo dõi, không có máy chủ riêng
 
-Valo Shop Tracker không được Riot Games xác nhận và không phản ánh quan điểm của Riot Games hay bất kỳ ai tham gia sản xuất, quản lý các sản phẩm của Riot Games. Riot Games và mọi tài sản liên quan là thương hiệu hoặc thương hiệu đã đăng ký của Riot Games, Inc.
+Valor Tracker không được Riot Games xác nhận và không phản ánh quan điểm của Riot Games hay bất kỳ ai tham gia sản xuất, quản lý các sản phẩm của Riot Games. Riot Games và mọi tài sản liên quan là thương hiệu hoặc thương hiệu đã đăng ký của Riot Games, Inc.
 
 ## In-App Purchase — Pro
 
@@ -61,16 +61,16 @@ Valo Shop Tracker không được Riot Games xác nhận và không phản ánh 
 | Product ID | `com.valoshoptracker.app.pro` |
 | Loại | Non-Consumable |
 | Giá | **100.000 ₫** (quốc gia gốc Vietnam; Apple tự quy đổi cho nước khác) |
-| Tên hiển thị (≤30) | Valo Shop Tracker Pro |
+| Tên hiển thị (≤30) | Valor Tracker Pro |
 | Mô tả (≤45) | Mở khóa trọn đời tính năng nâng cao |
-| Display name (EN) | Valo Shop Tracker Pro |
+| Display name (EN) | Valor Tracker Pro |
 | Description (EN) | Unlock all advanced features forever |
 | Ảnh cho người duyệt | Chụp màn "Gói Pro" (Cài đặt › Nâng cấp Pro) |
 
 Thêm vào cuối phần Mô tả:
 
 ```
-VALO SHOP TRACKER PRO (mua một lần 100.000 ₫, dùng trọn đời)
+VALOR TRACKER PRO (mua một lần 100.000 ₫, dùng trọn đời)
 • Không giới hạn số tài khoản Riot
 • Thông báo khi Chợ Đêm mở và khi có Bundle mới
 • Toàn bộ lịch sử shop + thống kê
@@ -139,7 +139,7 @@ Trả lời bảng câu hỏi theo nội dung thật: ứng dụng chỉ hiển 
 > ⚠️ Repo này công khai: **chỉ điền tài khoản / mật khẩu Riot thật trong App Store Connect / Play Console**, không bao giờ điền vào file này.
 
 ```
-Valo Shop Tracker is a companion app that shows the VALORANT in-game store of the user's own Riot account.
+Valor Tracker is a companion app that shows the VALORANT in-game store of the user's own Riot account.
 
 Sign-in: tap "ĐĂNG NHẬP RIOT" (Sign in with Riot) on any tab. The app opens Riot's official sign-in page (auth.riotgames.com) in a web view. The app never sees the password; it only keeps the session tokens Riot returns, stored in the iOS Keychain.
 
@@ -150,7 +150,7 @@ Demo account (Riot ID / password):
 
 If Riot asks for a verification code, please contact: annn071001@gmail.com
 
-The app has no backend server, no ads and no analytics (only anonymous crash reports via Sentry, which users can turn off in Settings). It offers one non-consumable in-app purchase, "Valo Shop Tracker Pro" (Settings › Upgrade to Pro), which unlocks extra accounts, Night Market/bundle alerts, full shop history, match details and the RR chart, an all-accounts shop view, collection value, app lock (Face ID, used only on-device to unlock the app), accent colors and alternate app icons; "Restore purchases" is on the same screen. You can test it with a Sandbox account. Store data, wallet balance and collection come directly from Riot servers for the signed-in account. The app is not affiliated with or endorsed by Riot Games (disclaimer shown in Settings).
+The app has no backend server, no ads and no analytics (only anonymous crash reports via Sentry, which users can turn off in Settings). It offers one non-consumable in-app purchase, "Valor Tracker Pro" (Settings › Upgrade to Pro), which unlocks extra accounts, Night Market/bundle alerts, full shop history, match details and the RR chart, an all-accounts shop view, collection value, app lock (Face ID, used only on-device to unlock the app), accent colors and alternate app icons; "Restore purchases" is on the same screen. You can test it with a Sandbox account. Store data, wallet balance and collection come directly from Riot servers for the signed-in account. The app is not affiliated with or endorsed by Riot Games (disclaimer shown in Settings).
 ```
 
 > Tạo **tài khoản Riot riêng** cho người duyệt, tắt xác minh 2 bước nếu có thể (người duyệt không nhận được mã email của bạn).

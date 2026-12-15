@@ -1,4 +1,4 @@
-# Valo Shop Tracker
+# Valor Tracker
 
 Ứng dụng xem cửa hàng VALORANT (shop hằng ngày, Chợ Đêm, gói nổi bật, ví, kho skin, hồ sơ) cho tài khoản Riot của chính người dùng. Expo SDK 58 · React Native 0.88 · TypeScript.
 
@@ -27,7 +27,7 @@ npx tsc --noEmit && npx expo lint
 | [docs/store-screenshots/](docs/store-screenshots/) | Ảnh chụp màn hình App Store / Google Play |
 | [SECURITY_AUDIT.md](SECURITY_AUDIT.md) | Kiểm tra bảo mật và trạng thái sửa |
 
-Valo Shop Tracker không được Riot Games xác nhận và không phản ánh quan điểm của Riot Games hay bất kỳ ai tham gia sản xuất, quản lý các sản phẩm của Riot Games. Riot Games và mọi tài sản liên quan là thương hiệu hoặc thương hiệu đã đăng ký của Riot Games, Inc.
+Valor Tracker không được Riot Games xác nhận và không phản ánh quan điểm của Riot Games hay bất kỳ ai tham gia sản xuất, quản lý các sản phẩm của Riot Games. Riot Games và mọi tài sản liên quan là thương hiệu hoặc thương hiệu đã đăng ký của Riot Games, Inc.
 
 ## Giấy phép
 

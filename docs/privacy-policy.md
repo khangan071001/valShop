@@ -1,4 +1,4 @@
-# Chính sách quyền riêng tư — Valo Shop Tracker
+# Chính sách quyền riêng tư — Valor Tracker
 
 Bản chính thức (song ngữ Việt/Anh, dùng làm **Privacy Policy URL** khi nộp App Store / Google Play) nằm ở
 [`docs/site/privacy.html`](site/privacy.html). Trang hỗ trợ (**Support URL**): [`docs/site/index.html`](site/index.html).
