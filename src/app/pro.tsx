@@ -9,15 +9,17 @@ import {
   ensureStoreReady,
   FREE_ACCOUNT_LIMIT,
   FREE_HISTORY_DAYS,
+  PRO_TRIAL_DAYS,
   restorePro,
   setDevPro,
+  setDevTrialExpired,
   useProStore,
 } from '@/services/pro';
 import { AppLockCover } from '@/components/AppLock';
 
 export default function ProScreen() {
   const t = useT();
-  const { isPro, status, price, busy, error } = useProStore();
+  const { isPaidPro, isTrial, trialDaysLeft, status, price, busy, error } = useProStore();
   // Store connection at app launch failed / no price yet → retry when opening this screen.
   useEffect(() => {
     void ensureStoreReady();
@@ -73,11 +75,20 @@ export default function ProScreen() {
     <View style={styles.flex}>
       <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.hero}>
-        <Text style={styles.heroTitle}>VALO SHOP TRACKER</Text>
+        <Text style={styles.heroTitle}>VALOR TRACKER</Text>
         <Text style={styles.pro}>PRO</Text>
-        <Text style={styles.heroSub}>
-          {isPro ? t('Bạn đang dùng Pro. Cảm ơn bạn đã ủng hộ!') : t('Mua một lần, dùng trọn đời. Không thuê bao.')}
+        <Text style={[styles.heroSub, isTrial && styles.trialBadge]}>
+          {isPaidPro
+            ? t('Bạn đang dùng Pro. Cảm ơn bạn đã ủng hộ!')
+            : isTrial
+              ? t('🎁 Đang dùng thử Pro miễn phí · còn {n} ngày', { n: trialDaysLeft })
+              : t('Mua một lần, dùng trọn đời. Không thuê bao.')}
         </Text>
+        {isTrial && (
+          <Text style={styles.heroSub}>
+            {t('Hết {n} ngày tự quay về bản Miễn phí, không tự động trừ tiền.', { n: PRO_TRIAL_DAYS })}
+          </Text>
+        )}
       </View>
 
       <View style={styles.table}>
@@ -95,7 +106,7 @@ export default function ProScreen() {
         ))}
       </View>
 
-      {isPro ? (
+      {isPaidPro ? (
         <View style={styles.owned}>
           <Text style={styles.ownedText}>{t('✓ Đã mở khóa Pro')}</Text>
         </View>
@@ -152,9 +163,21 @@ export default function ProScreen() {
       )}
 
       {__DEV__ && (
-        <View style={styles.dev}>
-          <Text style={styles.devText}>{t('Chỉ bản dev: bật Pro giả để thử giao diện')}</Text>
-          <Switch value={isPro} onValueChange={setDevPro} trackColor={{ true: PRO_GOLD, false: Colors.border }} />
+        <View style={styles.devGroup}>
+          <View style={styles.dev}>
+            <Text style={styles.devText}>{t('Chỉ bản dev: bật Pro giả để thử giao diện')}</Text>
+            <Switch value={isPaidPro} onValueChange={setDevPro} trackColor={{ true: PRO_GOLD, false: Colors.border }} />
+          </View>
+          {!isPaidPro && (
+            <View style={styles.dev}>
+              <Text style={styles.devText}>{t('Chỉ bản dev: giả lập hết 7 ngày dùng thử')}</Text>
+              <Switch
+                value={!isTrial}
+                onValueChange={setDevTrialExpired}
+                trackColor={{ true: PRO_GOLD, false: Colors.border }}
+              />
+            </View>
+          )}
         </View>
       )}
       </ScrollView>
@@ -179,6 +202,7 @@ const styles = StyleSheet.create({
   heroTitle: { ...Type.label, color: Colors.text },
   pro: { fontSize: 48, fontWeight: '900', color: PRO_GOLD, letterSpacing: 6 },
   heroSub: { ...Type.caption, textAlign: 'center', paddingHorizontal: Spacing.lg },
+  trialBadge: { color: PRO_GOLD, fontWeight: '800' },
   table: {
     backgroundColor: Colors.surface,
     borderWidth: 1,
@@ -210,6 +234,7 @@ const styles = StyleSheet.create({
   restore: { alignItems: 'center', paddingVertical: Spacing.sm },
   restoreText: { color: Colors.text, fontWeight: '700', textDecorationLine: 'underline' },
   note: { ...Type.caption, fontSize: 12, lineHeight: 18, textAlign: 'center' },
+  devGroup: { gap: Spacing.sm },
   dev: {
     flexDirection: 'row',
     alignItems: 'center',

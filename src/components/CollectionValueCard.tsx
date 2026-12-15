@@ -115,7 +115,7 @@ export function CollectionValueCard() {
 
       <Text style={styles.note}>
         {capturing
-          ? 'Valo Shop Tracker'
+          ? 'Valor Tracker'
           : t('Ước tính theo giá niêm yết từng bậc ({exact} skin dùng giá thật từ lịch sử shop). Không gồm skin Battle Pass / mặc định.', {
               exact: value.exact,
             })}

@@ -67,7 +67,7 @@ async function unlockApp(): Promise<void> {
       return;
     }
     const res = await LocalAuthentication.authenticateAsync({
-      promptMessage: translate('Mở khóa Valo Shop Tracker'),
+      promptMessage: translate('Mở khóa Valor Tracker'),
       cancelLabel: translate('Hủy'),
     });
     if (res.success) useLockedStore.setState({ locked: false });
@@ -89,7 +89,7 @@ function LockScreen() {
   return (
     <View style={styles.overlay}>
       <Text style={styles.icon}>🔒</Text>
-      <Text style={styles.title}>{t('VALO SHOP TRACKER')}</Text>
+      <Text style={styles.title}>{t('VALOR TRACKER')}</Text>
       <Text style={styles.caption}>{t('App đang khóa')}</Text>
       <Pressable onPress={() => void unlockApp()} style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
         <Text style={styles.buttonText}>{t('MỞ KHÓA')}</Text>

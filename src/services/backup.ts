@@ -205,10 +205,10 @@ export async function importBackup(): Promise<number | null> {
   try {
     backup = JSON.parse(await picked.result.text()) as BackupFile;
   } catch {
-    throw new Error(translate('File không đúng định dạng sao lưu của Valo Shop Tracker.'));
+    throw new Error(translate('File không đúng định dạng sao lưu của Valor Tracker.'));
   }
   if (backup?.format !== FORMAT || typeof backup.data !== 'object' || backup.data === null) {
-    throw new Error(translate('File không đúng định dạng sao lưu của Valo Shop Tracker.'));
+    throw new Error(translate('File không đúng định dạng sao lưu của Valor Tracker.'));
   }
   if (backup.version > VERSION) {
     throw new Error(translate('File được tạo bởi phiên bản app mới hơn. Hãy cập nhật app rồi thử lại.'));

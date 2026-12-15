@@ -19,7 +19,7 @@ import { writeQueryCache } from '@/services/queryCache';
 import { onStorefrontFetched } from '@/services/shopHistory';
 import { useMmrWidgetSync } from '@/services/mmrWidget';
 import { useRankWidgetSync } from '@/services/rankWidget';
-import { isAccountUsable, startPro } from '@/services/pro';
+import { initProTrial, isAccountUsable, refreshTrialStatus, startPro } from '@/services/pro';
 import { recordAppOpen } from '@/services/streak';
 // Import at module scope: registers TaskManager.defineTask before iOS wakes the app in the background.
 import { configureNotificationHandler, runWishlistCheck, syncBackgroundTask } from '@/services/wishlistAlert';
@@ -59,8 +59,9 @@ function AssetBootstrap() {
   useBattlePassWidgetSync();
   useRankWidgetSync();
   useMmrWidgetSync();
-  // Connect to App Store / Google Play to check the Pro entitlement — delayed 2.5 seconds so app launch isn't slowed.
+  // Sync 7-day Pro trial with Keychain on startup, then connect to App Store / Google Play after 2.5 seconds.
   useEffect(() => {
+    initProTrial().catch(() => undefined);
     const id = setTimeout(() => {
       startPro().catch(() => undefined);
     }, 2_500);
@@ -74,11 +75,14 @@ function AssetBootstrap() {
       clearTimeout(prune);
     };
   }, []);
-  // Day streak: record each time the user opens the app (background tasks don't go through here).
+  // Day streak & trial expiry check: record each time the user opens the app (background tasks don't go through here).
   useEffect(() => {
     recordAppOpen();
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') recordAppOpen();
+      if (state === 'active') {
+        recordAppOpen();
+        refreshTrialStatus();
+      }
     });
     return () => sub.remove();
   }, []);

@@ -196,7 +196,7 @@ function PosterContent() {
             )}
           </>
         ) : null}
-        <Text style={[styles.watermark, { color: tpl.muted }]}>VALO SHOP TRACKER</Text>
+        <Text style={[styles.watermark, { color: tpl.muted }]}>VALOR TRACKER</Text>
       </View>
 
       <Text style={styles.section}>{t('MẪU MÀU')}</Text>

@@ -1,3 +1,4 @@
+import * as SecureStore from 'expo-secure-store';
 import {
   endConnection,
   fetchProducts,
@@ -11,6 +12,7 @@ import {
   restorePurchases,
   type Purchase,
 } from 'expo-iap';
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 
 import { translate } from '@/i18n';
@@ -28,11 +30,23 @@ export const PRO_PRODUCT_ID = 'com.valoshoptracker.app.pro';
 /** Free tier: max number of Riot accounts and number of days of shop history that can be viewed. */
 export const FREE_ACCOUNT_LIMIT = 2;
 export const FREE_HISTORY_DAYS = 30;
+/** First-install free Pro trial length (days). No card required, no auto-charge — reverts to Free after 7 days. */
+export const PRO_TRIAL_DAYS = 7;
+
+const DAY_MS = 86_400_000;
+const TRIAL_DURATION_MS = PRO_TRIAL_DAYS * DAY_MS;
 
 /** Last record "verified as Pro" — only so opening the app offline doesn't get temporarily locked. */
 const CACHE_KEY = 'pro.entitled';
 /** Dev builds only: enable fake Pro to test the UI without a store (emulator). Has no effect in release builds. */
 const DEV_OVERRIDE_KEY = 'pro.devOverride';
+/** First-launch timestamp for the 7-day Pro trial (mirrored in Keychain on iOS so reinstalling doesn't reset it). */
+const TRIAL_START_KEY = 'pro.trialStartedAt';
+/** Highest wall-clock timestamp seen during the trial — prevents extending the trial by setting the device clock back. */
+const TRIAL_SEEN_KEY = 'pro.trialLastSeenAt';
+const TRIAL_SECURE_OPTIONS: SecureStore.SecureStoreOptions = {
+  keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+};
 /** Number of consecutive checks where the store returned no Pro transaction (counted per app run). */
 const MISS_KEY = 'pro.missCount';
 let missCountedThisSession = false;
@@ -40,8 +54,16 @@ let missCountedThisSession = false;
 type StoreStatus = 'idle' | 'connecting' | 'ready' | 'unavailable';
 
 interface ProState {
-  /** Current Pro entitlement (verified with the store, or the last record when offline). */
+  /** Current Pro access (paid Pro OR active 7-day trial). */
   isPro: boolean;
+  /** Paid lifetime Pro entitlement (verified with the store, or dev override). */
+  isPaidPro: boolean;
+  /** Currently in the 7-day free trial (false once paid Pro is active or trial expires). */
+  isTrial: boolean;
+  /** Unix ms when the 7-day trial ends (null if not initialized). */
+  trialEndsAt: number | null;
+  /** Rounded-up days remaining in the trial (0 if expired or paid). */
+  trialDaysLeft: number;
   status: StoreStatus;
   /** Display price for the App Store / Play account's country (e.g. "99.000 ₫"). */
   price: string | null;
@@ -50,13 +72,85 @@ interface ProState {
   error: string | null;
 }
 
+function readStoredTimestamp(key: string): number | null {
+  const n = appStorage.getNumber(key);
+  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function computeAccessState(now = Date.now()): Pick<ProState, 'isPro' | 'isPaidPro' | 'isTrial' | 'trialEndsAt' | 'trialDaysLeft'> {
+  const isPaidPro = (__DEV__ && appStorage.getBoolean(DEV_OVERRIDE_KEY) === true) || appStorage.getBoolean(CACHE_KEY) === true;
+
+  let startedAt = readStoredTimestamp(TRIAL_START_KEY);
+  if (startedAt === null) {
+    startedAt = now;
+    appStorage.set(TRIAL_START_KEY, startedAt);
+  }
+
+  const prevSeen = readStoredTimestamp(TRIAL_SEEN_KEY) ?? startedAt;
+  const effectiveNow = Math.max(now, prevSeen);
+  if (effectiveNow > prevSeen) appStorage.set(TRIAL_SEEN_KEY, effectiveNow);
+
+  const trialEndsAt = startedAt + TRIAL_DURATION_MS;
+  const remainingMs = Math.max(0, trialEndsAt - effectiveNow);
+  const isTrial = !isPaidPro && remainingMs > 0;
+  const trialDaysLeft = isTrial ? Math.max(1, Math.ceil(remainingMs / DAY_MS)) : 0;
+
+  return {
+    isPro: isPaidPro || isTrial,
+    isPaidPro,
+    isTrial,
+    trialEndsAt,
+    trialDaysLeft,
+  };
+}
+
 export const useProStore = create<ProState>(() => ({
-  isPro: (__DEV__ && appStorage.getBoolean(DEV_OVERRIDE_KEY)) || appStorage.getBoolean(CACHE_KEY) === true,
+  ...computeAccessState(),
   status: 'idle',
   price: null,
   busy: null,
   error: null,
 }));
+
+function resetProVisuals() {
+  setAccentId('red');
+  setAmoled(false);
+  resetAppIconQuietly();
+}
+
+/**
+ * Re-evaluate the 7-day trial clock (call on app foreground).
+ * If the trial just expired and the user hasn't bought Pro, revert Pro-only visuals cleanly.
+ */
+export function refreshTrialStatus(now = Date.now()): void {
+  const wasPro = useProStore.getState().isPro;
+  const next = computeAccessState(now);
+  if (wasPro && !next.isPro) resetProVisuals();
+  useProStore.setState(next);
+}
+
+/**
+ * Sync the trial start timestamp with SecureStore (iOS Keychain / Android Keystore):
+ * - If Keychain already holds an earlier start date (app was reinstalled on iOS), adopt it so reinstalling can't reset the 7 days.
+ * - Otherwise persist the local start date to Keychain.
+ */
+export async function initProTrial(now = Date.now()): Promise<void> {
+  refreshTrialStatus(now);
+  if (Platform.OS === 'web') return;
+  try {
+    const raw = await SecureStore.getItemAsync(TRIAL_START_KEY, TRIAL_SECURE_OPTIONS);
+    const keychainStart = raw ? Number(raw) : NaN;
+    const localStart = readStoredTimestamp(TRIAL_START_KEY) ?? now;
+    if (Number.isFinite(keychainStart) && keychainStart > 0 && keychainStart < localStart) {
+      appStorage.set(TRIAL_START_KEY, keychainStart);
+      refreshTrialStatus(now);
+    } else if (!Number.isFinite(keychainStart) || keychainStart <= 0) {
+      await SecureStore.setItemAsync(TRIAL_START_KEY, String(localStart), TRIAL_SECURE_OPTIONS);
+    }
+  } catch {
+    // Keychain unavailable (e.g. device locked on background wake) — keep local MMKV timestamp.
+  }
+}
 
 /**
  * Whether an account is usable: Pro → every account; free tier → the FREE_ACCOUNT_LIMIT earliest-added accounts
@@ -76,14 +170,10 @@ export const isProNow = () => useProStore.getState().isPro;
 function setEntitled(value: boolean) {
   appStorage.set(CACHE_KEY, value);
   if (value) appStorage.set(MISS_KEY, 0);
-  // Lost Pro (refunded) → the next app launch reverts to the default color.
-  if (!value) {
-    setAccentId('red');
-    setAmoled(false);
-    resetAppIconQuietly();
-  }
-  const dev = __DEV__ && appStorage.getBoolean(DEV_OVERRIDE_KEY) === true;
-  useProStore.setState({ isPro: value || dev });
+  const next = computeAccessState();
+  // Lost Pro (refunded and trial is also over) → revert Pro-only visuals to defaults.
+  if (!next.isPro) resetProVisuals();
+  useProStore.setState(next);
 }
 
 const isProProduct = (p: Purchase) =>
@@ -242,7 +332,16 @@ export async function restorePro(): Promise<boolean> {
 export function setDevPro(enabled: boolean): void {
   if (!__DEV__) return;
   appStorage.set(DEV_OVERRIDE_KEY, enabled);
-  useProStore.setState({ isPro: enabled || appStorage.getBoolean(CACHE_KEY) === true });
+  useProStore.setState(computeAccessState());
+}
+
+/** Dev builds only: expire or restart the 7-day trial so Free / Trial / Paid states can all be tested. */
+export function setDevTrialExpired(expired: boolean): void {
+  if (!__DEV__) return;
+  const now = Date.now();
+  appStorage.set(TRIAL_START_KEY, expired ? now - TRIAL_DURATION_MS - DAY_MS : now);
+  appStorage.set(TRIAL_SEEN_KEY, now);
+  refreshTrialStatus(now);
 }
 
 export async function stopPro(): Promise<void> {

@@ -185,7 +185,7 @@ export default function RecapScreen() {
           )}
         </View>
 
-        <Text style={styles.watermark}>Valo Shop Tracker</Text>
+        <Text style={styles.watermark}>Valor Tracker</Text>
       </View>
 
       <Pressable onPress={share} disabled={capturing} style={({ pressed }) => [styles.shareBtn, pressed && styles.pressed]}>

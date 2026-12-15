@@ -88,6 +88,9 @@ export default function SettingsScreen() {
   const smartReminders = useWishlistStore((s) => s.smartReminders);
   const setSmartReminders = useWishlistStore((s) => s.setSmartReminders);
   const isPro = useProStore((s) => s.isPro);
+  const isPaidPro = useProStore((s) => s.isPaidPro);
+  const isTrial = useProStore((s) => s.isTrial);
+  const trialDaysLeft = useProStore((s) => s.trialDaysLeft);
   /** Toggle for a Pro feature: without Pro → open the upgrade screen instead of enabling. */
   const proToggle = (apply: (enabled: boolean) => void) => (value: boolean) => {
     if (!isPro) router.push('/pro');
@@ -342,13 +345,21 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Section title="VALO SHOP TRACKER PRO">
+      <Section title="VALOR TRACKER PRO">
         <Row
-          label={isPro ? t('✓ Đã mở khóa Pro') : t('Nâng cấp Pro')}
+          label={
+            isPaidPro
+              ? t('✓ Đã mở khóa Pro')
+              : isTrial
+                ? t('🎁 Dùng thử Pro · còn {n} ngày', { n: trialDaysLeft })
+                : t('Nâng cấp Pro')
+          }
           detail={
-            isPro
+            isPaidPro
               ? t('Cảm ơn bạn đã ủng hộ!')
-              : t('Không giới hạn tài khoản, thông báo Chợ Đêm/Bundle, lịch sử đầy đủ, phân tích trận')
+              : isTrial
+                ? t('Chạm để mua trọn đời trước khi hết hạn')
+                : t('Không giới hạn tài khoản, thông báo Chợ Đêm/Bundle, lịch sử đầy đủ, phân tích trận')
           }
           onPress={() => router.push('/pro')}
         />
@@ -557,7 +568,7 @@ export default function SettingsScreen() {
               ? t(
                   'Làm mới ứng dụng trong nền đang bị tắt (Cài đặt › Cài đặt chung › Làm mới ứng dụng trong nền). App vẫn kiểm tra mỗi khi bạn mở.',
                 )
-              : t('Tác vụ nền đang bị hạn chế (Cài đặt › Ứng dụng › Valo Shop Tracker › Pin). App vẫn kiểm tra mỗi khi bạn mở.')}
+              : t('Tác vụ nền đang bị hạn chế (Cài đặt › Ứng dụng › Valor Tracker › Pin). App vẫn kiểm tra mỗi khi bạn mở.')}
           </Text>
         )}
         <Text style={styles.note}>
@@ -622,11 +633,11 @@ export default function SettingsScreen() {
       {/* Legal notice required by Riot for third-party products. */}
       <View style={styles.footer}>
         <Text style={styles.footerTitle}>
-          Valo Shop Tracker {Constants.expoConfig?.version ? `v${Constants.expoConfig.version}` : ''}
+          Valor Tracker {Constants.expoConfig?.version ? `v${Constants.expoConfig.version}` : ''}
         </Text>
         <Text style={styles.note}>
           {t(
-            'Valo Shop Tracker không được Riot Games xác nhận và không phản ánh quan điểm của Riot Games hay bất kỳ ai tham gia sản xuất, quản lý các sản phẩm của Riot Games. Riot Games và mọi tài sản liên quan là thương hiệu hoặc thương hiệu đã đăng ký của Riot Games, Inc.',
+            'Valor Tracker không được Riot Games xác nhận và không phản ánh quan điểm của Riot Games hay bất kỳ ai tham gia sản xuất, quản lý các sản phẩm của Riot Games. Riot Games và mọi tài sản liên quan là thương hiệu hoặc thương hiệu đã đăng ký của Riot Games, Inc.',
           )}
         </Text>
       </View>

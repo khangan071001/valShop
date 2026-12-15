@@ -42,25 +42,23 @@ function ShopContent() {
   const onReset = useShopResetHandler();
   const accountCount = useAuthStore((s) => Object.keys(s.accounts).length);
   const isPro = useProStore((s) => s.isPro);
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const dailyRef = useRef<ComponentRef<typeof View>>(null);
   const [sharing, setSharing] = useState(false);
-  // Capturing a share image: hide wallet balance, account name and buttons so the image doesn't leak personal info.
+  // Capturing a share image: hide personal VP balance line inside the 4 skin cards.
   const [capturing, setCapturing] = useState(false);
 
-  /** Capture the whole Shop content as a PNG then open the iOS share sheet. */
+  /** Capture only the 4 daily shop guns as a PNG then open the share sheet. */
   const shareShop = async () => {
-    if (!scrollRef.current || sharing) return;
+    if (!dailyRef.current || sharing) return;
     setSharing(true);
     setCapturing(true);
     try {
-      // Wait 2 frames so the UI has hidden the private parts before capturing.
+      // Wait 2 frames so the UI applies clean padding and hides the VP balance line before capturing.
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-      // RN 0.88's ScrollView is a function component — cast for view-shot's legacy API.
-      const uri = await captureRef(scrollRef as unknown as Parameters<typeof captureRef>[0], {
+      const uri = await captureRef(dailyRef as unknown as Parameters<typeof captureRef>[0], {
         format: 'png',
         quality: 0.95,
         result: 'tmpfile',
-        snapshotContentContainer: true,
       });
       setCapturing(false);
       if (!(await Sharing.isAvailableAsync())) throw new Error('unavailable');
@@ -152,16 +150,15 @@ function ShopContent() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView
-        ref={scrollRef}
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl refreshing={storefront.isRefetching} onRefresh={refresh} tintColor={Colors.accent} />
         }>
         <View style={styles.titleRow}>
           <Text style={styles.title} numberOfLines={2}>
-            {t('CỬA HÀNG HẰNG NGÀY')}
+            SHOP DAILY
           </Text>
-          {data && !capturing && (
+          {data && dailyOffers.length > 0 && (
             <Pressable onPress={shareShop} hitSlop={10} style={styles.shareButton} disabled={sharing}>
               {sharing ? (
                 <ActivityIndicator color={Colors.accent} size="small" />
@@ -171,8 +168,8 @@ function ShopContent() {
             </Pressable>
           )}
         </View>
-        {!capturing && accountCount > 1 && <AccountSwitcher />}
-        {!capturing && accountCount > 1 && (
+        {accountCount > 1 && <AccountSwitcher />}
+        {accountCount > 1 && (
           <Pressable
             style={({ pressed }) => [styles.allShops, pressed && styles.pressed]}
             onPress={() => router.push('/all-shops')}>
@@ -180,20 +177,18 @@ function ShopContent() {
             {!isPro && <ProBadge />}
           </Pressable>
         )}
-        {!capturing && <WalletHeader />}
+        <WalletHeader />
         {/* Shortcuts: Shop history (merged into the Store tab) and Accessories. */}
-        {!capturing && (
-          <View style={styles.quickRow}>
-            <Pressable style={({ pressed }) => [styles.quickButton, pressed && styles.pressed]} onPress={() => router.push('/history')}>
-              <Text style={styles.quickTitle}>{t('🕘 Lịch sử shop')}</Text>
-              <Text style={styles.quickSub}>{t('Các ngày trước & thống kê')}</Text>
-            </Pressable>
-            <Pressable style={({ pressed }) => [styles.quickButton, pressed && styles.pressed]} onPress={() => router.push('/accessories')}>
-              <Text style={styles.quickTitle}>{t('Phụ kiện')}</Text>
-              <Text style={styles.quickSub}>{t('Mua bằng Kingdom Credits ›')}</Text>
-            </Pressable>
-          </View>
-        )}
+        <View style={styles.quickRow}>
+          <Pressable style={({ pressed }) => [styles.quickButton, pressed && styles.pressed]} onPress={() => router.push('/history')}>
+            <Text style={styles.quickTitle}>{t('🕘 Lịch sử shop')}</Text>
+            <Text style={styles.quickSub}>{t('Các ngày trước & thống kê')}</Text>
+          </Pressable>
+          <Pressable style={({ pressed }) => [styles.quickButton, pressed && styles.pressed]} onPress={() => router.push('/accessories')}>
+            <Text style={styles.quickTitle}>{t('Phụ kiện')}</Text>
+            <Text style={styles.quickSub}>{t('Mua bằng Kingdom Credits ›')}</Text>
+          </Pressable>
+        </View>
 
         {!index && assets.isError ? (
           <ErrorState message={t('Không tải được dữ liệu. Kiểm tra kết nối mạng.')} onRetry={() => assets.refetch()} />
@@ -216,9 +211,9 @@ function ShopContent() {
             {balance !== undefined && (
               <TodayVerdict balance={balance} prices={dailyPrices} wished={wishedToday} />
             )}
-            {shopScore && !capturing && <ShopScoreCard result={shopScore} />}
+            {shopScore && <ShopScoreCard result={shopScore} />}
 
-            <View style={styles.dailyList}>
+            <View ref={dailyRef} collapsable={false} style={[styles.dailyList, capturing && styles.dailyCapture]}>
               {dailyOffers.map(({ levelUuid, skin, price }) =>
                 skin ? (
                   <ShopSkinCard
@@ -276,7 +271,7 @@ function ShopContent() {
               </Pressable>
             )}
 
-            {!capturing && <Text style={styles.tip}>{t('💡 Mẹo: {tip}', { tip: t(tipOfTheDay()) })}</Text>}
+            <Text style={styles.tip}>{t('💡 Mẹo: {tip}', { tip: t(tipOfTheDay()) })}</Text>
           </>
         )}
       </ScrollView>
@@ -340,6 +335,7 @@ const styles = StyleSheet.create({
   // Long names wrap to 2 lines on narrow devices: slightly smaller text than the other tabs' titles.
   title: { ...Type.display, fontSize: 26, lineHeight: 30, flexShrink: 1 },
   dailyList: { gap: Spacing.md },
+  dailyCapture: { backgroundColor: Colors.background, padding: Spacing.lg },
   unknown: {
     minHeight: 150,
     borderWidth: 1,
