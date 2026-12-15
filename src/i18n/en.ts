@@ -815,6 +815,11 @@ export const EN: Record<string, string> = {
   'Làm mới dữ liệu skin': 'Refresh skin data',
   'Phiên bản {version} · cập nhật {date}': 'Version {version} · updated {date}',
   'TÀI KHOẢN': 'ACCOUNTS',
+  'PHÁP LÝ & HỖ TRỢ': 'LEGAL & SUPPORT',
+  'Chính sách bảo mật': 'Privacy Policy',
+  'Cách ứng dụng bảo vệ dữ liệu và quyền riêng tư của bạn': 'How the app protects your data and privacy',
+  'Hỗ trợ & FAQ': 'Support & FAQ',
+  'Câu hỏi thường gặp và liên hệ hỗ trợ': 'Frequently asked questions and support contact',
   ' · đang dùng': ' · active',
   '＋ Thêm tài khoản': '＋ Add account',
 

@@ -7,12 +7,12 @@ Trang tĩnh, không script, không tải tài nguyên bên ngoài: `index.html` 
 
 ## 2. Đăng lên mạng (miễn phí)
 Repo `valShop` đang **private** → GitHub Pages miễn phí chỉ chạy với repo **public**. Cách đơn giản:
-1. Tạo repo public mới, ví dụ `valo-shop-tracker-site`.
+1. Tạo repo public mới: `valor-tracker-site`.
 2. Chép 4 file trong thư mục này vào repo đó (ở thư mục gốc), commit.
 3. Repo › Settings › Pages › Source: *Deploy from a branch* › Branch `main` / `(root)` › Save.
 4. Sau ~1 phút có địa chỉ:
-   - Support URL: `https://<tên-github>.github.io/valo-shop-tracker-site/`
-   - Privacy Policy URL: `https://<tên-github>.github.io/valo-shop-tracker-site/privacy.html`
+   - Support URL: `https://khangan071001.github.io/valor-tracker-site/`
+   - Privacy Policy URL: `https://khangan071001.github.io/valor-tracker-site/privacy.html`
 
 Cách khác: Netlify Drop / Cloudflare Pages (kéo-thả thư mục này), hoặc nâng GitHub Pro để bật Pages cho repo private.
 

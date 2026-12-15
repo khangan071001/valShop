@@ -3,6 +3,7 @@ import { reloadAppAsync } from 'expo';
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState, type ReactNode } from 'react';
 import * as Notifications from 'expo-notifications';
 import { ActivityIndicator, Alert, AppState, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -30,6 +31,13 @@ import { useProStore } from '@/services/pro';
 import { formatRiotId, useAuthStore, type RiotAccount } from '@/store/useAuthStore';
 import { anyShopAlertEnabled, useWishlistStore } from '@/store/useWishlistStore';
 import { useShopRulesStore } from '@/store/useShopRulesStore';
+
+const SUPPORT_URL = 'https://khangan071001.github.io/valor-tracker-site/';
+const PRIVACY_POLICY_URL = 'https://khangan071001.github.io/valor-tracker-site/privacy.html';
+
+const openExternal = (url: string) => {
+  WebBrowser.openBrowserAsync(url).catch(() => Linking.openURL(url).catch(() => undefined));
+};
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -628,6 +636,20 @@ export default function SettingsScreen() {
             <Row label={t('Đăng xuất tất cả')} onPress={confirmLogoutAll} destructive />
           </>
         )}
+      </Section>
+
+      <Section title={t('PHÁP LÝ & HỖ TRỢ')}>
+        <Row
+          label={t('Chính sách bảo mật')}
+          detail={t('Cách ứng dụng bảo vệ dữ liệu và quyền riêng tư của bạn')}
+          onPress={() => openExternal(PRIVACY_POLICY_URL)}
+        />
+        <View style={styles.divider} />
+        <Row
+          label={t('Hỗ trợ & FAQ')}
+          detail={t('Câu hỏi thường gặp và liên hệ hỗ trợ')}
+          onPress={() => openExternal(SUPPORT_URL)}
+        />
       </Section>
 
       {/* Legal notice required by Riot for third-party products. */}

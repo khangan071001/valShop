@@ -12,8 +12,8 @@ Dán vào App Store Connect → phiên bản → các mục tương ứng. Giớ
 | Danh mục phụ | Entertainment (Giải trí) |
 | Giá | Miễn phí (có In-App Purchase: **Valor Tracker Pro** — mua một lần) |
 | Bản quyền | © 2026 [TÊN CỦA BẠN] |
-| URL hỗ trợ | [URL trang `docs/site/index.html` sau khi đăng] — email hỗ trợ: annn071001@gmail.com |
-| URL chính sách quyền riêng tư | [URL trang `docs/site/privacy.html` sau khi đăng] |
+| URL hỗ trợ | `https://khangan071001.github.io/valor-tracker-site/` — email hỗ trợ: annn071001@gmail.com |
+| URL chính sách quyền riêng tư | `https://khangan071001.github.io/valor-tracker-site/privacy.html` |
 
 > Tên có chữ "Valo" gợi tới thương hiệu của Riot. Nếu Apple từ chối vì tên, đổi sang tên trung tính (ví dụ "Skin Shop Tracker") và chỉ nhắc VALORANT trong mô tả.
 
