@@ -239,14 +239,31 @@ export default function SkinInspectorScreen() {
         }}
       />
       <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-        <View style={[styles.hero, { borderColor: tierColor + '55', backgroundColor: tierColor + '12' }]}>
-          <Image
-            source={image ?? undefined}
-            style={styles.heroImage}
-            contentFit="contain"
-            transition={200}
-            cachePolicy="memory-disk"
-          />
+        <View style={[styles.heroMedia, { borderColor: tierColor + '55', backgroundColor: tierColor + '12' }]}>
+          {videoUrl && playVideo ? (
+            <SkinVideo url={videoUrl} poster={image ?? level?.displayIcon ?? null} />
+          ) : (
+            <Pressable
+              disabled={!videoUrl}
+              accessibilityRole={videoUrl ? 'button' : undefined}
+              accessibilityLabel={videoUrl ? t('Phát video hiệu ứng') : undefined}
+              onPress={() => setPlayVideo(true)}
+              style={({ pressed }) => [styles.heroInner, videoUrl && pressed && styles.playPressed]}>
+              <Image
+                source={image ?? undefined}
+                style={styles.heroImage}
+                contentFit="contain"
+                transition={200}
+                cachePolicy="memory-disk"
+              />
+              {videoUrl && (
+                <View style={styles.playPill}>
+                  <Text style={styles.playTriangle}>▶</Text>
+                  <Text style={styles.playLabel}>{t('Phát video hiệu ứng')}</Text>
+                </View>
+              )}
+            </Pressable>
+          )}
         </View>
 
         <View style={styles.titleBlock}>
@@ -315,37 +332,6 @@ export default function SkinInspectorScreen() {
             </View>
           </View>
         )}
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{t('VIDEO HIỆU ỨNG')}</Text>
-          {videoUrl ? (
-            playVideo ? (
-              <SkinVideo url={videoUrl} poster={level?.displayIcon ?? image ?? null} />
-            ) : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('Phát video hiệu ứng')}
-                onPress={() => setPlayVideo(true)}
-                style={({ pressed }) => [styles.video, pressed && styles.playPressed]}>
-                <View style={[StyleSheet.absoluteFill, styles.videoPoster]}>
-                  {level?.displayIcon ?? image ? (
-                    <Image source={(level?.displayIcon ?? image)!} style={StyleSheet.absoluteFill} contentFit="contain" />
-                  ) : null}
-                  <View style={styles.playOverlay}>
-                    <View style={styles.playCircle}>
-                      <Text style={styles.playTriangle}>▶</Text>
-                    </View>
-                    <Text style={styles.playLabel}>{t('Phát video hiệu ứng')}</Text>
-                  </View>
-                </View>
-              </Pressable>
-            )
-          ) : (
-            <View style={[styles.video, styles.center]}>
-              <Text style={styles.muted}>{t('Không có video cho lựa chọn này.')}</Text>
-            </View>
-          )}
-        </View>
       </ScrollView>
     </>
   );
@@ -409,7 +395,14 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   content: { padding: Spacing.lg, gap: Spacing.xl, paddingBottom: Spacing.xxl * 2 },
   muted: { color: Colors.textMuted, fontSize: 14 },
-  hero: { borderWidth: 1, borderRadius: Radius.lg, padding: Spacing.xl, height: 200 },
+  heroMedia: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  heroInner: { flex: 1, padding: Spacing.xl },
   heroImage: { flex: 1 },
   titleBlock: { gap: Spacing.sm },
   tierBadge: {
@@ -471,31 +464,25 @@ const styles = StyleSheet.create({
   levelLabel: { color: Colors.textMuted, fontSize: 10, textAlign: 'center' },
   videoPoster: { alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface, padding: Spacing.xl },
   playPressed: { opacity: 0.85 },
-  playOverlay: {
+  playPill: {
+    position: 'absolute',
+    right: Spacing.md,
+    bottom: Spacing.md,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.sm,
-    backgroundColor: 'rgba(15, 25, 35, 0.55)',
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-    borderRadius: Radius.md,
+    gap: 6,
+    backgroundColor: 'rgba(15, 25, 35, 0.82)',
+    borderWidth: 1,
+    borderColor: Colors.accent,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 6,
+    borderRadius: 999,
   },
-  playCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: Colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingLeft: 3,
-  },
-  playTriangle: { color: Colors.white, fontSize: 18, fontWeight: '900' },
-  playLabel: { color: Colors.text, fontSize: 12, fontWeight: '800', letterSpacing: 0.5 },
+  playTriangle: { color: Colors.accent, fontSize: 12, fontWeight: '900' },
+  playLabel: { color: Colors.text, fontSize: 12, fontWeight: '800', letterSpacing: 0.3 },
   video: {
     width: '100%',
-    aspectRatio: 16 / 9,
+    height: '100%',
     backgroundColor: Colors.surface,
-    borderRadius: Radius.md,
-    overflow: 'hidden',
   },
 });
