@@ -678,6 +678,7 @@ export const EN: Record<string, string> = {
   'CẤP ĐỘ NÂNG CẤP': 'UPGRADE LEVELS',
   'VIDEO HIỆU ỨNG': 'EFFECT VIDEO',
   'Phát video hiệu ứng': 'Play effect video',
+  'Không tải được video. Chạm để thử lại.': 'Could not load video. Tap to retry.',
   'Không có video cho lựa chọn này.': 'No video for this selection.',
   'Cơ bản': 'Base',
   'Hiệu ứng hình ảnh': 'Visual Effects',

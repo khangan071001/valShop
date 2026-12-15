@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { Stack, useIsFocused, useLocalSearchParams, router } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { GoalButton } from '@/components/GoalCard';
 import { WishlistButton } from '@/components/WishlistButton';
@@ -53,48 +53,67 @@ function levelItemLabel(levelItem: string | null) {
  * - Buffer limit: Android buffers 20s by default ≈ almost an entire 1080p clip (~25MB RAM).
  */
 function SkinVideo({ url, poster }: { url: string; poster: string | null }) {
+  const t = useT();
   const player = useVideoPlayer(null, (p) => {
     p.loop = true;
     p.bufferOptions = {
-      preferredForwardBufferDuration: 8,
-      minBufferForPlayback: 1,
-      maxBufferBytes: 16 * 1024 * 1024,
+      preferredForwardBufferDuration: 4,
+      minBufferForPlayback: 0.5,
+      maxBufferBytes: 12 * 1024 * 1024,
     };
   });
   const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const [appActive, setAppActive] = useState(() => AppState.currentState === 'active');
 
   // Source changed: show the poster again until the new video's first frame is rendered.
-  if (loadedUrl !== url && ready) setReady(false);
+  if (loadedUrl !== url && (ready || failed)) {
+    setReady(false);
+    setFailed(false);
+  }
 
   // Fallback: if the platform doesn't report "first frame" after a source change, hide the poster once the video starts playing.
   useEventListener(player, 'playingChange', ({ isPlaying }) => {
     if (isPlaying && loadedUrl === url) setReady(true);
   });
 
-  // Screen is covered (Compare, Pro, another skin… opened) → pause the video: the old screen stays in the stack so the player
-  // isn't released, and letting it run would play background audio and decode several videos at once.
+  // Network/CDN failure: stop spinning and let the user retry instead of showing an infinite spinner.
+  useEventListener(player, 'statusChange', ({ status }) => {
+    if (status === 'error') setFailed(true);
+  });
+
+  // Pause immediately when the app goes to background or another screen covers this one.
   const focused = useIsFocused();
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (next) => setAppActive(next === 'active'));
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     player
-      .replaceAsync(url)
+      // Native disk cache avoids re-downloading ~30MB clips when switching levels/chromas or re-opening the skin.
+      .replaceAsync({ uri: url, useCaching: true })
       .then(() => {
         if (cancelled) return;
+        setFailed(false);
         setLoadedUrl(url); // the effect below plays it while the screen is visible
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [player, url]);
+  }, [player, url, retryKey]);
 
   useEffect(() => {
-    if (!loadedUrl) return;
-    if (focused) player.play();
+    if (!loadedUrl || failed) return;
+    if (focused && appActive) player.play();
     else player.pause();
-  }, [focused, loadedUrl, player]);
+  }, [focused, appActive, loadedUrl, failed, player]);
 
   return (
     <View style={styles.video}>
@@ -107,12 +126,26 @@ function SkinVideo({ url, poster }: { url: string; poster: string | null }) {
         allowsPictureInPicture={false}
         onFirstFrameRender={() => setReady(true)}
       />
-      {!ready && (
+      {failed ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            setFailed(false);
+            setReady(false);
+            setRetryKey((k) => k + 1);
+          }}
+          style={[StyleSheet.absoluteFill, styles.videoPoster]}>
+          {poster ? <Image source={poster} style={StyleSheet.absoluteFill} contentFit="contain" /> : null}
+          <View style={styles.playPill}>
+            <Text style={styles.playLabel}>{t('Không tải được video. Chạm để thử lại.')}</Text>
+          </View>
+        </Pressable>
+      ) : !ready ? (
         <View style={[StyleSheet.absoluteFill, styles.videoPoster]} pointerEvents="none">
           {poster ? <Image source={poster} style={StyleSheet.absoluteFill} contentFit="contain" /> : null}
           <ActivityIndicator color={Colors.accent} />
         </View>
-      )}
+      ) : null}
     </View>
   );
 }

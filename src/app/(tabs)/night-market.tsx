@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.lg, gap: Spacing.lg, paddingBottom: Spacing.xxl * 3 },
   center: { flex: 1, justifyContent: 'center', padding: Spacing.lg },
   closed: { flexGrow: 1, justifyContent: 'center', padding: Spacing.lg, gap: Spacing.lg },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.md },
+  headerRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.sm },
   progress: { ...Type.caption, flexShrink: 1 },
   revealAll: {
     borderWidth: 1,
