@@ -1,0 +1,87 @@
+# Build file .ipa chưa ký (unsigned) trên macOS runner để cài test lên iPhone bằng Sideloadly / AltStore (Apple ID miễn phí).
+# Chỉ chạy thủ công khi bấm "Run workflow" trên tab Actions của GitHub (không tốn phút macOS khi push thường).
+name: Build iOS IPA (Unsigned)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: build-ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      LANG: en_US.UTF-8
+      SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+      RCT_NEW_ARCH_ENABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Cài thư viện npm
+        run: npm ci
+
+      - name: Tạm bỏ expo-widgets (Apple ID miễn phí không ký được Widget Extension / App Group)
+        run: |
+          node -e "
+            const fs = require('fs');
+            const cfg = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+            cfg.expo.plugins = (cfg.expo.plugins || []).filter((p) => {
+              const name = Array.isArray(p) ? p[0] : p;
+              return name !== 'expo-widgets';
+            });
+            fs.writeFileSync('app.json', JSON.stringify(cfg, null, 2));
+          "
+
+      - name: Tạo project iOS gốc (expo prebuild)
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Cài CocoaPods
+        working-directory: ios
+        run: pod install
+
+      - name: Build ứng dụng iOS Release (không ký)
+        run: |
+          set -euo pipefail
+          WORKSPACE=$(find ios -maxdepth 1 -name '*.xcworkspace' | head -n 1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          echo "Workspace: $WORKSPACE | Scheme: $SCHEME"
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Đóng gói file .ipa
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find ios/build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
+          echo "Packaging: $APP_PATH"
+          rm -rf Payload ValorTracker-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qr ValorTracker-unsigned.ipa Payload
+          ls -lh ValorTracker-unsigned.ipa
+
+      - name: Tải lên file ValorTracker-unsigned.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: ValorTracker-unsigned-ipa
+          path: ValorTracker-unsigned.ipa
+          retention-days: 14
