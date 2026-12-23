@@ -20,6 +20,7 @@ jobs:
       LANG: en_US.UTF-8
       SENTRY_DISABLE_AUTO_UPLOAD: 'true'
       RCT_NEW_ARCH_ENABLED: '1'
+      EXPO_PUBLIC_UNLOCK_PRO: 'true'
     steps:
       - uses: actions/checkout@v4
 

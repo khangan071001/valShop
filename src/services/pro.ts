@@ -35,6 +35,8 @@ export const PRO_TRIAL_DAYS = 7;
 
 const DAY_MS = 86_400_000;
 const TRIAL_DURATION_MS = PRO_TRIAL_DAYS * DAY_MS;
+/** Build-time switch (e.g. personal sideload IPA build) to temporarily unlock full Pro without IAP. */
+const UNLOCK_PRO_BUILD = process.env.EXPO_PUBLIC_UNLOCK_PRO === 'true';
 
 /** Last record "verified as Pro" — only so opening the app offline doesn't get temporarily locked. */
 const CACHE_KEY = 'pro.entitled';
@@ -78,7 +80,10 @@ function readStoredTimestamp(key: string): number | null {
 }
 
 function computeAccessState(now = Date.now()): Pick<ProState, 'isPro' | 'isPaidPro' | 'isTrial' | 'trialEndsAt' | 'trialDaysLeft'> {
-  const isPaidPro = (__DEV__ && appStorage.getBoolean(DEV_OVERRIDE_KEY) === true) || appStorage.getBoolean(CACHE_KEY) === true;
+  const isPaidPro =
+    UNLOCK_PRO_BUILD ||
+    (__DEV__ && appStorage.getBoolean(DEV_OVERRIDE_KEY) === true) ||
+    appStorage.getBoolean(CACHE_KEY) === true;
 
   let startedAt = readStoredTimestamp(TRIAL_START_KEY);
   if (startedAt === null) {
