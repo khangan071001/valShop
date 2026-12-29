@@ -76,7 +76,6 @@
     },
     "plugins": [
       "expo-router",
-      "expo-dev-client",
       "expo-secure-store",
       [
         "expo-local-authentication",

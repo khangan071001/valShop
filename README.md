@@ -7,7 +7,7 @@
 ```bash
 npm ci
 npx expo run:android      # hoặc: npx expo run:ios (cần Mac)
-npx expo start --dev-client
+npx expo start
 ```
 
 Kiểm tra trước khi commit:
